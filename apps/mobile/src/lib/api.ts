@@ -2,6 +2,7 @@ import { createApiClient } from "@workspace/api-client"
 
 import { authClient } from "./auth-client"
 import { API_URL } from "./config"
+import { requestTimeout } from "./retry"
 
 /** Workspace the app works in (set by the workspace picker). */
 let workspaceId: string | null = null
@@ -9,12 +10,13 @@ export function setApiWorkspace(id: string | null) {
   workspaceId = id
 }
 
-/** No answer by then is a timeout (React Native's fetch would wait forever). */
-const TIMEOUT_MS = 20_000
-
+/** No answer in time is a timeout (React Native's fetch would wait forever). */
 function fetchWithTimeout(request: Request): Promise<Response> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(
+    () => controller.abort(),
+    requestTimeout(request.method)
+  )
   // Still cancel when the caller does (a query that's no longer needed).
   request.signal?.addEventListener("abort", () => controller.abort())
   return fetch(new Request(request, { signal: controller.signal })).finally(
