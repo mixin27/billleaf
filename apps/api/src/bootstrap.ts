@@ -1,22 +1,41 @@
 import helmet from "@fastify/helmet"
 import multipart from "@fastify/multipart"
-import { type INestApplication, VersioningType } from "@nestjs/common"
+import {
+  type INestApplication,
+  Logger as NestLogger,
+  VersioningType,
+} from "@nestjs/common"
 import { NestFactory } from "@nestjs/core"
 import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from "@nestjs/platform-fastify"
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger"
+import Fastify from "fastify"
 import { Logger } from "nestjs-pino"
 import { cleanupOpenApiDoc } from "nestjs-zod"
 
 import { AppModule } from "./app.module.js"
 import { ENV, type Env } from "./core/config/env.js"
+import { setClientIpHeader, TRUSTED_PROXIES } from "./core/http/client-ip.js"
+import {
+  pathOf,
+  type RequestLogLine,
+  requestLogLevel,
+} from "./core/http/request-log.js"
 
 export async function createApp() {
+  // Client IP = right-most forwarded address that isn't a known proxy.
+  const fastify = Fastify({ trustProxy: TRUSTED_PROXIES })
+  // Added before Nest mounts Better Auth (as middleware, which runs in the
+  // first onRequest hook), so the auth routes see the resolved IP too.
+  fastify.addHook("onRequest", (req, _reply, done) => {
+    setClientIpHeader(req)
+    done()
+  })
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({ trustProxy: true }),
+    new FastifyAdapter(fastify),
     // Better Auth needs the raw body; nestjs-better-auth re-adds parsers.
     { bodyParser: false, bufferLogs: true }
   )
@@ -44,6 +63,28 @@ export async function createApp() {
   // Uploads (e.g. workspace logo). Limits are enforced again per endpoint.
   await app.register(multipart, {
     limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 5 },
+  })
+
+  const http = new NestLogger("HTTP")
+  fastify.addHook("onResponse", (req, reply, done) => {
+    const header = (name: string) => {
+      const v = req.headers[name]
+      return typeof v === "string" ? v : undefined
+    }
+    const line: RequestLogLine = {
+      method: req.method,
+      path: pathOf(req.url),
+      route: req.routeOptions?.url,
+      status: reply.statusCode,
+      ms: Math.round(reply.elapsedTime),
+      reqId: header("x-request-id") ?? String(req.id),
+      ray: header("cf-ray"),
+    }
+    const level = requestLogLevel(line)
+    if (level === "error") http.error(line)
+    else if (level === "warn") http.warn(line)
+    else if (level === "info") http.log(line)
+    done()
   })
 
   return { app, env }
