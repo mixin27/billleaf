@@ -111,6 +111,7 @@ export function activeSlot(slots: NavSlot[], route: string): NavSlot["route"] {
 export const SHEET_ROUTES = [
   "project-picker",
   "expense-new",
+  "expense-edit",
   "entry-edit",
   "payment-new",
   "send",
