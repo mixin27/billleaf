@@ -14,6 +14,7 @@ import {
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 
 import type { Env } from "../core/config/env.js"
+import { CLIENT_IP_HEADER } from "../core/http/client-ip.js"
 import {
   AUTH_ADVANCED_DATABASE,
   type AuthPluginDeps,
@@ -91,6 +92,10 @@ export function createAuth({
       disableOriginCheck: false,
       database: AUTH_ADVANCED_DATABASE,
       cookiePrefix: "billleaf",
+      // The IP Fastify resolved (see core/http/client-ip.ts): a forwarded
+      // chain (a VPN, a proxy) still resolves to the visitor, and a client
+      // can't choose its own.
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       ...(env.COOKIE_DOMAIN
         ? {
             crossSubDomainCookies: { enabled: true, domain: env.COOKIE_DOMAIN },

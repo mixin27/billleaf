@@ -25,9 +25,9 @@ import { ENV, type Env } from "../config/env.js"
             env.NODE_ENV === "development"
               ? { target: "pino-pretty", options: { singleLine: true } }
               : undefined,
-          autoLogging: {
-            ignore: (req) => req.url?.startsWith("/health") ?? false,
-          },
+          // Requests are logged by the Fastify hook in bootstrap.ts
+          // (core/http/request-log.ts).
+          autoLogging: false,
         },
       }),
     }),
