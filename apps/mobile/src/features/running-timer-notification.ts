@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Platform } from "react-native"
 
 import { useMe } from "@/features/me"
 import { canTrackTime, useRunningTimer } from "@/features/time"
@@ -14,9 +15,9 @@ import {
 } from "@/stores/reminder-settings"
 
 /**
- * Keeps the running-timer notification (Android) in step with the timer,
- * wherever it was started: shown while one runs, updated when its details
- * change, removed when it stops. A timer started or stopped elsewhere shows
+ * Keeps the running-timer notification (Android) or Live Activity (iOS) in
+ * step with the timer, wherever it was started: shown while one runs,
+ * updated when its details change, removed when it stops. A timer started or stopped elsewhere shows
  * up when the app next refreshes (on opening it, or a push).
  */
 export function useRunningTimerNotification() {
@@ -32,8 +33,9 @@ export function useRunningTimerNotification() {
     const entry = running.data
     if (entry === undefined) return // Not loaded yet: leave it as it is.
     if (!entry) return hideRunningTimer()
-    if (showRunningTimer(entry)) return
-    // Notifications are off: ask once, then try again.
+    if (showRunningTimer(entry) || Platform.OS !== "android") return
+    // Notifications are off: ask once, then try again. (iOS has no prompt
+    // for Live Activities; they're on unless turned off in Settings.)
     let live = true
     void notificationsAllowed()
       .then((ok) => {

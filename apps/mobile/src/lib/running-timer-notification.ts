@@ -4,9 +4,10 @@ import { Platform } from "react-native"
 import { RunningTimer } from "../../modules/running-timer"
 
 /**
- * The running timer as an ongoing Android notification: what you're doing,
- * the project, a clock Android counts itself, and Stop. Tapping it opens the
- * timer screen; Stop opens it with `?stop=<entry id>`. No-op on iOS.
+ * The running timer outside the app: an ongoing notification on Android, a
+ * Live Activity (Lock Screen and Dynamic Island) on iOS. Both show what
+ * you're doing, the project, a clock the system counts itself, and Stop.
+ * Tapping it opens the timer screen; Stop opens it with `?stop=<entry id>`.
  */
 
 type Entry = Pick<
@@ -29,7 +30,8 @@ export function timerNotificationContent(e: Entry) {
   }
 }
 
-export const available = Platform.OS === "android" && RunningTimer !== null
+export const available =
+  (Platform.OS === "android" || Platform.OS === "ios") && RunningTimer !== null
 
 let shown: string | null = null
 

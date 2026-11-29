@@ -2,7 +2,7 @@ import { PLANS } from "@workspace/contracts"
 import { router, Stack } from "expo-router"
 import * as WebBrowser from "expo-web-browser"
 import * as React from "react"
-import { ScrollView, StyleSheet, View } from "react-native"
+import { Platform, ScrollView, StyleSheet, View } from "react-native"
 
 import { useMiniPlayerInset } from "@/components/nav/mini-player"
 import { NotificationSettings } from "@/components/notification-settings"
@@ -189,7 +189,11 @@ function ReminderSetting() {
         <ListGroup>
           <SwitchRow
             title="Show the running timer"
-            subtitle="In your notifications, with a Stop button"
+            subtitle={
+              Platform.OS === "ios"
+                ? "On the Lock Screen and in the Dynamic Island, with Stop"
+                : "In your notifications, with a Stop button"
+            }
             value={showRunning}
             onValueChange={setShowRunning}
           />
