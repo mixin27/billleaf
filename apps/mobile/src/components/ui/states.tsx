@@ -1,5 +1,5 @@
 import * as React from "react"
-import { StyleSheet, View } from "react-native"
+import { AppState, StyleSheet, View } from "react-native"
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -12,6 +12,7 @@ import { Radius, Space } from "@/constants/theme"
 import { useTheme } from "@/hooks/use-theme"
 import { errorKind, errorMessage, isRetryable } from "@/lib/api"
 import type { ErrorKind } from "@/lib/api-error"
+import { autoRetries, autoRetryDelay } from "@/lib/retry"
 
 import { Button } from "./controls"
 import { IconTile } from "./list"
@@ -84,6 +85,7 @@ export function ErrorState({
 }) {
   const t = useTheme()
   const kind = errorKind(error)
+  const auto = useAutoRetry(error, onRetry)
   const icon: IconName =
     kind === "offline"
       ? "offline"
@@ -139,9 +141,37 @@ export function ErrorState({
       <Text variant="callout" tone="muted" style={styles.center}>
         {errorMessage(error)}
       </Text>
+      {auto ? (
+        <Text variant="caption" tone="subtle" style={styles.center}>
+          Billleaf keeps trying in the background.
+        </Text>
+      ) : null}
       {retry}
     </View>
   )
+}
+
+/**
+ * While a load that stalled or hit a server fault is on screen, try it
+ * again on its own (10 s, 20 s, 40 s, then every minute), and only while
+ * the app is open. Returns whether it's doing so.
+ */
+function useAutoRetry(error: unknown, onRetry?: () => void) {
+  const enabled = Boolean(onRetry) && autoRetries(error)
+  const retry = React.useRef(onRetry)
+  retry.current = onRetry
+  const attempt = React.useRef(0)
+  React.useEffect(() => {
+    if (!enabled) return
+    const timer = setTimeout(() => {
+      // In the background the app refetches when it's opened again.
+      if (AppState.currentState !== "active") return
+      attempt.current += 1
+      retry.current?.()
+    }, autoRetryDelay(attempt.current))
+    return () => clearTimeout(timer)
+  }, [enabled, error])
+  return enabled
 }
 
 /** A grey placeholder that shimmers (still when motion is reduced). */

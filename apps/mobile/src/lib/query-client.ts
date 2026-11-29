@@ -2,7 +2,7 @@ import { focusManager, onlineManager, QueryClient } from "@tanstack/react-query"
 import * as Network from "expo-network"
 import { AppState, type AppStateStatus, Platform } from "react-native"
 
-import { ApiError, errorKind } from "./api"
+import { queryRetryDelay, shouldRetryQuery } from "./retry"
 
 /** Refetch active queries when the app returns to the foreground. */
 function onAppStateChange(status: AppStateStatus) {
@@ -32,17 +32,11 @@ export const queryClient = new QueryClient({
       // Kept a week so the saved copy (lib/query-persist.ts) can open the
       // app offline.
       gcTime: 7 * 24 * 3600_000,
-      // Don't retry what won't change (auth, permission, not found,
-      // validation); a connection that failed or timed out gets one more go,
-      // so the screen can say so within seconds.
-      retry: (count, err) => {
-        if (err instanceof ApiError && err.status >= 400 && err.status < 500)
-          return false
-        const kind = errorKind(err)
-        if (kind === "offline" || kind === "unreachable" || kind === "timeout")
-          return count < 1
-        return count < 2
-      },
+      // A stalled or failed read gets two quiet retries (1 s, then 2 s
+      // apart); what won't change (auth, permission, not found, input)
+      // fails at once. See lib/retry.ts.
+      retry: shouldRetryQuery,
+      retryDelay: queryRetryDelay,
     },
     // Saving offline fails at once with "You're offline" rather than
     // waiting on a spinner for the connection to come back.
