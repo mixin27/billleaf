@@ -96,6 +96,7 @@ expo-notifications reads a remote notification's `data` from the payload's `body
 | `src/components/ui/`     | The design system's components (`import … from "@/components/ui"`); see below.                 |
 | `src/constants/theme.ts` | Tokens: colours (light/dark), spacing, radius, the Inter type scale. Plain `StyleSheet`.       |
 | `src/lib`                | Config, auth, API and query clients.                                                           |
+| `modules/`               | Local Expo modules (autolinked): `running-timer`, the Android ongoing timer notification.      |
 
 Brand icon and splash come from `packages/brand/assets` (see `app.json`).
 
@@ -123,6 +124,7 @@ The redesign proposal (CashBook-style, on the Billleaf brand) is the reference f
 
 - **Tabs** (`app/(app)/(tabs)/_layout.tsx`): expo-router's JS `Tabs` drawn by our own `TabBar` (`components/nav/tab-bar.tsx`): a bottom bar on phones, a side rail on tablets. Which tabs show for a role and plan is `navSlotsFor` in `lib/nav.ts` (unit tested): Home · Money · [timer] · Time · More, with Sales and Clients taking free places. Routes not on the bar (Invoices, Clients on a phone) open from **More**, which then lights up.
 - **Timer**: the dock in the bar opens the full-screen `timer` route; long-press starts a blank timer. `useTimerControls()` (`features/timer-controls.ts`) has the shared start / stop-with-Undo logic.
+- **Running-timer notification** (Android): `modules/running-timer` (Kotlin) posts an ongoing, silent notification whose clock Android counts itself (`setUsesChronometer`). `useRunningTimerNotification()` (mounted in `app/(app)/_layout.tsx`) shows, updates and hides it with the running timer. A tap opens `billleaf://timer`; **Stop timer** opens `billleaf://timer?stop=<entry id>`, and the timer screen stops that entry only if it's still the one running. There's an on/off switch in `stores/reminder-settings.ts`.
 - **Mini-player** (`components/nav/mini-player.tsx`): mounted once in `app/(app)/_layout.tsx`; while a timer runs it floats above the tab bar, or above a screen's own bottom bar, and hides on the timer and sheets (`miniPlayerPlacement` in `lib/nav.ts`). Lists add `useMiniPlayerInset()` to their bottom padding; a screen with its own bottom bar registers it with `useRegisterBottomBar()` (`BottomActionBar` does this itself).
 
 ## Checks

@@ -12,6 +12,7 @@ import {
   usePushRegistration,
 } from "@/features/notifications"
 import { useSessionExpiry } from "@/features/session-expiry"
+import { useRunningTimerNotification } from "@/features/running-timer-notification"
 import { useTimerReminder } from "@/features/timer-reminder"
 import { useWorkspaces } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
@@ -20,6 +21,7 @@ import { useWorkspaceStore } from "@/stores/workspace-store"
 /** Mounted only with an active workspace (the reminder belongs to one). */
 function TimerReminder() {
   useTimerReminder()
+  useRunningTimerNotification()
   return null
 }
 

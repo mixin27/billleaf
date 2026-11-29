@@ -61,9 +61,9 @@ Tap your initials at the top right of the home screen (or **More → Account**) 
 - Your name and email, and the workspace you're in with its plan. **Switch** changes workspace.
 - **Appearance**: **System** follows your phone's light or dark mode; **Light** or **Dark** keeps the app that way.
 - **Notifications**: turn on [notifications](#notifications) and choose which kinds you get.
-- **Timer reminder**: when the [forgotten timer reminder](#forgotten-timer-reminder) fires, or **Off**.
+- **Timer**: **Show the running timer** puts a [running timer in your notifications](#running-timer-in-your-notifications) (Android), and **Reminder** sets when the [forgotten timer reminder](#forgotten-timer-reminder) fires, or **Off**.
 - **Profile and security** opens your account settings on the web (name, password, [two-factor authentication](/docs/getting-started/security#two-factor-authentication) and sessions). Your phone's browser may ask you to sign in first.
-- **Sign out**: the app asks first. Signing out removes your session, the remembered workspace and any timer reminder from the phone, and the phone stops getting notifications. Your data stays in Billleaf.
+- **Sign out**: the app asks first. Signing out removes your session, the remembered workspace, the running timer notification and any timer reminder from the phone, and the phone stops getting notifications. Your data stays in Billleaf.
 
 ## Notifications
 
@@ -113,9 +113,20 @@ Invoiced entries, time before the workspace's [lock date](/docs/work/time-tracki
 
 The timer runs on Billleaf's servers, not on your phone: close the app, lock your phone or switch to the web, and it keeps counting. You have one timer at a time, shared with the web.
 
+### Running timer in your notifications
+
+**Android:** while a timer runs, it stays in your notifications with what you're working on, the project and a clock that keeps counting, even with the app closed.
+
+- **Tap it** to open the timer.
+- **Stop timer:** expand the notification and tap **Stop timer**. The app opens and stops that timer, with **Undo**. If it already stopped, or a different timer runs now, nothing is stopped.
+- **Lock screen:** it shows only **Timer running**, so what you're working on stays private.
+- **Turn it off:** **Account → Timer → Show the running timer**. It's on by default, and the choice is kept on that phone.
+
+A timer you start or stop on the web shows here the next time the app refreshes (when you open it). It's for the workspace you have open, and signing out removes it.
+
 ### Forgotten timer reminder
 
-When a timer has been running for **8 hours**, your phone shows a notification asking whether it's still running. To change when, or turn it off, pick **Off**, **4 h**, **6 h**, **8 h** or **10 h** under **Timer reminder** on the **Account** screen (the line at the bottom of the **Time** tab opens it too). The choice is kept on that phone, for every workspace. It works for a timer you started on the web too, as long as you've opened the app since. Tap the notification to open the timer, or long-press it (swipe down on Android) and tap **Stop timer** to stop it there and then. The entry ends when you tap it, so fix the end time if you stopped work earlier.
+When a timer has been running for **8 hours**, your phone shows a notification asking whether it's still running. To change when, or turn it off, pick **Off**, **4 h**, **6 h**, **8 h** or **10 h** under **Timer → Reminder** on the **Account** screen (the line at the bottom of the **Time** tab opens it too). The choice is kept on that phone, for every workspace. It works for a timer you started on the web too, as long as you've opened the app since. Tap the notification to open the timer, or long-press it (swipe down on Android) and tap **Stop timer** to stop it there and then. The entry ends when you tap it, so fix the end time if you stopped work earlier.
 
 - The app asks to send notifications the first time it sees a running timer. If you said no, turn notifications on for Billleaf in your phone's Settings.
 - **Android:** the app also asks once to set alarms. Without that, Android can show the reminder hours late. To turn it on later, go to **Settings → Apps → Billleaf → Alarms & reminders** and turn on **Allow setting alarms and reminders**.

@@ -57,6 +57,15 @@ async function allowed() {
   return (await Notifications.requestPermissionsAsync()).granted
 }
 
+/**
+ * Whether Billleaf may show notifications, asking once if it hasn't yet
+ * (after creating the channel, which Android 13+ needs before it asks).
+ */
+export async function notificationsAllowed() {
+  await setUp()
+  return allowed()
+}
+
 const ASKED_EXACT = "billleaf.exact-alarm-asked"
 
 /**

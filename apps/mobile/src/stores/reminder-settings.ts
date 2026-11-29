@@ -6,17 +6,22 @@ import { createJSONStorage, persist } from "zustand/middleware"
 import { DEFAULT_REMINDER_HOURS } from "@/lib/reminder-schedule"
 
 /**
- * After how many hours of running the timer reminder fires, or `null` for
- * no reminder. Kept on this phone (not per workspace or account).
+ * After how many hours of running the timer reminder fires (`null`: no
+ * reminder), and whether a running timer shows as a notification (Android).
+ * Kept on this phone (not per workspace or account).
  */
 export const useReminderSettings = create<{
   hours: number | null
   setHours: (hours: number | null) => void
+  showRunning: boolean
+  setShowRunning: (on: boolean) => void
 }>()(
   persist(
     (set) => ({
       hours: DEFAULT_REMINDER_HOURS,
       setHours: (hours) => set({ hours }),
+      showRunning: true,
+      setShowRunning: (showRunning) => set({ showRunning }),
     }),
     {
       name: "billleaf.timer-reminder",
@@ -25,7 +30,7 @@ export const useReminderSettings = create<{
         setItem: (k, v) => SecureStore.setItemAsync(k, v),
         removeItem: (k) => SecureStore.deleteItemAsync(k),
       })),
-      partialize: (s) => ({ hours: s.hours }),
+      partialize: (s) => ({ hours: s.hours, showRunning: s.showRunning }),
     }
   )
 )
