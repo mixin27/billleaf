@@ -100,6 +100,18 @@ export function useTimerControls() {
     })
   }
 
+  /**
+   * Stop `entryId` if it's still the timer running (a notification's Stop
+   * button): checked against the server, so a timer started since, here or
+   * elsewhere, is left alone.
+   */
+  const stopIfRunning = async (entryId: string) => {
+    const fresh = await running.refetch()
+    if (fresh.error) return toast.error(errorMessage(fresh.error))
+    if (fresh.data?.id === entryId) stopTimer()
+    else toast.info("That timer has already stopped.")
+  }
+
   return {
     enabled,
     loading: running.isPending && enabled,
@@ -110,5 +122,6 @@ export function useTimerControls() {
     startDraft,
     startBlank,
     stopTimer,
+    stopIfRunning,
   }
 }

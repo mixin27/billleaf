@@ -1,5 +1,5 @@
 import type { TimeEntry, TimeFavorite } from "@workspace/contracts"
-import { router } from "expo-router"
+import { router, useLocalSearchParams } from "expo-router"
 import * as React from "react"
 import { Platform, ScrollView, StyleSheet, TextInput, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -53,6 +53,7 @@ export default function TimerScreen() {
   const timer = useTimerControls()
   const favorites = useTimeFavorites(timer.enabled)
   const entry = timer.entry
+  useStopFromNotification(timer)
   // An iOS page sheet already sits below the status bar.
   const top = Platform.OS === "ios" ? Space[3] : insets.top + Space[2]
 
@@ -115,6 +116,24 @@ export default function TimerScreen() {
       </KeyboardAvoid>
     </View>
   )
+}
+
+/**
+ * The running-timer notification's Stop opens `/timer?stop=<entry id>`:
+ * stop that timer (with Undo) once we know you track time.
+ */
+function useStopFromNotification(
+  timer: Pick<ReturnType<typeof useTimerControls>, "enabled" | "stopIfRunning">
+) {
+  const { stop } = useLocalSearchParams<{ stop?: string }>()
+  const handled = React.useRef<string | null>(null)
+  const { enabled, stopIfRunning } = timer
+  React.useEffect(() => {
+    if (!stop || !enabled || handled.current === stop) return
+    handled.current = stop
+    router.setParams({ stop: undefined })
+    void stopIfRunning(stop)
+  }, [stop, enabled, stopIfRunning])
 }
 
 function Clock({

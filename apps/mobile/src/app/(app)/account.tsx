@@ -16,6 +16,7 @@ import {
   ListItem,
   SectionHeader,
   SegmentedControl,
+  SwitchRow,
   Text,
   toast,
 } from "@/components/ui"
@@ -29,6 +30,7 @@ import { MAX_CONTENT_WIDTH } from "@/lib/breakpoint"
 import { WEB_URL } from "@/lib/config"
 import { initials } from "@/lib/format"
 import { REMINDER_HOURS } from "@/lib/reminder-schedule"
+import { available as runningNotificationAvailable } from "@/lib/running-timer-notification"
 import { signOut } from "@/lib/session"
 import { type Appearance, useAppearanceStore } from "@/stores/appearance-store"
 import { useReminderSettings } from "@/stores/reminder-settings"
@@ -170,16 +172,32 @@ function AppearanceSetting() {
   )
 }
 
-/** After how long a running timer gets a "still running?" notification. */
+/**
+ * The running timer in the notification shade (Android), and after how
+ * long a running timer gets a "still running?" notification.
+ */
 function ReminderSetting() {
-  const { hours, setHours } = useReminderSettings()
+  const { hours, setHours, showRunning, setShowRunning } = useReminderSettings()
   const options = [
     { label: "Off", value: null },
     ...REMINDER_HOURS.map((h) => ({ label: `${h} h`, value: h })),
   ]
   return (
     <View style={styles.group}>
-      <SectionHeader title="Timer reminder" />
+      <SectionHeader title="Timer" />
+      {runningNotificationAvailable ? (
+        <ListGroup>
+          <SwitchRow
+            title="Show the running timer"
+            subtitle="In your notifications, with a Stop button"
+            value={showRunning}
+            onValueChange={setShowRunning}
+          />
+        </ListGroup>
+      ) : null}
+      <Text variant="label" tone="muted" style={styles.subhead}>
+        Reminder
+      </Text>
       <View style={styles.chips}>
         {options.map((o) => (
           <Chip
@@ -211,5 +229,6 @@ const styles = StyleSheet.create({
   who: { flexDirection: "row", alignItems: "center", gap: Space[3] },
   group: { gap: Space[2] },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Space[2] },
+  subhead: { marginTop: Space[2] },
   bold: { fontWeight: "600" },
 })

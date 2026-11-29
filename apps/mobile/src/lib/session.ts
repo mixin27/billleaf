@@ -2,6 +2,7 @@ import { authClient } from "@/lib/auth-client"
 import { unregisterPush } from "@/lib/push"
 import { queryClient } from "@/lib/query-client"
 import { clearPersistedQueries } from "@/lib/query-persist"
+import { hideRunningTimer } from "@/lib/running-timer-notification"
 import { cancelTimerReminder } from "@/lib/timer-reminder"
 import { useWorkspaceStore } from "@/stores/workspace-store"
 
@@ -14,4 +15,5 @@ export async function signOut() {
   queryClient.clear()
   await clearPersistedQueries()
   await cancelTimerReminder()
+  hideRunningTimer()
 }
