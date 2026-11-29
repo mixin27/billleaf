@@ -55,6 +55,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@bacons/apple-targets": "5.0.0",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@types/react": "~19.3.0",
     "@workspace/eslint-config": "workspace:*",

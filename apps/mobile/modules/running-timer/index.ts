@@ -19,6 +19,9 @@ type RunningTimerNative = {
   hide(): void
 }
 
-/** Android only; `null` elsewhere (and in tests or Expo Go). */
+/**
+ * Android (ongoing notification) and iOS (Live Activity); `null` elsewhere
+ * (and in tests or Expo Go).
+ */
 export const RunningTimer =
   requireOptionalNativeModule<RunningTimerNative>("RunningTimer")

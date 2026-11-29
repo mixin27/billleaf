@@ -61,7 +61,7 @@ Tap your initials at the top right of the home screen (or **More → Account**) 
 - Your name and email, and the workspace you're in with its plan. **Switch** changes workspace.
 - **Appearance**: **System** follows your phone's light or dark mode; **Light** or **Dark** keeps the app that way.
 - **Notifications**: turn on [notifications](#notifications) and choose which kinds you get.
-- **Timer**: **Show the running timer** puts a [running timer in your notifications](#running-timer-in-your-notifications) (Android), and **Reminder** sets when the [forgotten timer reminder](#forgotten-timer-reminder) fires, or **Off**.
+- **Timer**: **Show the running timer** puts a [running timer in your notifications](#running-timer-in-your-notifications) (Android) or on the Lock Screen and in the Dynamic Island (iPhone), and **Reminder** sets when the [forgotten timer reminder](#forgotten-timer-reminder) fires, or **Off**.
 - **Profile and security** opens your account settings on the web (name, password, [two-factor authentication](/docs/getting-started/security#two-factor-authentication) and sessions). Your phone's browser may ask you to sign in first.
 - **Sign out**: the app asks first. Signing out removes your session, the remembered workspace, the running timer notification and any timer reminder from the phone, and the phone stops getting notifications. Your data stays in Billleaf.
 
@@ -115,11 +115,14 @@ The timer runs on Billleaf's servers, not on your phone: close the app, lock you
 
 ### Running timer in your notifications
 
-**Android:** while a timer runs, it stays in your notifications with what you're working on, the project and a clock that keeps counting, even with the app closed.
+While a timer runs, your phone shows it outside the app with what you're working on, the project and a clock that keeps counting, even with the app closed:
+
+- **Android:** it stays in your notifications.
+- **iPhone:** it's a Live Activity on the Lock Screen and, on iPhones with a Dynamic Island, at the top of the screen. Touch and hold the Dynamic Island to see more. The first time, iOS may ask whether to allow Live Activities from Billleaf. To change it later, go to **Settings → Billleaf → Live Activities**.
 
 - **Tap it** to open the timer.
-- **Stop timer:** expand the notification and tap **Stop timer**. The app opens and stops that timer, with **Undo**. If it already stopped, or a different timer runs now, nothing is stopped.
-- **Lock screen:** it shows only **Timer running**, so what you're working on stays private.
+- **Stop timer:** tap **Stop timer** (on Android, expand the notification first). The app opens and stops that timer, with **Undo**. If it already stopped, or a different timer runs now, nothing is stopped.
+- **Lock screen:** on Android it shows only **Timer running**, so what you're working on stays private. On an iPhone, what you're working on is hidden while the phone is locked if you've turned off **Allow access when locked** for Live Activities.
 - **Turn it off:** **Account → Timer → Show the running timer**. It's on by default, and the choice is kept on that phone.
 
 A timer you start or stop on the web shows here the next time the app refreshes (when you open it). It's for the workspace you have open, and signing out removes it.
