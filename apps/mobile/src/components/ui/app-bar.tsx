@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { Radius, Space } from "@/constants/theme"
 import { useTheme } from "@/hooks/use-theme"
+import { MAX_CONTENT_WIDTH } from "@/lib/breakpoint"
 import { useWorkspaceStore } from "@/stores/workspace-store"
 
 import { Icon, Text } from "./text"
@@ -33,37 +34,39 @@ export function AppBar({
         { paddingTop: insets.top + Space[2], backgroundColor: t.canvas },
       ]}
     >
-      <View style={styles.row}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Workspace ${workspace?.name ?? ""}. Switch workspace`}
-          onPress={() => router.push("/workspaces")}
-          hitSlop={6}
-          style={({ pressed }) => [
-            styles.workspace,
-            {
-              backgroundColor: pressed ? t.pressed : t.surface,
-              borderColor: t.border,
-            },
-          ]}
-        >
-          <Icon name="building" size={16} tone="muted" />
-          <Text variant="label" numberOfLines={1} style={styles.name}>
-            {workspace?.name}
+      <View style={styles.column}>
+        <View style={styles.row}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Workspace ${workspace?.name ?? ""}. Switch workspace`}
+            onPress={() => router.push("/workspaces")}
+            hitSlop={6}
+            style={({ pressed }) => [
+              styles.workspace,
+              {
+                backgroundColor: pressed ? t.pressed : t.surface,
+                borderColor: t.border,
+              },
+            ]}
+          >
+            <Icon name="building" size={16} tone="muted" />
+            <Text variant="label" numberOfLines={1} style={styles.name}>
+              {workspace?.name}
+            </Text>
+            <Icon name="chevronDown" size={16} tone="muted" />
+          </Pressable>
+          <View style={styles.actions}>{trailing}</View>
+        </View>
+        <View>
+          <Text variant="title" accessibilityRole="header">
+            {title}
           </Text>
-          <Icon name="chevronDown" size={16} tone="muted" />
-        </Pressable>
-        <View style={styles.actions}>{trailing}</View>
-      </View>
-      <View>
-        <Text variant="title" accessibilityRole="header">
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text variant="callout" tone="muted">
-            {subtitle}
-          </Text>
-        ) : null}
+          {subtitle ? (
+            <Text variant="callout" tone="muted">
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
       </View>
     </View>
   )
@@ -73,6 +76,13 @@ const styles = StyleSheet.create({
   bar: {
     paddingHorizontal: Space[4],
     paddingBottom: Space[3],
+  },
+  // Lines up with the screens' content column on a tablet (it's
+  // MAX_CONTENT_WIDTH with Space[4] padding on each side).
+  column: {
+    width: "100%",
+    maxWidth: MAX_CONTENT_WIDTH - Space[4] * 2,
+    alignSelf: "center",
     gap: Space[3],
   },
   row: { flexDirection: "row", alignItems: "center", gap: Space[2] },
