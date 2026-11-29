@@ -171,6 +171,7 @@ export function MoneyInput({
   autoFocus,
   error,
   inputRef,
+  editable = true,
 }: {
   value: string
   onChangeText: (s: string) => void
@@ -181,10 +182,19 @@ export function MoneyInput({
   error?: string
   /** To focus it again ("Save and add new"). */
   inputRef?: React.Ref<React.ComponentRef<typeof TextInput>>
+  /** False shows the amount without letting it change (say why nearby). */
+  editable?: boolean
 }) {
   const t = useTheme()
-  const ring = tone === "out" ? t.outFill : tone === "in" ? t.inFill : t.primary
-  const fg = tone === "out" ? t.outText : tone === "in" ? t.inText : t.text
+  const tint = tone === "out" ? t.outFill : tone === "in" ? t.inFill : t.primary
+  const ring = editable ? tint : t.border
+  const fg = !editable
+    ? t.textMuted
+    : tone === "out"
+      ? t.outText
+      : tone === "in"
+        ? t.inText
+        : t.text
   return (
     <View style={{ gap: Space[1] }}>
       <View
@@ -208,6 +218,7 @@ export function MoneyInput({
           placeholder="0"
           placeholderTextColor={t.textSubtle}
           autoFocus={autoFocus}
+          editable={editable}
           maxFontSizeMultiplier={1.3}
           style={[styles.moneyInput, { color: fg }]}
         />

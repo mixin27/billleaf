@@ -2,40 +2,44 @@ import { EXPENSE_PAYMENT_METHOD_LABELS } from "@workspace/contracts"
 import { Image } from "expo-image"
 import { router, useLocalSearchParams } from "expo-router"
 import * as WebBrowser from "expo-web-browser"
-import * as React from "react"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 
 import {
   Amount,
   Badge,
   Button,
+  confirm,
   EmptyState,
+  ErrorState,
   Icon,
   KeyValue,
   ListGroup,
   SectionHeader,
   SheetFooter,
   SheetHeader,
+  SkeletonRows,
   Text,
   toast,
 } from "@/components/ui"
 import { Radius, Space } from "@/constants/theme"
-import { useCachedExpense } from "@/features/expenses"
+import { useDeleteExpense, useExpense } from "@/features/expenses"
+import { useMe } from "@/features/me"
 import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
-import { errorMessage } from "@/lib/api"
-import { WEB_URL } from "@/lib/config"
-import { useWorkspaceStore } from "@/stores/workspace-store"
+import { ApiError, errorMessage } from "@/lib/api"
 
 /**
- * One expense, read-only: the amount, its details and the receipt. Edit
- * or delete it on the web (the app records new ones).
+ * One expense: the amount, its details and the receipt, with Edit and
+ * Delete when your role allows. One on an invoice can't be deleted.
  */
 export default function ExpenseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const t = useTheme()
-  const e = useCachedExpense(id)
-  const workspace = useWorkspaceStore((s) => s.workspace)
+  const query = useExpense(id)
+  const e = query.data
+  const me = useMe()
+  const remove = useDeleteExpense()
+  const can = (p: string) => me.data?.permissions.includes(p as never) ?? false
   const locale =
     useWorkspaceProfile().data?.locale ??
     Intl.DateTimeFormat().resolvedOptions().locale
@@ -45,19 +49,51 @@ export default function ExpenseScreen() {
       toast.error(errorMessage(err))
     )
 
-  if (!e)
+  if (!e) {
+    const gone = query.error instanceof ApiError && query.error.status === 404
     return (
       <View style={[styles.flex, { backgroundColor: t.surface }]}>
         <SheetHeader title="Expense" onClose={() => router.back()} />
         <View style={styles.content}>
-          <EmptyState
-            icon="receipt"
-            title="Expense not found"
-            body="It may have been changed or deleted on the web."
-          />
+          {gone ? (
+            <EmptyState
+              icon="receipt"
+              title="Expense not found"
+              body="It may have been deleted, here or on the web."
+            />
+          ) : query.error ? (
+            <ErrorState
+              error={query.error}
+              onRetry={() => void query.refetch()}
+            />
+          ) : (
+            <SkeletonRows rows={4} />
+          )}
         </View>
       </View>
     )
+  }
+
+  const askDelete = async () => {
+    const ok = await confirm({
+      title: "Delete this expense?",
+      message: e.receipt
+        ? "The expense and its receipt are removed. This can't be undone."
+        : "This can't be undone.",
+      confirmLabel: "Delete",
+      destructive: true,
+    })
+    if (!ok) return
+    remove.mutate(e.id, {
+      onSuccess: () => {
+        toast.success("Expense deleted")
+        router.back()
+      },
+      onError: (err) => toast.error(errorMessage(err)),
+    })
+  }
+  const canEdit = can("expense.update")
+  const canDelete = can("expense.delete") && !e.invoiceId
 
   const date = new Intl.DateTimeFormat(locale, {
     weekday: "short",
@@ -155,21 +191,40 @@ export default function ExpenseScreen() {
             </Pressable>
           ) : (
             <Text variant="callout" tone="muted">
-              No receipt attached. Add one on the web.
+              {canEdit
+                ? "No receipt attached. Add one with Edit."
+                : "No receipt attached."}
             </Text>
           )}
         </View>
+        {e.invoiceId && can("expense.delete") ? (
+          <Text variant="caption" tone="muted">
+            {`It's on ${e.invoiceNumber ?? "an invoice"}, so it can't be deleted. Delete the draft or void the invoice on the web first.`}
+          </Text>
+        ) : null}
       </ScrollView>
-      <SheetFooter>
-        <Button
-          title="Edit on the web"
-          icon="external"
-          variant="secondary"
-          onPress={() =>
-            open(workspace ? `${WEB_URL}/${workspace.slug}/expenses` : WEB_URL)
-          }
-        />
-      </SheetFooter>
+      {canEdit || canDelete ? (
+        <SheetFooter>
+          {canEdit ? (
+            <Button
+              title="Edit"
+              icon="edit"
+              onPress={() =>
+                router.push({ pathname: "/expense-edit", params: { id: e.id } })
+              }
+            />
+          ) : null}
+          {canDelete ? (
+            <Button
+              title="Delete"
+              icon="trash"
+              variant="danger"
+              loading={remove.isPending}
+              onPress={() => void askDelete()}
+            />
+          ) : null}
+        </SheetFooter>
+      ) : null}
     </View>
   )
 }

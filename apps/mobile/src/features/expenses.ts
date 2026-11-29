@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { CreateExpenseInput, Expense } from "@workspace/contracts"
+import type {
+  CreateExpenseInput,
+  Expense,
+  UpdateExpenseInput,
+} from "@workspace/contracts"
 import { File } from "expo-file-system"
 
 import { api, ApiError, apiHeaders, unwrap } from "@/lib/api"
@@ -15,6 +19,8 @@ export const expenseKeys = {
   recent: (ws: string | undefined) => ["expenses", ws, "recent"] as const,
   categories: (ws: string | undefined) =>
     ["expenses", ws, "categories"] as const,
+  detail: (ws: string | undefined, id: string) =>
+    ["expenses", ws, "detail", id] as const,
 }
 
 /** Latest expenses first (one page). */
@@ -107,13 +113,90 @@ export function useCreateExpense() {
 }
 
 /**
- * An expense from the loaded list (there's no need for another request:
- * the detail sheet only opens from the list on screen).
+ * One expense, fresh from the server; the copy in the loaded list shows
+ * meanwhile, so the sheet opens at once.
  */
-export function useCachedExpense(id: string | undefined): Expense | null {
+export function useExpense(id: string | undefined) {
   const qc = useQueryClient()
   const ws = useWs()
-  if (!id) return null
-  const list = qc.getQueryData<{ items: Expense[] }>(expenseKeys.recent(ws))
-  return list?.items.find((e) => e.id === id) ?? null
+  return useQuery({
+    queryKey: expenseKeys.detail(ws, id ?? ""),
+    queryFn: () =>
+      unwrap(api.GET("/v1/expenses/{id}", { params: { path: { id: id! } } })),
+    enabled: Boolean(ws && id),
+    placeholderData: () =>
+      qc
+        .getQueryData<{ items: Expense[] }>(expenseKeys.recent(ws))
+        ?.items.find((e) => e.id === id),
+  })
+}
+
+/** Replace the receipt with a new photo, remove it, or leave it. */
+export type ReceiptChange =
+  | { kind: "keep" }
+  | { kind: "replace"; photo: ReceiptPhoto }
+  | { kind: "remove" }
+
+/**
+ * Save changes, then the receipt. Like adding one, a failed receipt keeps
+ * the saved changes and reports the error.
+ */
+export function useUpdateExpense() {
+  const qc = useQueryClient()
+  const ws = useWs()
+  return useMutation({
+    mutationFn: async ({
+      id,
+      patch,
+      receipt,
+    }: {
+      id: string
+      patch: UpdateExpenseInput
+      receipt: ReceiptChange
+    }): Promise<SavedExpense> => {
+      let expense = Object.keys(patch).length
+        ? await unwrap(
+            api.PATCH("/v1/expenses/{id}", {
+              params: { path: { id } },
+              body: patch as never,
+            })
+          )
+        : null
+      try {
+        if (receipt.kind === "replace")
+          expense = await uploadReceipt(id, receipt.photo)
+        else if (receipt.kind === "remove")
+          expense = await unwrap(
+            api.DELETE("/v1/expenses/{id}/receipt", {
+              params: { path: { id } },
+            })
+          )
+      } catch (receiptError) {
+        if (!expense) throw receiptError
+        return { expense, receiptError }
+      }
+      return { expense: expense!, receiptError: null }
+    },
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: expenseKeys.all(ws) }),
+        qc.invalidateQueries({ queryKey: ["dashboard", ws] }),
+      ]),
+  })
+}
+
+export function useDeleteExpense() {
+  const qc = useQueryClient()
+  const ws = useWs()
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.DELETE("/v1/expenses/{id}", { params: { path: { id } } })),
+    onSuccess: (_d, id) =>
+      qc.removeQueries({ queryKey: expenseKeys.detail(ws, id) }),
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: expenseKeys.all(ws) }),
+        qc.invalidateQueries({ queryKey: ["dashboard", ws] }),
+      ]),
+  })
 }
