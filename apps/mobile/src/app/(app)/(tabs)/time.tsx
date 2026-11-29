@@ -34,6 +34,7 @@ import { useDashboard } from "@/features/dashboard"
 import { useMe } from "@/features/me"
 import { useTimeEntries } from "@/features/time"
 import { useWorkspaceProfile } from "@/features/workspaces"
+import { useBreakpoint } from "@/hooks/use-breakpoint"
 import { useTheme } from "@/hooks/use-theme"
 import { MAX_CONTENT_WIDTH } from "@/lib/breakpoint"
 import { dayHeading } from "@/lib/cashbook"
@@ -42,13 +43,18 @@ import { useReminderSettings } from "@/stores/reminder-settings"
 
 type View_ = "day" | "week"
 
+/** Width of the week picker beside the entries (wide tablets). */
+const PICKER_WIDTH = 380
+
 /**
  * Your time: a week strip to pick a day, that day's entries (or the whole
  * week with where it stands for approval), and Log time. The timer itself
- * is the dock in the middle of the bar.
+ * is the dock in the middle of the bar. On a wide tablet the week picker
+ * sits on the left and what was tracked on the right.
  */
 export default function TimeScreen() {
   const t = useTheme()
+  const bp = useBreakpoint()
   const playerInset = useMiniPlayerInset()
   const dashboard = useDashboard()
   const today = dashboard.data?.today
@@ -110,131 +116,167 @@ export default function TimeScreen() {
       )
     : []
 
+  const split = bp === "expanded"
+  const loading = !entries.data || !day || !today
+  const failed = entries.error && !entries.data
+  const bottom = { paddingBottom: Space[16] + Space[4] + playerInset }
+  const refreshControl = (
+    <RefreshControl refreshing={refreshing} onRefresh={refresh} />
+  )
+
+  // Where you are: approvals, Day or Week, and the week to pick a day from.
+  const picker = (
+    <>
+      <ApprovalsRow />
+      <SegmentedControl
+        options={[
+          { value: "day", label: "Day" },
+          { value: "week", label: "Week" },
+        ]}
+        value={view}
+        onChange={setView}
+      />
+      {day && today && ws ? (
+        <WeekStrip
+          weekStart={ws}
+          selected={day}
+          today={today}
+          totals={totals}
+          locale={locale}
+          onSelect={select}
+        />
+      ) : (
+        <SkeletonRows rows={1} />
+      )}
+    </>
+  )
+  const weekStatus =
+    view === "week" && !loading && !failed ? (
+      <WeekStatusCard
+        day={day}
+        today={today}
+        locale={locale}
+        total={weekTotal}
+      />
+    ) : null
+
+  // What was tracked: the picked day, or the whole week day by day.
+  const tracked = failed ? (
+    <ErrorState
+      compact
+      error={entries.error}
+      onRetry={() => void entries.refetch()}
+    />
+  ) : loading ? (
+    <SkeletonRows rows={4} />
+  ) : view === "day" ? (
+    <View>
+      <SectionHeader
+        title={dayHeading(day, locale, today)}
+        trailing={
+          <Text variant="label" tone="muted" numeric>
+            {formatDuration(totals.get(day) ?? 0)}
+          </Text>
+        }
+      />
+      {dayEntries.length === 0 ? (
+        <EmptyState
+          icon="clock"
+          title={
+            day === today
+              ? "Nothing tracked yet today"
+              : "Nothing tracked on this day"
+          }
+          body="Start the timer from the button in the middle of the bar, or log time you forgot."
+          action={{
+            label: "Log time",
+            icon: "plus",
+            onPress: () =>
+              router.push({ pathname: "/entry-edit", params: { date: day } }),
+          }}
+        />
+      ) : (
+        <ListGroup>
+          {dayEntries.map((e) => (
+            <TimeEntryRow key={e.id} entry={e} />
+          ))}
+        </ListGroup>
+      )}
+    </View>
+  ) : days.length === 0 ? (
+    <EmptyState
+      icon="clock"
+      title="Nothing tracked this week"
+      body="Time you track or log shows here, day by day."
+    />
+  ) : (
+    days.map((d) => (
+      <View key={d}>
+        <SectionHeader
+          title={dayHeading(d, locale, today)}
+          trailing={
+            <Text variant="label" tone="muted" numeric>
+              {formatDuration(totals.get(d) ?? 0)}
+            </Text>
+          }
+        />
+        <ListGroup>
+          {(byDay.get(d) ?? []).map((e) => (
+            <TimeEntryRow key={e.id} entry={e} />
+          ))}
+        </ListGroup>
+      </View>
+    ))
+  )
+
+  const fab = day ? (
+    <Fab
+      label="Log time"
+      onPress={() =>
+        router.push({ pathname: "/entry-edit", params: { date: day } })
+      }
+      bottom={Space[4] + playerInset}
+    />
+  ) : null
+
   return (
     <View style={[styles.flex, { backgroundColor: t.canvas }]}>
       <AppBar title="Time" />
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Space[16] + Space[4] + playerInset },
-        ]}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={refresh} />
-        }
-      >
-        <ApprovalsRow />
-        <SegmentedControl
-          options={[
-            { value: "day", label: "Day" },
-            { value: "week", label: "Week" },
-          ]}
-          value={view}
-          onChange={setView}
-        />
-        {day && today && ws ? (
-          <WeekStrip
-            weekStart={ws}
-            selected={day}
-            today={today}
-            totals={totals}
-            locale={locale}
-            onSelect={select}
-          />
-        ) : (
-          <SkeletonRows rows={1} />
-        )}
-
-        {entries.error && !entries.data ? (
-          <ErrorState
-            compact
-            error={entries.error}
-            onRetry={() => void entries.refetch()}
-          />
-        ) : !entries.data || !day || !today ? (
-          <SkeletonRows rows={4} />
-        ) : view === "day" ? (
-          <View>
-            <SectionHeader
-              title={dayHeading(day, locale, today)}
-              trailing={
-                <Text variant="label" tone="muted" numeric>
-                  {formatDuration(totals.get(day) ?? 0)}
-                </Text>
-              }
-            />
-            {dayEntries.length === 0 ? (
-              <EmptyState
-                icon="clock"
-                title={
-                  day === today
-                    ? "Nothing tracked yet today"
-                    : "Nothing tracked on this day"
-                }
-                body="Start the timer from the button in the middle of the bar, or log time you forgot."
-                action={{
-                  label: "Log time",
-                  icon: "plus",
-                  onPress: () =>
-                    router.push({
-                      pathname: "/entry-edit",
-                      params: { date: day },
-                    }),
-                }}
-              />
-            ) : (
-              <ListGroup>
-                {dayEntries.map((e) => (
-                  <TimeEntryRow key={e.id} entry={e} />
-                ))}
-              </ListGroup>
-            )}
+      {split ? (
+        <View style={styles.split}>
+          <ScrollView
+            style={[styles.pickerPane, { borderRightColor: t.border }]}
+            contentContainerStyle={[styles.content, bottom]}
+            refreshControl={refreshControl}
+          >
+            {picker}
+            {weekStatus}
+            <ReminderLink />
+          </ScrollView>
+          <View style={styles.flex}>
+            <ScrollView
+              contentContainerStyle={[styles.content, styles.centred, bottom]}
+              refreshControl={refreshControl}
+            >
+              {tracked}
+            </ScrollView>
+            {fab}
           </View>
-        ) : (
-          <>
-            <WeekStatusCard
-              day={day}
-              today={today}
-              locale={locale}
-              total={weekTotal}
-            />
-            {days.length === 0 ? (
-              <EmptyState
-                icon="clock"
-                title="Nothing tracked this week"
-                body="Time you track or log shows here, day by day."
-              />
-            ) : (
-              days.map((d) => (
-                <View key={d}>
-                  <SectionHeader
-                    title={dayHeading(d, locale, today)}
-                    trailing={
-                      <Text variant="label" tone="muted" numeric>
-                        {formatDuration(totals.get(d) ?? 0)}
-                      </Text>
-                    }
-                  />
-                  <ListGroup>
-                    {(byDay.get(d) ?? []).map((e) => (
-                      <TimeEntryRow key={e.id} entry={e} />
-                    ))}
-                  </ListGroup>
-                </View>
-              ))
-            )}
-          </>
-        )}
-        <ReminderLink />
-      </ScrollView>
-      {day ? (
-        <Fab
-          label="Log time"
-          onPress={() =>
-            router.push({ pathname: "/entry-edit", params: { date: day } })
-          }
-          bottom={Space[4] + playerInset}
-        />
-      ) : null}
+        </View>
+      ) : (
+        <>
+          <ScrollView
+            contentContainerStyle={[styles.content, styles.centred, bottom]}
+            refreshControl={refreshControl}
+          >
+            {picker}
+            {weekStatus}
+            {tracked}
+            <ReminderLink />
+          </ScrollView>
+          {fab}
+        </>
+      )}
     </View>
   )
 }
@@ -286,13 +328,10 @@ function ReminderLink() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: {
-    paddingHorizontal: Space[4],
-    paddingTop: Space[2],
-    gap: Space[4],
-    width: "100%",
-    maxWidth: MAX_CONTENT_WIDTH,
-    alignSelf: "center",
-  },
+  content: { paddingHorizontal: Space[4], paddingTop: Space[2], gap: Space[4] },
+  centred: { width: "100%", maxWidth: MAX_CONTENT_WIDTH, alignSelf: "center" },
+  split: { flex: 1, flexDirection: "row" },
+  // Same width as Money's books list beside an open book.
+  pickerPane: { width: PICKER_WIDTH, flexGrow: 0, borderRightWidth: 1 },
   center: { textAlign: "center" },
 })
