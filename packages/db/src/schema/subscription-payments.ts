@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   date,
   index,
@@ -31,7 +32,7 @@ export const platformPrices = pgTable(
     interval: text({ enum: ["month", "year"] }).notNull(),
     currency: text().notNull(),
     /** Minor units. */
-    amount: integer().notNull(),
+    amount: bigint({ mode: "number" }).notNull(),
     active: boolean().notNull().default(true),
     ...timestamps,
   },
@@ -66,7 +67,7 @@ export const subscriptionPayments = pgTable(
     interval: text({ enum: ["month", "year"] }).notNull(),
     currency: text().notNull(),
     /** Price at request time, minor units (× periods). */
-    amount: integer().notNull(),
+    amount: bigint({ mode: "number" }).notNull(),
     periods: integer().notNull().default(1),
     paidOn: date({ mode: "string" }).notNull(),
     platformPaymentAccountId: uuid().references(

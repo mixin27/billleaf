@@ -1,4 +1,5 @@
 import {
+  bigint,
   date,
   uniqueIndex,
   doublePrecision,
@@ -36,13 +37,13 @@ export const projects = pgTable(
       .default("hourly"),
     currency: text().notNull(),
     /** Fixed price (minor units) when billing = fixed. */
-    budgetAmount: integer(),
+    budgetAmount: bigint({ mode: "number" }),
     /** Per hour (minor units) when billing = hourly. */
-    hourlyRate: integer(),
+    hourlyRate: bigint({ mode: "number" }),
     /** Time estimate in minutes; progress and alerts at 80% / 100%. */
     estimateMinutes: integer(),
     /** Money estimate (minor units, project currency) for hourly projects. */
-    estimateAmount: integer(),
+    estimateAmount: bigint({ mode: "number" }),
     startDate: date({ mode: "string" }),
     dueDate: date({ mode: "string" }),
     ...timestamps,
@@ -78,7 +79,7 @@ export const tasks = pgTable(
       onDelete: "set null",
     }),
     /** Billable rate per hour (project currency); overrides the project's. */
-    hourlyRate: integer(),
+    hourlyRate: bigint({ mode: "number" }),
     completedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
@@ -104,9 +105,9 @@ export const memberRates = pgTable(
       .notNull()
       .references(() => member.id, { onDelete: "cascade" }),
     currency: text().notNull(),
-    hourlyRate: integer(),
+    hourlyRate: bigint({ mode: "number" }),
     /** What an hour of this member's time costs the business. */
-    costRate: integer(),
+    costRate: bigint({ mode: "number" }),
     ...timestamps,
   },
   (t) => [uniqueIndex("member_rates_member_unique").on(t.memberId)]
@@ -130,7 +131,7 @@ export const projectBudgetAlerts = pgTable(
     /** Percent of the estimate: 80 or 100. */
     threshold: integer().notNull(),
     /** The estimate (minutes or minor units) the alert was sent for. */
-    estimate: integer().notNull(),
+    estimate: bigint({ mode: "number" }).notNull(),
     sentAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

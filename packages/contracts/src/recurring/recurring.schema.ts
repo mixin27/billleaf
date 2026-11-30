@@ -6,7 +6,7 @@ import { paged, pageQuerySchema, sortQuery } from "../common/pagination.js"
 import {
   discountSchema,
   lineItemInputSchema,
-  MAX_LINES,
+  lineItemsSchema,
 } from "../documents/line-items.js"
 
 /**
@@ -59,10 +59,7 @@ const scheduleFields = {
   clientId: z.uuid(),
   title: optionalText(200),
   currency: currencyCodeSchema.optional(),
-  lines: z
-    .array(lineItemInputSchema)
-    .min(1, "Add at least one line")
-    .max(MAX_LINES),
+  lines: lineItemsSchema.min(1, "Add at least one line"),
   every: z.number().int().min(1).max(12).default(1),
   unit: recurrenceUnitSchema.default("month"),
   startDate: isoDate,

@@ -3,6 +3,7 @@
  * Better Auth's `organization`; everything that appears on documents lives here.
  */
 import {
+  bigint,
   boolean,
   date,
   integer,
@@ -43,7 +44,7 @@ export const workspaceProfiles = pgTable("workspace_profiles", {
    * Default billable rate per hour (minor units, in `defaultCurrency`), used
    * for hourly projects without a more specific rate. Null = none.
    */
-  defaultHourlyRate: integer(),
+  defaultHourlyRate: bigint({ mode: "number" }),
   /**
    * Team plan: members submit weeks for approval; approved weeks lock and
    * only approved time can be invoiced.

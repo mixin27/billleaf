@@ -25,7 +25,7 @@ export const clients = pgTable(
 ```
 
 - Always `workspace_id` (FK to `organization`, indexed; include it in unique keys).
-- Money: `integer` minor units + `text` currency column.
+- Money: `bigint({ mode: "number" })` minor units + `text` currency column (`integer` overflows at 21.4 million MMK, which is kept in pya).
 - Export new schema files from `src/schema/index.ts`.
 
 ## Workflow

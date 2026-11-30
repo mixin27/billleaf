@@ -8,7 +8,8 @@ description: Add or change Drizzle tables in packages/db and produce a reviewed 
 1. Edit/add a schema file under `packages/db/src/schema/` (export it from `index.ts`).
    - Business tables: `id()`, `workspaceId` FK → `organization.id` (cascade) + index,
      `...timestamps`, usually `...softDelete`.
-   - Money: `integer` minor units + `text` currency. Never `numeric`/float for amounts
+   - Money: `bigint({ mode: "number" })` minor units + `text` currency (`integer`
+     overflows at 21.4 million MMK, kept in pya). Never `numeric`/float for amounts
      unless it is a rate (e.g. tax %), then `numeric(7,4)`.
    - Unique constraints include `workspaceId`.
    - Never edit `auth.ts` by hand — it is generated (`pnpm --filter api auth:generate`).

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  bigint,
   boolean,
   date,
   index,
@@ -123,7 +124,7 @@ export const cashbookEntries = pgTable(
       .notNull()
       .references(() => cashbooks.id, { onDelete: "cascade" }),
     type: text({ enum: ["in", "out"] }).notNull(),
-    amount: integer().notNull(),
+    amount: bigint({ mode: "number" }).notNull(),
     entryDate: date({ mode: "string" }).notNull(),
     entryTime: time({ precision: 0 }).notNull(),
     remark: text(),

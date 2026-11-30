@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  bigint,
   boolean,
   date,
   index,
@@ -68,7 +69,7 @@ export const timeEntries = pgTable(
     /** Set when pulled into an invoice; released (null) if that draft is deleted. */
     invoiceId: uuid().references(() => invoices.id, { onDelete: "set null" }),
     /** Hourly rate the entry was invoiced at (kept so rate changes don't rewrite history). */
-    billedRate: integer(),
+    billedRate: bigint({ mode: "number" }),
     /** Set for entries brought in by an import (e.g. from Clockify). */
     importBatchId: uuid().references(() => timeImportBatches.id, {
       onDelete: "set null",

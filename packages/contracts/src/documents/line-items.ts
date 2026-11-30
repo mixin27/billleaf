@@ -26,6 +26,24 @@ export const lineItemInputSchema = z.object({
 })
 export type LineItemInput = z.input<typeof lineItemInputSchema>
 
+/**
+ * Largest subtotal a document's lines may add up to, in minor units
+ * (10 billion MMK, or $10 billion). Keeps quantity × price exact in
+ * JavaScript numbers, and every total well inside the bigint columns.
+ */
+export const MAX_DOCUMENT_SUBTOTAL = 1_000_000_000_000
+
+/** A document's lines, with their sum capped at MAX_DOCUMENT_SUBTOTAL. */
+export const lineItemsSchema = z
+  .array(lineItemInputSchema)
+  .max(MAX_LINES)
+  .refine(
+    (lines) =>
+      lines.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0) <=
+      MAX_DOCUMENT_SUBTOTAL,
+    "These lines add up to more than this app can hold"
+  )
+
 export const lineItemSchema = z.object({
   id: z.string(),
   position: z.number().int(),

@@ -110,7 +110,7 @@ const expenseFields = {
   vendor: optionalText(200),
   description: optionalText(1000),
   categoryId: optionalId,
-  amount: z.number().int().min(1, "Enter the amount").max(10_000_000_000),
+  amount: z.number().int().min(1, "Enter the amount").max(1_000_000_000_00),
   taxAmount: z.number().int().min(0).default(0),
   /** Defaults to the client's currency, else the workspace default. */
   currency: currencyCodeSchema.optional(),

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  bigint,
   date,
   index,
   integer,
@@ -47,13 +48,13 @@ export const quotes = pgTable(
     validUntil: date({ mode: "string" }),
     notes: text(),
     terms: text(),
-    subtotal: integer().notNull().default(0),
+    subtotal: bigint({ mode: "number" }).notNull().default(0),
     /** Document discount (taken off before tax): percent in bps, or minor units. */
     discountType: text({ enum: ["percent", "amount"] }),
-    discountValue: integer(),
-    discountTotal: integer().notNull().default(0),
-    taxTotal: integer().notNull().default(0),
-    total: integer().notNull().default(0),
+    discountValue: bigint({ mode: "number" }),
+    discountTotal: bigint({ mode: "number" }).notNull().default(0),
+    taxTotal: bigint({ mode: "number" }).notNull().default(0),
+    total: bigint({ mode: "number" }).notNull().default(0),
     clientSnapshot: jsonb().$type<PartySnapshot>(),
     issuerSnapshot: jsonb().$type<PartySnapshot>(),
     sentAt: timestamp({ withTimezone: true }),
@@ -90,10 +91,10 @@ export const quoteLines = pgTable(
     position: integer().notNull(),
     description: text().notNull(),
     quantity: numeric({ precision: 14, scale: 3, mode: "number" }).notNull(),
-    unitPrice: integer().notNull(),
+    unitPrice: bigint({ mode: "number" }).notNull(),
     taxRateBps: integer().notNull().default(0),
-    amount: integer().notNull(),
-    taxAmount: integer().notNull(),
+    amount: bigint({ mode: "number" }).notNull(),
+    taxAmount: bigint({ mode: "number" }).notNull(),
   },
   (t) => [index().on(t.quoteId, t.position)]
 )

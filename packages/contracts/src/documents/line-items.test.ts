@@ -36,6 +36,31 @@ describe("line input validation", () => {
   })
 })
 
+describe("document line limits", () => {
+  it("takes big MMK documents and refuses totals past the cap", async () => {
+    const { lineItemsSchema, MAX_DOCUMENT_SUBTOTAL } =
+      await import("./line-items.js")
+    const line = (quantity: number, unitPrice: number) => ({
+      description: "x",
+      quantity,
+      unitPrice,
+    })
+    // 22,500,000 MMK (in pya) is past the old 32-bit limit.
+    expect(lineItemsSchema.safeParse([line(1, 2_250_000_000)]).success).toBe(
+      true
+    )
+    expect(
+      lineItemsSchema.safeParse([line(10, MAX_DOCUMENT_SUBTOTAL / 10)]).success
+    ).toBe(true)
+    expect(
+      lineItemsSchema.safeParse([
+        line(10, MAX_DOCUMENT_SUBTOTAL / 10),
+        line(1, 1),
+      ]).success
+    ).toBe(false)
+  })
+})
+
 describe("line math", () => {
   it("multiplies fractional quantities without float drift", () => {
     // 1.5 h × $33.33 = $49.995 → $50.00 (half away from zero)

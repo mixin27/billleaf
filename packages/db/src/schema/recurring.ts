@@ -1,4 +1,5 @@
 import {
+  bigint,
   date,
   index,
   integer,
@@ -36,7 +37,7 @@ export const recurringInvoices = pgTable(
     lines: jsonb().$type<StoredLine[]>().notNull(),
     /** Applied to each generated invoice: percent in bps, or minor units. */
     discountType: text({ enum: ["percent", "amount"] }),
-    discountValue: integer(),
+    discountValue: bigint({ mode: "number" }),
     every: integer().notNull().default(1),
     unit: text({ enum: ["week", "month", "year"] })
       .notNull()

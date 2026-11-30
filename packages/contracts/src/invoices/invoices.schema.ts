@@ -5,9 +5,8 @@ import { currencyCodeSchema } from "../common/money.js"
 import { paged, pageQuerySchema, sortQuery } from "../common/pagination.js"
 import {
   discountSchema,
-  lineItemInputSchema,
+  lineItemsSchema,
   lineItemSchema,
-  MAX_LINES,
   partySnapshotSchema,
 } from "../documents/line-items.js"
 
@@ -111,7 +110,7 @@ export const invoiceSchema = invoiceSummarySchema.extend({
 })
 export type Invoice = z.infer<typeof invoiceSchema>
 
-const lines = z.array(lineItemInputSchema).max(MAX_LINES)
+const lines = lineItemsSchema
 
 export const createInvoiceSchema = z.object({
   clientId: z.uuid(),
