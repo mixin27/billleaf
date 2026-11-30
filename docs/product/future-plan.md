@@ -32,23 +32,39 @@ Work we've agreed to do later, with enough detail to pick up without re-research
 - **Rich contract editor:** contracts and templates are written in a WYSIWYG editor (headings, lists, bold, italic, links, rules, merge-field chips, paste from Word or Google Docs, a Source tab). It still saves the same Markdown, so PDFs, the portal and signature evidence are unchanged.
 - **Mobile app** ([ADR-0017](../adr/0017-mobile-app-expo-native-auth.md)): sign in, workspaces, Home, the timer and time entries, invoices and payments, quotes, contracts, clients and projects, expenses with receipt photos, and timesheet approvals in both directions.
 - **Push notifications** ([ADR-0018](../adr/0018-push-notifications-expo.md)): through Expo's push service, behind a provider interface. Quotes answered, contracts signed, payments and proofs, timesheets submitted, and your own week reviewed; each type can be turned off per person.
+- **Production deploy:** live on Dokploy ([runbook](../infrastructure/dokploy-runbook.md)). Releases are `v*` tags; v0.1.11 is the latest.
+- **Android pass:** the mobile app was checked screen by screen on Android. Tablet layouts followed: the tab header lines up with the content column, and Time splits into a week picker and entries on wide tablets.
 
 ## Next, in order
 
-Production deploy is on hold until there's budget for it (see [On hold](#on-hold)). Until then, build in this order:
-
-1. **Push on iOS** (needs the Apple Developer Program): upload an APNs key with `eas credentials` → iOS, then check delivery on a real iPhone. Android delivery works: the Expo project, Firebase and the FCM key are set up, and real pushes were tested on an emulator, including taps with the app in the background or closed and the token being removed on sign-out.
-2. **Go through the app on Android**: screen by screen, since most mobile work was checked on the iOS simulator. Also check switching workspace from a push, which needs an account in two workspaces.
+1. **Push on iOS** (needs the Apple account usable on a device): upload an APNs key with `eas credentials` → iOS, then check delivery on a real iPhone. Android delivery works.
+2. **Mobile follow-ups** below that don't need a device (large text on Android can start now).
 3. **Small follow-ups** (table below), when someone needs them.
+
+### Parked mobile items
+
+Written down so they can be picked up later without re-research.
+
+- **Large-text checks.**
+  - iOS: 2× text size on the **iPhone** simulator. Avoid the iPad simulator: it pushes the Mac's load to ~400.
+  - Android: maximum font scale on a real device.
+  - Both change a system setting, so ask the user first and restore the setting afterwards.
+  - Screens: Home, Time, Money, More, Account, the timer, and the forms.
+  - Fix any clipping or overflow found in one PR.
+- **Split-view header alignment.** On expanded tablets the AppBar (`apps/mobile/src/components/ui/app-bar.tsx`) stays in the centred 640-wide column (`MAX_CONTENT_WIDTH`). So it doesn't line up with the left pane of the splits:
+  - Money (`src/app/(app)/(tabs)/expenses.tsx`): a 380-wide list;
+  - Time (`src/app/(app)/(tabs)/time.tsx`): a 380-wide week picker.
+
+  Option: give AppBar a `fullWidth` (or `inset`) prop that split screens pass, so the title lines up with the left pane.
+
+- **iOS Live Activity setup (the user's job).** The timer Live Activity target lives in `apps/mobile/targets/timer-activity`, built by `@bacons/apple-targets`. Before it can run:
+  1. register the widget bundle id `com.billleaf.app.timeractivity` (and its App Group, if one is used) in the Apple developer account;
+  2. set `ios.appleTeamId` in `apps/mobile/app.json`;
+  3. run a signed build and check the Live Activity on a real iPhone (start, tick, stop from the app and from the activity).
 
 ## On hold
 
-- **App store release.** EAS builds, store listings and screenshots, and the Apple and Google developer accounts. After the production deploy, since the app needs a public API.
-- **Production deploy.** The repo is ready (production compose stack, smoke test, [Dokploy runbook](../infrastructure/dokploy-runbook.md)). It can share the existing server with another app; the only new costs are a domain and possibly more server memory. When there's budget:
-  - run the deploy session (Dokploy, DNS, R2, email, secrets) with the runbook;
-  - set prices and Billleaf's payment methods in `/admin/pricing`;
-  - set `SUPPORT_EMAIL`;
-  - have the Terms and Privacy pages reviewed for the operating country.
+- **App store release.** EAS builds, store listings and screenshots. The Apple and Google Play developer accounts exist; this waits until the Apple account can be used on a device (signed builds, push on iOS, the Live Activity).
 
 ## Later
 
@@ -61,6 +77,8 @@ When a provider serves the operating country (a Merchant of Record for subscript
 
 ### Product
 
+- **Public portfolio with a growing leaf:** a public page per business, and a leaf mark that grows with real activity. See the [proposal](portfolio.md).
+- **Offline-first Time and Cashbook on mobile:** writes queue on the phone and sync later. See the [proposal](offline-first.md) and [ADR-0020](../adr/0020-offline-writes-mutation-outbox.md).
 - **Integrations:** Zapier/Make templates built on the webhooks and API keys.
 - **OAuth applications:** third-party apps that other workspaces connect with a consent screen (client ID/secret, redirect URLs, per-app revocation), reusing API-key scopes.
 - **Teams/agencies:** per-seat pricing.

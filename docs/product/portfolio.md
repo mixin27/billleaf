@@ -1,0 +1,106 @@
+# Proposal: public portfolio with a growing leaf
+
+- **Status:** Proposal (direction chosen: "Showcase + growing leaf")
+- **Date:** 2026-11-30
+
+A freelancer's work in Billleaf already proves a lot: clients served, invoices paid, hours tracked. This proposal turns that into a **public business page** the owner can share, and a **growing leaf** (the Billleaf mark) that grows as the business does. The page sells the freelancer; the leaf gives them a reason to keep coming back and to share it.
+
+## The public page
+
+Lives at `billleaf.com/p/<handle>`. It's server-rendered by the web app, with an Open Graph image and SEO metadata (title, description, canonical URL; `noindex` until published).
+
+The owner chooses every block, and the order:
+
+| Block              | Contents                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Profile**        | Name, logo, tagline, location, languages                                                                                                    |
+| **Services**       | Service name, short description, a "from" price (money in minor units + currency, shown as "from US$300")                                   |
+| **Selected work**  | Project title, summary, cover images, tags. The client's name shows only with that client's consent; otherwise "a client in <industry>"     |
+| **Testimonials**   | Collected through the client portal after an invoice is paid; shown only after the owner approves each one                                  |
+| **Stats** (opt-in) | Bands and badges only (see below)                                                                                                           |
+| **The leaf**       | The current growth stage and earned badges                                                                                                  |
+| **"Hire me" form** | Name, email, a message, optional budget band. Creates a **lead** client in the workspace and emails the owner. Rate-limited, with a captcha |
+
+### Stats are bands, never raw money
+
+Nothing on the page reveals revenue or exact counts. Stats are rounded down into bands or shown as badges:
+
+- "50+ clients served"
+- "1,000+ hours tracked"
+- "On-time payment rate 95%" (share of invoices paid by their due date, rounded down to 5%)
+- "Working with Billleaf since 2026"
+
+Money totals are never shown, not even as bands.
+
+## The growing leaf
+
+The brand mark grows through five stages:
+
+**seed → sprout → leaf → branch → tree**
+
+Growth comes from **points**, computed from activity:
+
+| Source                | Points (starting values, to tune)  |
+| --------------------- | ---------------------------------- |
+| Distinct clients paid | 20 each                            |
+| Invoices paid         | 5 each                             |
+| Hours tracked         | 1 per 10 hours                     |
+| Months active         | 10 per month with any paid invoice |
+| Approved testimonials | 15 each                            |
+
+Points only grow from things that happened (paid, tracked, approved), so voiding a draft or deleting a client can't be gamed. A voided invoice's points are removed at the next snapshot.
+
+**Milestone badges** are earned once and kept: "First paid invoice", "First client", "100 hours", "1,000 hours", "10 clients", "First testimonial", "One year on Billleaf".
+
+**Seasonal touches:** the leaf picks up seasonal colour or details (autumn tint, winter frost, new-year sparkle) by date. Purely cosmetic, no points.
+
+**Rendering:**
+
+- SVG on the page, built from the brand assets in `packages/brand`, so it stays sharp and themeable;
+- a shareable **PNG card** (leaf, stage, badges, handle) for social posts, generated with the OG image pipeline;
+- a yearly **"Wrapped"-style recap card** in December/January: stage reached, badges earned this year, hours band, clients band.
+
+## Competition (later)
+
+An opt-in "**top X% in your category this year**" badge. Computed only from bands and points across opted-in workspaces, never from money. It ships only once there are enough opted-in workspaces per category for the percentile to mean anything and not identify anyone.
+
+## Privacy
+
+- **Off by default.** Nothing is public until the owner publishes.
+- Each block is toggled on its own.
+- **Preview as public** shows exactly what a visitor sees.
+- **One-click unpublish** takes the page down at once (the handle stays reserved).
+- Only aggregates are ever exposed: no invoice, amount, client or time entry is readable through the public endpoint.
+- Client names and testimonials need the client's consent, recorded with the testimonial.
+
+## Building it
+
+- **API:** a `portfolio` module in `apps/api/src/modules/portfolio` (skill: `new-api-module`):
+  - workspace routes for settings, blocks, handle (unique, reserved words blocked) and publish state;
+  - a **public read endpoint** (`GET /public/portfolio/:handle`), unauthenticated, cached, returning only the published blocks and the latest snapshot;
+  - the "Hire me" endpoint, rate-limited, creating a lead client and queuing the email.
+- **Worker:** a **daily points-snapshot job** (BullMQ) that computes each published workspace's points, stage, badges and stat bands into a snapshot table. The public page reads only the snapshot, never live business tables.
+- **Testimonials:** a request appears in the client portal after an invoice is paid; the owner approves or hides each one.
+- **Web:** a settings page (`apps/web/features/portfolio`, skill: `new-web-feature`) with block toggles, ordering and preview; the public route `/p/[handle]` with OG image generation.
+- **Mobile:** "Share my portfolio" on Account (or More): the link and the PNG card through the share sheet.
+- **Permissions** (skill: `add-permission`, catalog in `packages/contracts/src/iam/permissions.ts`): `portfolio.read` and `portfolio.manage`.
+- **Docs:** a help page in `apps/docs/content/docs`.
+
+## Plan gating
+
+| Free                                            | Pro (and Team)                                                                          |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Basic page: profile, services, the leaf, badges | Custom blocks and ordering, testimonials, page analytics (views, "Hire me" submissions) |
+
+Gated through entitlements (e.g. `portfolio.testimonials`, `portfolio.analytics`), never plan names.
+
+## Phases
+
+1. **P1:** the page (profile, services, selected work, stats), the leaf and badges, the snapshot job, publish/unpublish, the share card.
+2. **P2:** testimonials through the portal, the "Hire me" form and lead clients.
+3. **P3:** the yearly recap card and the opt-in ranking.
+
+## Open questions
+
+- **Handle per workspace or per user?** Per workspace matches tenancy and a business page; per user fits a freelancer who runs several workspaces. Leaning per workspace.
+- **Custom domain?** (`portfolio.example.com` pointing at Billleaf.) Useful for Pro, but needs TLS issuance per domain on the server. Probably after P3.
