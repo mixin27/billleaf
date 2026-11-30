@@ -534,7 +534,8 @@ const styles = StyleSheet.create({
   content: { padding: Space[4], gap: Space[4], paddingBottom: Space[8] },
   row: { flexDirection: "row", gap: Space[3], alignItems: "flex-end" },
   when: { flexDirection: "row", gap: Space[3], alignItems: "flex-start" },
-  time: { width: 130 },
+  // Grows with large text so the time stays on one line.
+  time: { minWidth: 130, flexShrink: 0 },
   group: { gap: Space[2] },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: Space[2] },
 })

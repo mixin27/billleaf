@@ -39,25 +39,14 @@ Work we've agreed to do later, with enough detail to pick up without re-research
 ## Next, in order
 
 1. **Push on iOS** (needs the Apple account usable on a device): upload an APNs key with `eas credentials` → iOS, then check delivery on a real iPhone. Android delivery works.
-2. **Mobile follow-ups** below that don't need a device (large text on Android can start now).
+2. **Mobile follow-ups** below (large text on iOS).
 3. **Small follow-ups** (table below), when someone needs them.
 
 ### Parked mobile items
 
 Written down so they can be picked up later without re-research.
 
-- **Large-text checks.**
-  - iOS: 2× text size on the **iPhone** simulator. Avoid the iPad simulator: it pushes the Mac's load to ~400.
-  - Android: maximum font scale on a real device.
-  - Both change a system setting, so ask the user first and restore the setting afterwards.
-  - Screens: Home, Time, Money, More, Account, the timer, and the forms.
-  - Fix any clipping or overflow found in one PR.
-- **Split-view header alignment.** On expanded tablets the AppBar (`apps/mobile/src/components/ui/app-bar.tsx`) stays in the centred 640-wide column (`MAX_CONTENT_WIDTH`). So it doesn't line up with the left pane of the splits:
-  - Money (`src/app/(app)/(tabs)/expenses.tsx`): a 380-wide list;
-  - Time (`src/app/(app)/(tabs)/time.tsx`): a 380-wide week picker.
-
-  Option: give AppBar a `fullWidth` (or `inset`) prop that split screens pass, so the title lines up with the left pane.
-
+- **Large text on iOS.** Android was checked at the largest font size (2×) and fixed (2026-11-30). Still to do: 2× text size on the **iPhone** simulator (avoid the iPad simulator: it pushes the Mac's load to ~400) for Home, Time, Money, More, Account, the timer and the forms.
 - **iOS Live Activity setup (the user's job).** The timer Live Activity target lives in `apps/mobile/targets/timer-activity`, built by `@bacons/apple-targets`. Before it can run:
   1. register the widget bundle id `com.billleaf.app.timeractivity` (and its App Group, if one is used) in the Apple developer account;
   2. set `ios.appleTeamId` in `apps/mobile/app.json`;

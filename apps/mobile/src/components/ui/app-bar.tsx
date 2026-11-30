@@ -18,11 +18,17 @@ export function AppBar({
   title,
   subtitle,
   trailing,
+  fullWidth = false,
 }: {
   title: string
   /** A line under the title (Home's date). */
   subtitle?: string
   trailing?: React.ReactNode
+  /**
+   * Span the screen instead of the centred content column: for a tablet
+   * split view, so the title lines up with the left pane.
+   */
+  fullWidth?: boolean
 }) {
   const t = useTheme()
   const insets = useSafeAreaInsets()
@@ -34,7 +40,7 @@ export function AppBar({
         { paddingTop: insets.top + Space[2], backgroundColor: t.canvas },
       ]}
     >
-      <View style={styles.column}>
+      <View style={[styles.column, fullWidth && styles.full]}>
         <View style={styles.row}>
           <Pressable
             accessibilityRole="button"
@@ -85,6 +91,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     gap: Space[3],
   },
+  full: { maxWidth: "100%", alignSelf: "stretch" },
   row: { flexDirection: "row", alignItems: "center", gap: Space[2] },
   workspace: {
     flexDirection: "row",

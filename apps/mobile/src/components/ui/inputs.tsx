@@ -389,7 +389,13 @@ export function TimeField({
         ]}
       >
         <Icon name="clock" size={18} tone="muted" />
-        <Text variant="body" numeric style={{ flex: 1 }}>
+        {/* Its own width (not flex: 1), so the field grows with large text. */}
+        <Text
+          variant="body"
+          numeric
+          numberOfLines={1}
+          style={{ flexShrink: 1 }}
+        >
           {shown}
         </Text>
       </Pressable>

@@ -142,7 +142,10 @@ export default function MoneyScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: t.canvas }]}>
-      <AppBar title={panes.length === 1 ? PANE_LABELS[pane] : "Money"} />
+      <AppBar
+        title={panes.length === 1 ? PANE_LABELS[pane] : "Money"}
+        fullWidth={split}
+      />
       {split ? (
         <View style={styles.split}>
           <View style={[styles.listPane, { borderRightColor: t.border }]}>
