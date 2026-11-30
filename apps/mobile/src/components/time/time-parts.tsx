@@ -8,6 +8,7 @@ import {
   type BadgeTone,
   Button,
   Card,
+  Icon,
   IconButton,
   ListItem,
   Text,
@@ -16,11 +17,13 @@ import {
 import { Radius, Space } from "@/constants/theme"
 import { useMyWeek, useWeekSubmission } from "@/features/approvals"
 import { useContinueEntry } from "@/features/time"
+import { TIME_OFFLINE_ROOT } from "@/features/time-offline"
 import { timerError } from "@/features/timer-controls"
 import { useTheme } from "@/hooks/use-theme"
 import { errorMessage } from "@/lib/api"
 import { shortDate } from "@/lib/format"
 import { haptic } from "@/lib/haptics"
+import { useQueuedIds } from "@/lib/offline"
 
 export function projectLabel(e: {
   projectName: string | null
@@ -37,11 +40,13 @@ export function projectLabel(e: {
 export function TimeEntryRow({ entry: e }: { entry: TimeEntry }) {
   const resume = useContinueEntry()
   const project = projectLabel(e)
+  // Saved on this phone, not synced yet (ADR-0020).
+  const queued = useQueuedIds(TIME_OFFLINE_ROOT).has(e.id)
   return (
     <ListItem
       title={e.description || "No description"}
       subtitle={project ?? e.clientName ?? undefined}
-      accessibilityLabel={`${e.description || "No description"}${project ? `, ${project}` : ""}, ${e.isRunning ? "running" : formatDuration(e.durationSeconds ?? 0)}`}
+      accessibilityLabel={`${e.description || "No description"}${project ? `, ${project}` : ""}, ${e.isRunning ? "running" : formatDuration(e.durationSeconds ?? 0)}${queued ? ", waiting to sync" : ""}`}
       accessibilityHint={e.isRunning ? "Opens the timer" : "Edit or delete"}
       onPress={() =>
         e.isRunning
@@ -50,9 +55,20 @@ export function TimeEntryRow({ entry: e }: { entry: TimeEntry }) {
       }
       trailing={
         e.isRunning ? (
-          <Badge label="Running" tone="primary" />
+          <View style={styles.trail}>
+            {queued ? (
+              <Icon name="cloudUpload" size={14} tone="warning" />
+            ) : null}
+            <Badge label="Running" tone="primary" />
+          </View>
         ) : (
           <View style={styles.trail}>
+            {/* Like the cashbook: a cloud, ticked once it's synced. */}
+            <Icon
+              name={queued ? "cloudUpload" : "cloudDone"}
+              size={14}
+              tone={queued ? "warning" : "subtle"}
+            />
             <Text variant="bodyStrong" numeric>
               {formatDuration(e.durationSeconds ?? 0)}
             </Text>

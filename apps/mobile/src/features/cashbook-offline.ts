@@ -1,8 +1,6 @@
 import {
-  type Mutation,
   onlineManager,
   type QueryClient,
-  useMutationState,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
@@ -16,7 +14,7 @@ import type {
 import * as React from "react"
 import { uuidv7 } from "uuidv7"
 
-import { ApiError, apiHeaders, errorKind } from "@/lib/api"
+import { ApiError } from "@/lib/api"
 import {
   addEntry,
   type EntryPages,
@@ -25,9 +23,19 @@ import {
   shiftBalance,
   signed,
 } from "@/lib/cashbook-optimistic"
-import { API_URL } from "@/lib/config"
 import { moneyPanes } from "@/lib/nav"
-import { requestTimeout } from "@/lib/retry"
+import {
+  connectionLost,
+  hasQueued as hasQueuedIn,
+  othersQueued,
+  queuedDefaults,
+  queueMutation,
+  send,
+  shouldQueue as shouldQueueIn,
+  type OfflineRoot,
+  type QueuedBase,
+  useQueuedIds,
+} from "@/lib/offline"
 import { useWorkspaceStore } from "@/stores/workspace-store"
 
 import {
@@ -48,7 +56,7 @@ import { useMe } from "./me"
  * entry's id is made here, and edits say which copy they were made from.
  */
 
-const ROOT = "cashbook-entry"
+const ROOT = "cashbook-entry" satisfies OfflineRoot
 const KEYS = {
   create: [ROOT, "create"],
   update: [ROOT, "update"],
@@ -59,7 +67,7 @@ type Kind = keyof typeof KEYS
 /** One queue for every entry change, so they reach the API in order. */
 const SCOPE = { id: "cashbook-entries" }
 
-type Base = { ws: string; bookId: string; id: string }
+type Base = QueuedBase & { bookId: string }
 type CreateVars = Base & { body: CreateCashbookEntryInput }
 type UpdateVars = Base & {
   body: UpdateCashbookEntryInput
@@ -67,39 +75,6 @@ type UpdateVars = Base & {
 }
 type RemoveVars = Base & { expectedUpdatedAt?: string }
 type Vars = { create: CreateVars; update: UpdateVars; remove: RemoveVars }
-
-/**
- * A request to the workspace the change was made in (the app may have
- * switched since), which the typed client can't do: it always sends the
- * active workspace.
- */
-async function send(
-  ws: string,
-  method: "POST" | "PATCH" | "DELETE",
-  path: string,
-  body?: unknown
-): Promise<unknown> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), requestTimeout(method))
-  try {
-    const headers: Record<string, string> = {
-      ...(await apiHeaders()),
-      "x-workspace-id": ws,
-    }
-    if (body !== undefined) headers["content-type"] = "application/json"
-    const res = await fetch(`${API_URL}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: controller.signal,
-    })
-    const json: unknown = await res.json().catch(() => undefined)
-    if (!res.ok) throw new ApiError(res.status, json as never)
-    return json
-  } finally {
-    clearTimeout(timer)
-  }
-}
 
 const entriesPath = (bookId: string) => `/v1/cashbooks/${bookId}/entries`
 const expected = (at?: string) =>
@@ -134,12 +109,6 @@ const run: { [K in Kind]: (v: Vars[K]) => Promise<unknown> } = {
     }),
 }
 
-/** A dropped connection is worth waiting out; anything else isn't. */
-const connectionProblem = (e: unknown) => {
-  const k = errorKind(e)
-  return k === "offline" || k === "unreachable" || k === "timeout"
-}
-
 /** Why a queued change couldn't be saved, in words. */
 function syncErrorMessage(kind: Kind, e: unknown): string {
   if (e instanceof ApiError) {
@@ -167,13 +136,8 @@ export function registerCashbookOffline(
   for (const kind of Object.keys(KEYS) as Kind[]) {
     qc.setMutationDefaults(KEYS[kind], {
       mutationFn: (v) => run[kind](v as never),
-      // Wait while the phone says it's offline; don't even try.
-      networkMode: "online",
+      ...queuedDefaults,
       scope: SCOPE,
-      // A connection that drops mid-send: try again (the queue waits while
-      // offline). The API makes a repeat harmless.
-      retry: (count, e) => connectionProblem(e) && count < 8,
-      retryDelay: (count) => Math.min(30_000, 1000 * 2 ** count),
       onError: (e) => opts.onSyncError(syncErrorMessage(kind, e)),
       // Keep the server's copy of the entry (its real `updatedAt`), so a
       // later offline edit is compared with what the server has.
@@ -186,7 +150,7 @@ export function registerCashbookOffline(
       // the last queued change is through (refetching earlier would hide
       // entries still waiting; this one still counts as running here).
       onSettled: (_d, _e, v) => {
-        if (qc.isMutating({ mutationKey: [ROOT] }) > 1) return
+        if (othersQueued(qc, ROOT)) return
         void qc.invalidateQueries({
           queryKey: cashbookKeys.all((v as unknown as Base).ws),
         })
@@ -195,15 +159,8 @@ export function registerCashbookOffline(
   }
 }
 
-function queue<K extends Kind>(qc: QueryClient, kind: K, vars: Vars[K]) {
-  void qc
-    .getMutationCache()
-    .build(qc, { mutationKey: KEYS[kind] })
-    .execute(vars)
-    .catch(() => {
-      // Reported by onError above.
-    })
-}
+const queue = <K extends Kind>(qc: QueryClient, kind: K, vars: Vars[K]) =>
+  queueMutation(qc, KEYS[kind], vars)
 
 // ── What the screen shows at once ─────────────────────────────────────────
 
@@ -459,58 +416,15 @@ export function queueRemoveEntries(
 
 // ── What's waiting ────────────────────────────────────────────────────────
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyMutation = Mutation<any, any, any, any>
-
-const isQueued = (m: AnyMutation) =>
-  m.options.mutationKey?.[0] === ROOT && m.state.status === "pending"
-
-const idOf = (m: AnyMutation) => (m.state.variables as Base | undefined)?.id
-
 /** This entry has changes that haven't reached the server yet. */
-export function hasQueued(qc: QueryClient, id: string) {
-  return qc
-    .getMutationCache()
-    .getAll()
-    .some((m) => isQueued(m) && idOf(m) === id)
-}
-
-/** The connection dropped: the change can wait in the queue instead. */
-export const connectionLost = (e: unknown) => connectionProblem(e)
+export const hasQueued = (qc: QueryClient, id: string) =>
+  hasQueuedIn(qc, ROOT, id)
 
 /** Whether to queue a change rather than send it now. */
-export function shouldQueue(qc: QueryClient, ids: string[] = []) {
-  return !onlineManager.isOnline() || ids.some((id) => hasQueued(qc, id))
-}
+export const shouldQueue = (qc: QueryClient, ids: string[] = []) =>
+  shouldQueueIn(qc, ROOT, ids)
 
 /** Ids of entries with changes still waiting to sync. */
-export function useQueuedEntryIds(): Set<string> {
-  const ids = useMutationState({
-    filters: { mutationKey: [ROOT], status: "pending" },
-    select: (m) => (m.state.variables as Base | undefined)?.id,
-  })
-  return new Set(ids.filter((x): x is string => Boolean(x)))
-}
+export const useQueuedEntryIds = () => useQueuedIds(ROOT)
 
-/** How many entry changes are waiting to sync. */
-export function useQueuedEntryCount(): number {
-  return useMutationState({
-    filters: { mutationKey: [ROOT], status: "pending" },
-  }).length
-}
-
-/**
- * Save queued changes with the cached data: those waiting for a
- * connection and those that were being sent when the app closed.
- */
-export const shouldPersistMutation = (m: AnyMutation) => isQueued(m)
-
-/**
- * After the saved data is restored: send what's waiting. Changes that were
- * mid-send when the app closed are sent again (the API ignores repeats).
- */
-export function resumeQueuedEntries(qc: QueryClient) {
-  void qc.resumePausedMutations()
-  for (const m of qc.getMutationCache().getAll())
-    if (isQueued(m) && !m.state.isPaused) void m.continue().catch(() => {})
-}
+export { connectionLost }

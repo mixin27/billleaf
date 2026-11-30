@@ -1,6 +1,6 @@
 # ADR-0020: Offline writes on mobile through a persisted mutation outbox with client-generated ids
 
-- **Status:** Accepted (2026-11-30; O1 in progress)
+- **Status:** Accepted (2026-11-30; O1 and O2 done)
 - **Date:** 2026-11-30
 - **Deciders:** Billleaf maintainers
 
@@ -24,7 +24,7 @@ We will support offline writes for **Time** (timer start/stop, log, edit, delete
 1. **Outbox:** TanStack Query paused mutations. Offline-capable mutations use `networkMode: "offlineFirst"`, a `mutationKey` with `setMutationDefaults`, are persisted with the query cache, and resume with `resumePausedMutations()` after restore. They apply optimistic updates to cached lists.
 2. **Client-generated ids:** create endpoints accept an optional UUIDv7 `id`. A replay with an existing id returns the existing row (idempotent).
 3. **Client time for the timer:** start and stop accept `startedAt` / `endedAt`, rejected if in the future (beyond a small skew) or older than a fixed limit.
-4. **Soft delete for `time_entries`** (`deletedAt`), matching cashbook entries; the one-running-timer index excludes deleted rows.
+4. ~~Soft delete for `time_entries`~~: **dropped in O2 (2026-11-30).** An idempotent `DELETE` (deleting an entry that's already gone returns 204) is enough for the outbox, which refetches after syncing rather than pulling deletes from other devices. Soft delete would have meant a migration and a `deleted_at` filter on every time query (reports, invoicing, approvals, budgets). Revisit if we add pull-based sync.
 5. **Optimistic concurrency:** edits and deletes send `expectedUpdatedAt`; a mismatch returns 409 "changed on another device", and the server version wins.
 6. Everything else (books, members, roles, settings, issuing documents, reports, PDFs) stays **online-only**.
 
