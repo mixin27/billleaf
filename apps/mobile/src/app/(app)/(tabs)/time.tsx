@@ -241,7 +241,7 @@ export default function TimeScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: t.canvas }]}>
-      <AppBar title="Time" />
+      <AppBar title="Time" fullWidth={split} />
       {split ? (
         <View style={styles.split}>
           <ScrollView

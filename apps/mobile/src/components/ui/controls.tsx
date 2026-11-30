@@ -93,8 +93,11 @@ export function Button({
           {icon ? <Icon name={icon} size={20} color={fg as string} /> : null}
           <Text
             variant="label"
-            style={{ color: fg as string, fontWeight: "600" }}
+            style={{ color: fg as string, fontWeight: "600", flexShrink: 1 }}
             numberOfLines={1}
+            // Large text: shrink to fit rather than cut the label short.
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
           >
             {title}
           </Text>
@@ -247,6 +250,9 @@ export function SegmentedControl<V extends string>({
               variant="label"
               style={{ color: fg, fontWeight: on ? "600" : "500" }}
               numberOfLines={1}
+              // Large text: shrink to fit rather than cut the label short.
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
             >
               {o.label}
             </Text>

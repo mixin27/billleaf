@@ -85,7 +85,10 @@ export function TabBar({
             borderRightColor: t.border,
             paddingTop: insets.top + Space[4],
             paddingBottom: insets.bottom + Space[4],
+            // A camera cutout on this side: the rail grows by it rather
+            // than squeezing (and clipping) its items.
             paddingLeft: insets.left,
+            width: RAIL_WIDTH + insets.left,
           },
         ]}
       >

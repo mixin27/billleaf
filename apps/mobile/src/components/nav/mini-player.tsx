@@ -81,7 +81,9 @@ export function MiniPlayer() {
         styles.wrap,
         {
           bottom,
-          left: (rail && where === "tabs" ? RAIL_WIDTH : 0) + Space[3],
+          left:
+            (rail && where === "tabs" ? RAIL_WIDTH + insets.left : 0) +
+            Space[3],
           right: Space[3],
         },
       ]}

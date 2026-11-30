@@ -137,7 +137,13 @@ function Tile({
       <View style={[styles.tile, { backgroundColor: bg }]}>
         <Icon name={a.icon} size={26} color={fg} />
       </View>
-      <Text variant="caption" numberOfLines={1} style={styles.label}>
+      {/* Large text: two centred lines, capped, rather than clipped. */}
+      <Text
+        variant="caption"
+        numberOfLines={2}
+        maxFontSizeMultiplier={1.4}
+        style={styles.label}
+      >
         {a.label}
       </Text>
     </Pressable>
