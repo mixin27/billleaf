@@ -22,6 +22,7 @@ export function EntryRow({
   last,
   selecting,
   selected,
+  queued = false,
   onPress,
   onLongPress,
 }: {
@@ -32,6 +33,8 @@ export function EntryRow({
   last: boolean
   selecting: boolean
   selected: boolean
+  /** Saved on this phone, not synced yet (ADR-0020). */
+  queued?: boolean
   onPress: () => void
   onLongPress: () => void
 }) {
@@ -43,7 +46,8 @@ export function EntryRow({
   const meta = [
     by ? `by ${by}` : null,
     timeLabel(e.entryTime, locale),
-    e.edited ? "edited" : null,
+    e.edited && !queued ? "edited" : null,
+    queued ? "waiting to sync" : null,
   ]
     .filter(Boolean)
     .join(" · ")
@@ -54,7 +58,7 @@ export function EntryRow({
     <Pressable
       accessibilityRole="button"
       accessibilityState={selecting ? { selected } : undefined}
-      accessibilityLabel={`${e.type === "in" ? "Cash in" : "Cash out"} ${amount}, ${title}${contact ? `, ${contact}` : ""}, balance ${balance}, ${meta}`}
+      accessibilityLabel={`${e.type === "in" ? "Cash in" : "Cash out"} ${amount}, ${title}${contact ? `, ${contact}` : ""}, balance ${balance}, ${meta}${queued ? "" : ", synced"}`}
       accessibilityHint={
         selecting ? "Selects or clears it" : "Opens it. Long-press to select"
       }
@@ -95,6 +99,12 @@ export function EntryRow({
           </Text>
         ) : null}
         <View style={styles.meta}>
+          {/* Like CashBook: a cloud on every row, ticked once it's synced. */}
+          <Icon
+            name={queued ? "cloudUpload" : "cloudDone"}
+            size={13}
+            tone={queued ? "warning" : "subtle"}
+          />
           <Text variant="caption" tone="subtle" numberOfLines={1}>
             {meta}
           </Text>
@@ -114,8 +124,16 @@ export function EntryRow({
           currency={currency}
           locale={locale}
           sign={e.type}
+          fit
         />
-        <Text variant="caption" tone="muted" numeric>
+        <Text
+          variant="caption"
+          tone="muted"
+          numeric
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+        >
           Bal {balance}
         </Text>
       </View>
@@ -154,5 +172,7 @@ const styles = StyleSheet.create({
   tags: { flexDirection: "row", flexWrap: "wrap", gap: Space[1] },
   meta: { flexDirection: "row", alignItems: "center", gap: Space[2] },
   attach: { flexDirection: "row", alignItems: "center", gap: 2 },
-  end: { alignItems: "flex-end", gap: 2, flexShrink: 0 },
+  // Big amounts (millions of MMK) shrink to fit rather than squeeze the
+  // remark out or run off the row.
+  end: { alignItems: "flex-end", gap: 2, flexShrink: 1, maxWidth: "50%" },
 })

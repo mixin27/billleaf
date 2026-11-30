@@ -14,6 +14,7 @@ import {
   SectionHeader,
 } from "@/components/ui"
 import { Space } from "@/constants/theme"
+import { useQueuedEntryCount } from "@/features/cashbook-offline"
 import { useMe } from "@/features/me"
 import { MAX_CONTENT_WIDTH } from "@/lib/breakpoint"
 import { authClient } from "@/lib/auth-client"
@@ -53,6 +54,7 @@ export default function MoreScreen() {
   const workspace = useWorkspaceStore((s) => s.workspace)
   const inset = useMiniPlayerInset()
   const [signingOut, setSigningOut] = React.useState(false)
+  const waiting = useQueuedEntryCount()
   const has = (p: Permission) => me.data?.permissions.includes(p) ?? false
   const when = (ok: boolean, item: Item): Item[] => (ok ? [item] : [])
 
@@ -120,11 +122,13 @@ export default function MoreScreen() {
   ]
 
   const askSignOut = async () => {
+    const entries = `${waiting} ${waiting === 1 ? "entry" : "entries"}`
     const ok = await confirm({
       title: "Sign out?",
-      message:
-        "This phone forgets your session and its timer reminder, and stops getting notifications. Your data stays in Billleaf.",
-      confirmLabel: "Sign out",
+      message: waiting
+        ? `${entries} saved offline ${waiting === 1 ? "hasn't" : "haven't"} synced yet. Signing out deletes ${waiting === 1 ? "it" : "them"} from this phone. Connect to the internet first to keep ${waiting === 1 ? "it" : "them"}.`
+        : "This phone forgets your session and its timer reminder, and stops getting notifications. Your data stays in Billleaf.",
+      confirmLabel: waiting ? "Sign out anyway" : "Sign out",
       destructive: true,
     })
     if (!ok) return

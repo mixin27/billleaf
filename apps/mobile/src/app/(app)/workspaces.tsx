@@ -2,7 +2,7 @@ import { router } from "expo-router"
 import * as WebBrowser from "expo-web-browser"
 import * as React from "react"
 import { ScrollView, StyleSheet, View } from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import {
   Avatar,
@@ -32,6 +32,7 @@ import { useWorkspaceStore } from "@/stores/workspace-store"
  * when none is open yet (with Sign out there).
  */
 export default function WorkspacesScreen() {
+  const insets = useSafeAreaInsets()
   const t = useTheme()
   const workspaces = useWorkspaces()
   const active = useWorkspaceStore((s) => s.workspace)
@@ -148,9 +149,21 @@ export default function WorkspacesScreen() {
       {body}
     </View>
   ) : (
-    <SafeAreaView style={[styles.flex, { backgroundColor: t.canvas }]}>
+    // Insets from context, not SafeAreaView: the sync strip may own the top.
+    <View
+      style={[
+        styles.flex,
+        {
+          backgroundColor: t.canvas,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
       {body}
-    </SafeAreaView>
+    </View>
   )
 }
 

@@ -2,7 +2,7 @@ import { Image } from "expo-image"
 import * as WebBrowser from "expo-web-browser"
 import * as React from "react"
 import { ScrollView, StyleSheet, View } from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import {
   Button,
@@ -42,6 +42,7 @@ function authError(e: AuthError, fallback: string) {
 }
 
 export default function SignInScreen() {
+  const insets = useSafeAreaInsets()
   const t = useTheme()
   const [step, setStep] = React.useState<"password" | "code">("password")
   const [email, setEmail] = React.useState("")
@@ -89,7 +90,19 @@ export default function SignInScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: t.canvas }]}>
-      <SafeAreaView style={styles.flex}>
+      {/* Insets from context, not SafeAreaView: the sync strip may own
+          the top. */}
+      <View
+        style={[
+          styles.flex,
+          {
+            paddingTop: insets.top,
+            paddingBottom: insets.bottom,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}
+      >
         <KeyboardAvoid>
           {/* Insets, not KeyboardAvoidingView: its layout animation made the
             fields jump under your finger as the keyboard opened. */}
@@ -232,7 +245,7 @@ export default function SignInScreen() {
             )}
           </ScrollView>
         </KeyboardAvoid>
-      </SafeAreaView>
+      </View>
     </View>
   )
 }

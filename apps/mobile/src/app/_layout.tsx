@@ -7,15 +7,26 @@ import * as React from "react"
 import { Dimensions, StyleSheet } from "react-native"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 
-import { OfflineBanner } from "@/components/nav/offline-banner"
-import { FeedbackHost } from "@/components/ui"
+import { SyncStatusFrame } from "@/components/nav/offline-banner"
+import { FeedbackHost, toast } from "@/components/ui"
 import { Colors } from "@/constants/theme"
+import {
+  registerCashbookOffline,
+  resumeQueuedEntries,
+  shouldPersistMutation,
+} from "@/features/cashbook-offline"
 import { useColorScheme } from "@/hooks/use-color-scheme"
 import { authClient } from "@/lib/auth-client"
 import { queryClient } from "@/lib/query-client"
 import { PERSIST_MAX_AGE, queryPersister } from "@/lib/query-persist"
 
 SplashScreen.preventAutoHideAsync()
+
+// Cashbook entries saved offline: how to send them, including ones restored
+// from disk below (ADR-0020).
+registerCashbookOffline(queryClient, {
+  onSyncError: (message) => toast.error(message),
+})
 
 // Phones stay portrait; tablets (shortest side 600+) rotate.
 {
@@ -52,7 +63,12 @@ export default function RootLayout() {
     <GestureHandlerRootView style={StyleSheet.absoluteFill}>
       <PersistQueryClientProvider
         client={queryClient}
-        persistOptions={{ persister: queryPersister, maxAge: PERSIST_MAX_AGE }}
+        persistOptions={{
+          persister: queryPersister,
+          maxAge: PERSIST_MAX_AGE,
+          dehydrateOptions: { shouldDehydrateMutation: shouldPersistMutation },
+        }}
+        onSuccess={() => resumeQueuedEntries(queryClient)}
       >
         <ThemeProvider
           value={{
@@ -68,15 +84,16 @@ export default function RootLayout() {
           }}
         >
           <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Protected guard={!signedIn}>
-              <Stack.Screen name="sign-in" />
-            </Stack.Protected>
-            <Stack.Protected guard={signedIn}>
-              <Stack.Screen name="(app)" />
-            </Stack.Protected>
-          </Stack>
-          <OfflineBanner />
+          <SyncStatusFrame>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Protected guard={!signedIn}>
+                <Stack.Screen name="sign-in" />
+              </Stack.Protected>
+              <Stack.Protected guard={signedIn}>
+                <Stack.Screen name="(app)" />
+              </Stack.Protected>
+            </Stack>
+          </SyncStatusFrame>
           <FeedbackHost />
         </ThemeProvider>
       </PersistQueryClientProvider>

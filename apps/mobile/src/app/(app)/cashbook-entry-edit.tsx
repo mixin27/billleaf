@@ -1,5 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query"
 import {
   type CashbookEntryType,
+  type CreateCashbookEntryInput,
   displayDigits,
   fromMinorUnits,
   toMinorUnits,
@@ -7,6 +9,7 @@ import {
 import { router, useLocalSearchParams } from "expo-router"
 import * as React from "react"
 import { ScrollView, StyleSheet, type TextInput, View } from "react-native"
+import { uuidv7 } from "uuidv7"
 import { create } from "zustand"
 
 import { PhotoThumb } from "@/components/cashbook/photo-thumb"
@@ -35,6 +38,13 @@ import {
   useSaveEntry,
   useSaveOption,
 } from "@/features/cashbook"
+import {
+  connectionLost,
+  queueCreateEntry,
+  queueUpdateEntry,
+  shouldQueue,
+} from "@/features/cashbook-offline"
+import { useMe } from "@/features/me"
 import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
 import { normalizeAmount } from "@/lib/amount"
@@ -42,6 +52,7 @@ import { errorMessage } from "@/lib/api"
 import { nowIn } from "@/lib/cashbook"
 import { haptic } from "@/lib/haptics"
 import { pickReceiptPhoto, type ReceiptPhoto } from "@/lib/receipt-photo"
+import { useWorkspaceStore } from "@/stores/workspace-store"
 
 /** Last category and mode used per book, so the next entry is quick. */
 const useLast = create<{
@@ -78,6 +89,9 @@ export default function CashbookEntryEditScreen() {
   const categories = useCashbookOptions(bookId, "categories")
   const modes = useCashbookOptions(bookId, "modes")
   const save = useSaveEntry(bookId)
+  const qc = useQueryClient()
+  const ws = useWorkspaceStore((s) => s.workspace?.id)
+  const me = useMe().data
   const removeAttachment = useRemoveAttachment(bookId, entryId ?? "")
   const addCategory = useSaveOption(bookId, "categories")
   const last = useLast((s) => s.byBook[bookId])
@@ -177,19 +191,56 @@ export default function CashbookEntryEditScreen() {
       haptic.warning()
       return
     }
+    const body = {
+      type,
+      amount: minor,
+      entryDate: date,
+      entryTime: time,
+      remark: remark.trim() || null,
+      contactName: fields.contact ? contact.trim() || null : undefined,
+      categoryId: fields.category ? categoryId : undefined,
+      modeId: fields.mode ? modeId : undefined,
+    } satisfies CreateCashbookEntryInput
+    const current = existing.data
+    // Made here, so the entry keeps the same id if it has to wait offline.
+    const newId = uuidv7()
+
+    // Offline (or the entry still has changes waiting): save it on the
+    // phone; it syncs when the connection is back (ADR-0020).
+    const saveOffline = (checkConflict = true) => {
+      if (!ws) return
+      if (editing && current)
+        queueUpdateEntry(qc, ws, bookId, current, body, { checkConflict })
+      else
+        queueCreateEntry(
+          qc,
+          ws,
+          bookId,
+          body,
+          me ? { memberId: "", name: me.user.name } : null,
+          newId
+        )
+      remember(bookId, { categoryId, modeId })
+      haptic.success()
+      toast.info(
+        photos.length
+          ? "Saved on this phone without the photo. It syncs when you're online; add the photo then."
+          : "Saved on this phone. It syncs when you're back online."
+      )
+      if (again) reset()
+      else router.back()
+    }
+    if (shouldQueue(qc, entryId ? [entryId] : [])) {
+      saveOffline()
+      return
+    }
+
     save.mutate(
       {
         id: entryId,
-        body: {
-          type,
-          amount: minor,
-          entryDate: date,
-          entryTime: time,
-          remark: remark.trim() || null,
-          contactName: fields.contact ? contact.trim() || null : undefined,
-          categoryId: fields.category ? categoryId : undefined,
-          modeId: fields.mode ? modeId : undefined,
-        },
+        body: editing
+          ? { ...body, expectedUpdatedAt: current?.updatedAt }
+          : { ...body, id: newId },
         photos,
       },
       {
@@ -204,7 +255,9 @@ export default function CashbookEntryEditScreen() {
           if (again) reset()
           else router.back()
         },
-        onError: (e) => toast.error(errorMessage(e)),
+        // The connection dropped on the way: keep it on the phone instead.
+        onError: (e) =>
+          connectionLost(e) ? saveOffline(false) : toast.error(errorMessage(e)),
       }
     )
   }

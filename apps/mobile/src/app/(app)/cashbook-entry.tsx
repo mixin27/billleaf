@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query"
 import { router, useLocalSearchParams } from "expo-router"
 import * as WebBrowser from "expo-web-browser"
 import * as React from "react"
@@ -26,11 +27,18 @@ import {
   useDeleteEntries,
   useEntryActivity,
 } from "@/features/cashbook"
+import {
+  connectionLost,
+  queueRemoveEntries,
+  shouldQueue,
+  useQueuedEntryIds,
+} from "@/features/cashbook-offline"
 import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
 import { errorMessage } from "@/lib/api"
 import { dayHeading, nowIn, timeLabel } from "@/lib/cashbook"
 import { signedAmount } from "@/lib/money-display"
+import { useWorkspaceStore } from "@/stores/workspace-store"
 
 const FIELD_LABELS: Record<string, string> = {
   type: "Type",
@@ -61,6 +69,9 @@ export default function CashbookEntryScreen() {
   const entry = useCashbookEntry(bookId, entryId)
   const activity = useEntryActivity(bookId, entryId)
   const remove = useDeleteEntries(bookId)
+  const qc = useQueryClient()
+  const ws = useWorkspaceStore((s) => s.workspace?.id)
+  const queued = useQueuedEntryIds().has(entryId)
   const e = entry.data
   const currency = book.data?.currency ?? "USD"
   const plain = (n: number) => signedAmount(n, currency, locale).text
@@ -81,12 +92,22 @@ export default function CashbookEntryScreen() {
       destructive: true,
     })
     if (!ok) return
+    // Offline (or it has changes waiting): delete it on the phone; it
+    // syncs when the connection is back (ADR-0020).
+    const deleteOffline = () => {
+      if (!ws || !e) return
+      queueRemoveEntries(qc, ws, bookId, [e])
+      toast.info("Deleted on this phone. It syncs when you're back online.")
+      router.back()
+    }
+    if (shouldQueue(qc, [entryId])) return deleteOffline()
     remove.mutate([entryId], {
       onSuccess: () => {
         toast.success("Entry deleted")
         router.back()
       },
-      onError: (err) => toast.error(errorMessage(err)),
+      onError: (err) =>
+        connectionLost(err) ? deleteOffline() : toast.error(errorMessage(err)),
     })
   }
 
@@ -157,7 +178,12 @@ export default function CashbookEntryScreen() {
 
             <View>
               <SectionHeader title="Activity" />
-              {activity.data && activity.data.length > 0 ? (
+              {queued ? (
+                <Text variant="callout" tone="muted">
+                  Saved on this phone, waiting to sync. Its history shows once
+                  it reaches Billleaf.
+                </Text>
+              ) : activity.data && activity.data.length > 0 ? (
                 <ListGroup>
                   {activity.data.map((a, i) => (
                     <ListItem

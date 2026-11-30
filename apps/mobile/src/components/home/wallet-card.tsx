@@ -116,7 +116,14 @@ export function WalletCard({
                   <Text variant="caption" style={{ color: fg, opacity: 0.85 }}>
                     In this month
                   </Text>
-                  <Text variant="bodyStrong" numeric style={{ color: fg }}>
+                  <Text
+                    variant="bodyStrong"
+                    numeric
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.6}
+                    style={{ color: fg }}
+                  >
                     {m
                       ? signedAmount(m.totalIn, p.currency, locale, "in").text
                       : "…"}
@@ -126,7 +133,14 @@ export function WalletCard({
                   <Text variant="caption" style={{ color: fg, opacity: 0.85 }}>
                     Out this month
                   </Text>
-                  <Text variant="bodyStrong" numeric style={{ color: fg }}>
+                  <Text
+                    variant="bodyStrong"
+                    numeric
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.6}
+                    style={{ color: fg }}
+                  >
                     {m
                       ? signedAmount(m.totalOut, p.currency, locale, "out").text
                       : "…"}
@@ -186,7 +200,14 @@ export function TimeWalletCard({
           Mon–Sun
         </Text>
       </View>
-      <Text variant="display" numeric style={{ color: fg }}>
+      <Text
+        variant="display"
+        numeric
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
+        style={{ color: fg }}
+      >
         {total === undefined ? "…" : formatDuration(total)}
       </Text>
       <View style={styles.row}>
@@ -194,7 +215,14 @@ export function TimeWalletCard({
           <Text variant="caption" style={{ color: fg, opacity: 0.85 }}>
             Billable
           </Text>
-          <Text variant="bodyStrong" numeric style={{ color: fg }}>
+          <Text
+            variant="bodyStrong"
+            numeric
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
+            style={{ color: fg }}
+          >
             {billable === undefined ? "…" : formatDuration(billable)}
           </Text>
         </View>
@@ -202,7 +230,14 @@ export function TimeWalletCard({
           <Text variant="caption" style={{ color: fg, opacity: 0.85 }}>
             Today
           </Text>
-          <Text variant="bodyStrong" numeric style={{ color: fg }}>
+          <Text
+            variant="bodyStrong"
+            numeric
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
+            style={{ color: fg }}
+          >
             {todaySeconds === undefined ? "…" : formatDuration(todaySeconds)}
           </Text>
         </View>
