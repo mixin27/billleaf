@@ -1,6 +1,6 @@
 # Proposal: offline-first Time and Cashbook on mobile
 
-- **Status:** Proposal. Decision recorded in [ADR-0020](../adr/0020-offline-writes-mutation-outbox.md) (Proposed).
+- **Status:** Proposal. Decision recorded in [ADR-0020](../adr/0020-offline-writes-mutation-outbox.md) (Accepted). O1 started 2026-11-30.
 - **Date:** 2026-11-30
 
 Freelancers start timers on the go and shopkeepers record cash where the signal is bad. Today the mobile app can **read** offline but can't **write**. This proposal makes the two most frequent writes — time entries and cashbook entries — work offline and sync when the connection is back.

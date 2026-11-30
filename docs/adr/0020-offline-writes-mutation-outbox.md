@@ -1,6 +1,6 @@
 # ADR-0020: Offline writes on mobile through a persisted mutation outbox with client-generated ids
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-30; O1 in progress)
 - **Date:** 2026-11-30
 - **Deciders:** Billleaf maintainers
 

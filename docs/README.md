@@ -78,7 +78,7 @@ Customer and developer help pages are **not** here: they live in `apps/docs/cont
 | [0017](adr/0017-mobile-app-expo-native-auth.md)       | Mobile app on Expo, signed in through Better Auth's expo plugin | Accepted |
 | [0018](adr/0018-push-notifications-expo.md)           | Push notifications through Expo's push service                  | Accepted |
 | [0019](adr/0019-cashbook-per-book-members.md)         | Cashbooks: per-book members, computed balances                  | Accepted |
-| [0020](adr/0020-offline-writes-mutation-outbox.md)    | Offline mobile writes through a persisted mutation outbox       | Proposed |
+| [0020](adr/0020-offline-writes-mutation-outbox.md)    | Offline mobile writes through a persisted mutation outbox       | Accepted |
 
 New ADR: copy [the template](adr/template.md).
 
