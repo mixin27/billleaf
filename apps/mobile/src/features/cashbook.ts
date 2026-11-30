@@ -277,6 +277,8 @@ export type SavedEntry = {
  */
 export function useSaveEntry(bookId: string) {
   const invalidate = useInvalidateBooks()
+  const qc = useQueryClient()
+  const ws = useWs()
   return useMutation({
     mutationFn: async ({
       id,
@@ -308,6 +310,10 @@ export function useSaveEntry(bookId: string) {
         return { entry, attachmentError }
       }
     },
+    // The saved copy (its `updatedAt`) is what an offline edit is checked
+    // against later (features/cashbook-offline.ts).
+    onSuccess: ({ entry }) =>
+      qc.setQueryData(cashbookKeys.entry(ws, bookId, entry.id), entry),
     onSettled: invalidate,
   })
 }

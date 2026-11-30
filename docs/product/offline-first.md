@@ -74,6 +74,6 @@ Considered and not a fit for now:
 
 ## Phases
 
-1. **O1 — Cashbook entries offline:** client ids and idempotent create, `expectedUpdatedAt` and 409, the persisted outbox on mobile with optimistic updates. Cashbook already soft-deletes, so it's the smaller start.
+1. **O1 — Cashbook entries offline (done):** client ids and idempotent create, `expectedUpdatedAt` and 409, the persisted outbox on mobile with optimistic updates. Cashbook already soft-deletes, so it's the smaller start.
 2. **O2 — Time entries and the timer:** soft delete for `time_entries` (migration), client times for start and stop, the same outbox for log, edit and delete.
 3. **O3 — Sync-status UI:** the pending pill, row icons, "Last synced", and the failed-items list with Retry and Discard. (A minimal pill ships with O1.)

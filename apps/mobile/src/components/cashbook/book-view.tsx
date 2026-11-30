@@ -1,4 +1,5 @@
 import type { CashbookEntry } from "@workspace/contracts"
+import { useQueryClient } from "@tanstack/react-query"
 import { router, Stack } from "expo-router"
 import * as React from "react"
 import { ScrollView, SectionList, StyleSheet, View } from "react-native"
@@ -33,11 +34,18 @@ import {
   useDeleteEntries,
   useFiltersFor,
 } from "@/features/cashbook"
+import {
+  connectionLost,
+  queueRemoveEntries,
+  shouldQueue,
+  useQueuedEntryIds,
+} from "@/features/cashbook-offline"
 import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
 import { errorMessage } from "@/lib/api"
 import { dayHeading, DURATIONS, groupByDay, nowIn } from "@/lib/cashbook"
 import { haptic } from "@/lib/haptics"
+import { useWorkspaceStore } from "@/stores/workspace-store"
 
 import { EntryRow } from "./entry-row"
 
@@ -62,6 +70,9 @@ export function BookView({ id, embedded }: { id: string; embedded?: boolean }) {
   const setFilters = useBookFilters((s) => s.set)
   const entries = useCashbookEntries(id, toApiFilter(filters, today))
   const remove = useDeleteEntries(id)
+  const qc = useQueryClient()
+  const ws = useWorkspaceStore((s) => s.workspace?.id)
+  const queued = useQueuedEntryIds()
   const [refreshing, setRefreshing] = React.useState(false)
   const [search, setSearch] = React.useState(filters.q ?? "")
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
@@ -134,12 +145,30 @@ export function BookView({ id, embedded }: { id: string; embedded?: boolean }) {
       destructive: true,
     })
     if (!ok) return
-    remove.mutate([...selected], {
+    const ids = [...selected]
+    // Offline (or some have changes waiting): delete them on the phone;
+    // they sync when the connection is back (ADR-0020).
+    const deleteOffline = () => {
+      if (!ws) return
+      queueRemoveEntries(
+        qc,
+        ws,
+        id,
+        items.filter((e) => selected.has(e.id))
+      )
+      setSelected(new Set())
+      toast.info(
+        `${n} ${n === 1 ? "entry" : "entries"} deleted on this phone. They sync when you're back online.`
+      )
+    }
+    if (shouldQueue(qc, ids)) return deleteOffline()
+    remove.mutate(ids, {
       onSuccess: () => {
         setSelected(new Set())
         toast.success(`${n} ${n === 1 ? "entry" : "entries"} deleted`)
       },
-      onError: (e) => toast.error(errorMessage(e)),
+      onError: (e) =>
+        connectionLost(e) ? deleteOffline() : toast.error(errorMessage(e)),
     })
   }
 
@@ -269,6 +298,7 @@ export function BookView({ id, embedded }: { id: string; embedded?: boolean }) {
                     locale={locale}
                     sign="auto"
                     size="xl"
+                    fit
                   />
                 ) : (
                   <Text variant="display" tone="subtle">
@@ -286,6 +316,7 @@ export function BookView({ id, embedded }: { id: string; embedded?: boolean }) {
                         currency={currency}
                         locale={locale}
                         sign="in"
+                        fit
                       />
                     ) : null}
                   </View>
@@ -299,6 +330,7 @@ export function BookView({ id, embedded }: { id: string; embedded?: boolean }) {
                         currency={currency}
                         locale={locale}
                         sign="out"
+                        fit
                       />
                     ) : null}
                   </View>
@@ -337,6 +369,7 @@ export function BookView({ id, embedded }: { id: string; embedded?: boolean }) {
               last={index === section.data.length - 1}
               selecting={selecting}
               selected={selected.has(item.id)}
+              queued={queued.has(item.id)}
               onPress={() => open(item)}
               onLongPress={() => toggle(item.id)}
             />

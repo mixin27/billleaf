@@ -2,6 +2,7 @@ import { type NativeStackNavigationOptions, Stack } from "expo-router"
 import * as React from "react"
 import { ActivityIndicator, Platform, StyleSheet, View } from "react-native"
 
+import { PushedHeader } from "@/components/nav/pushed-header"
 import { MiniPlayer } from "@/components/nav/mini-player"
 import { EmptyState } from "@/components/ui"
 import { Space } from "@/constants/theme"
@@ -96,6 +97,8 @@ export default function AppLayout() {
   // Pushed screens (an invoice, a client) get a native header.
   const pushed = {
     headerShown: true,
+    // Drawn in JS so it fits under the sync strip (see PushedHeader).
+    header: PushedHeader,
     headerTintColor: t.primary,
     headerStyle: { backgroundColor: t.canvas },
     headerTitleStyle: { color: t.text },

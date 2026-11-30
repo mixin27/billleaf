@@ -455,6 +455,7 @@ export function OwedCard({
                 currency={x.currency}
                 locale={locale}
                 size="l"
+                fit
               />
               {total > 0 ? (
                 <View style={styles.aging}>
@@ -534,6 +535,7 @@ export function ReceivedCard({
             currency={currency}
             locale={locale}
             sign="in"
+            fit
           />
           <Text variant="caption" tone="subtle">
             {`${now?.count ?? 0} ${now?.count === 1 ? "payment" : "payments"}`}
@@ -547,6 +549,7 @@ export function ReceivedCard({
             value={before?.amount ?? 0}
             currency={currency}
             locale={locale}
+            fit
           />
           <Text variant="caption" tone="subtle">
             {`${before?.count ?? 0} ${before?.count === 1 ? "payment" : "payments"}`}
@@ -612,6 +615,7 @@ export function BooksCard({ locale }: { locale: string }) {
                 currency={b.currency}
                 locale={locale}
                 sign="auto"
+                fit
               />
             }
             onPress={() =>

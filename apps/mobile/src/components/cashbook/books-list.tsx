@@ -153,6 +153,7 @@ function BookRow({
             currency={b.currency}
             locale={locale}
             sign="auto"
+            fit
           />
           <Text variant="caption" tone="subtle">
             {b.currency}

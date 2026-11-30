@@ -75,6 +75,8 @@ const ICONS = {
   hourglass: "HourglassIcon",
   grid: "GridViewIcon",
   cloudOff: "CloudOffIcon",
+  cloudDone: "CloudSavingDone01Icon",
+  cloudUpload: "CloudUploadIcon",
 }
 
 const out = path.join(

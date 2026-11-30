@@ -25,6 +25,7 @@ export function Amount({
   sign = "none",
   size = "m",
   tone,
+  fit = false,
 }: {
   value: number
   currency: string
@@ -32,6 +33,8 @@ export function Amount({
   sign?: AmountSign
   size?: keyof typeof AMOUNT_SIZE
   tone?: "default" | "muted"
+  /** Shrink to stay on one line (big amounts in a narrow spot). */
+  fit?: boolean
 }) {
   const a = signedAmount(value, currency, locale, sign)
   return (
@@ -40,6 +43,13 @@ export function Amount({
       tone={tone ?? a.tone}
       numeric
       maxFontSizeMultiplier={1.4}
+      {...(fit
+        ? {
+            numberOfLines: 1,
+            adjustsFontSizeToFit: true,
+            minimumFontScale: 0.6,
+          }
+        : {})}
     >
       {a.text}
     </Text>
