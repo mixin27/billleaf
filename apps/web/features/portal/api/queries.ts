@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { api, ApiError, unwrap } from "@/lib/api"
+import { openPdf } from "@/lib/download"
 import { env } from "@/lib/env"
 
 /**
@@ -125,13 +126,17 @@ export function usePortalContract(slug: string, id: string) {
   })
 }
 
-/** Direct PDF URL (opened in a new tab; the cookie goes along). */
-export function portalPdfUrl(
+/**
+ * Open a document's PDF in a new tab. Fetched with the portal cookie and
+ * shown from a blob, so the client never lands on the API domain (Chrome
+ * flags token-carrying links that bounce between our domains).
+ */
+export function openPortalPdf(
   slug: string,
   kind: "quotes" | "invoices" | "contracts" | "receipts",
   id: string
 ) {
-  return `${env.NEXT_PUBLIC_API_URL}/v1/portal/${encodeURIComponent(slug)}/${kind}/${id}/pdf`
+  return openPdf(`/v1/portal/${encodeURIComponent(slug)}/${kind}/${id}/pdf`)
 }
 
 export function useRequestSignIn(slug: string) {

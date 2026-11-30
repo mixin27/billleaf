@@ -12,14 +12,16 @@ import { Card, CardContent } from "@workspace/ui/components/card"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import Link from "next/link"
 import * as React from "react"
+import { toast } from "sonner"
 
 import { ContractStatusBadge } from "@/features/contracts"
 import { InvoiceStatusBadge } from "@/features/invoices"
 import { QuoteStatusBadge } from "@/features/quotes"
+import { errorMessage } from "@/lib/api"
 import { formatDate, money } from "@/lib/format"
 
 import {
-  portalPdfUrl,
+  openPortalPdf,
   usePortalContracts,
   usePortalInvoices,
   usePortalMe,
@@ -404,13 +406,10 @@ export function PortalReceiptsPage({ slug }: { slug: string }) {
             <Button
               variant="outline"
               size="sm"
-              nativeButton={false}
-              render={
-                <a
-                  href={portalPdfUrl(slug, "receipts", r.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                />
+              onClick={() =>
+                openPortalPdf(slug, "receipts", r.id).catch((e) =>
+                  toast.error(errorMessage(e))
+                )
               }
             >
               PDF

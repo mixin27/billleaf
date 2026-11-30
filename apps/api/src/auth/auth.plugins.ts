@@ -16,6 +16,8 @@ import { APIError } from "better-auth/api"
 
 export interface AuthPluginDeps {
   webUrl: string
+  /** Production hides Better Auth's reference page (/api/auth/reference). */
+  production?: boolean
   sendEmail: (message: EmailMessage) => Promise<void>
   onWorkspaceCreated: (
     workspaceId: string,
@@ -91,7 +93,7 @@ export function buildAuthPlugins(deps: AuthPluginDeps) {
     // Platform admins (user.role = "admin"). Only impersonation is reachable
     // over HTTP; everything else goes through /v1/admin (2FA + audit).
     admin({ impersonationSessionDuration: 60 * 60 }),
-    openAPI(),
+    openAPI({ disableDefaultReference: deps.production ?? false }),
     // The mobile app (apps/mobile) sends no Origin; the Expo client sends
     // `expo-origin: billleaf://` instead, which this maps to Origin so
     // Better Auth's CSRF/origin check can match a trusted origin. Browsers

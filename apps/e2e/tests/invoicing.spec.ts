@@ -5,6 +5,7 @@ import {
   signUpAndSignIn,
   uniqueEmail,
 } from "../support/accounts"
+import { API_URL } from "../support/env"
 import { linkIn, waitForEmail } from "../support/mailpit"
 
 test("client → quote → accepted in the portal → invoice → payment → receipt", async ({
@@ -56,6 +57,15 @@ test("client → quote → accepted in the portal → invoice → payment → re
   await portal.getByLabel("Your full name").fill("Nora Client")
   await portal.getByRole("button", { name: "Accept quote" }).click()
   await expect(portal.getByText(/accepted/i).first()).toBeVisible()
+  // The page fetches the PDF and shows it from a blob, so the client's
+  // browser never navigates to the API domain.
+  const [pdfTab, pdf] = await Promise.all([
+    portal.waitForEvent("popup"),
+    portal.waitForResponse((r) => /\/quotes\/[^/]+\/pdf$/.test(r.url())),
+    portal.getByRole("button", { name: "Download PDF" }).click(),
+  ])
+  expect(pdf.ok()).toBe(true)
+  expect(pdfTab.url().startsWith(API_URL)).toBe(false)
   await clientContext.close()
 
   // Owner: accepted → invoice → issue → record payment → receipt

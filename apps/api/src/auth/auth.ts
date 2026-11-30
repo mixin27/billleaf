@@ -15,13 +15,17 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle"
 
 import type { Env } from "../core/config/env.js"
 import { CLIENT_IP_HEADER } from "../core/http/client-ip.js"
+import { resetPasswordLink, verifyEmailLink } from "./email-links.js"
 import {
   AUTH_ADVANCED_DATABASE,
   type AuthPluginDeps,
   buildAuthPlugins,
 } from "./auth.plugins.js"
 
-export interface AuthDeps extends Omit<AuthPluginDeps, "webUrl"> {
+export interface AuthDeps extends Omit<
+  AuthPluginDeps,
+  "webUrl" | "production"
+> {
   env: Env
   db: Database
   /**
@@ -106,16 +110,31 @@ export function createAuth({
       enabled: true,
       requireEmailVerification: true,
       minPasswordLength: 10,
-      sendResetPassword: async ({ user, url }) =>
+      // Links go to the web app, not the API (see email-links.ts).
+      sendResetPassword: async ({ user, token }) =>
         hooks.sendEmail(
-          resetPasswordEmail({ to: user.email, name: user.name, url })
+          resetPasswordEmail({
+            to: user.email,
+            name: user.name,
+            url: resetPasswordLink({ webUrl: env.WEB_URL, token }),
+          })
         ),
     },
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
-      sendVerificationEmail: async ({ user, url }) =>
-        hooks.sendEmail(verifyEmail({ to: user.email, name: user.name, url })),
+      sendVerificationEmail: async ({ user, url, token }) =>
+        hooks.sendEmail(
+          verifyEmail({
+            to: user.email,
+            name: user.name,
+            url: verifyEmailLink({
+              webUrl: env.WEB_URL,
+              token,
+              betterAuthUrl: url,
+            }),
+          })
+        ),
     },
     // Users delete their own account from "Your account" (password, or a
     // recent sign-in for passwordless accounts). Refused while they're the
@@ -172,7 +191,11 @@ export function createAuth({
           })
       }),
     },
-    plugins: buildAuthPlugins({ webUrl: env.WEB_URL, ...hooks }),
+    plugins: buildAuthPlugins({
+      webUrl: env.WEB_URL,
+      production: env.NODE_ENV === "production",
+      ...hooks,
+    }),
   })
 }
 

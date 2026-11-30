@@ -8,14 +8,16 @@ import { Download01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import Link from "next/link"
 import * as React from "react"
+import { toast } from "sonner"
 
 import { DocumentSheet } from "@/components/documents/document-sheet"
 import { ContractStatusBadge, ContractText } from "@/features/contracts"
 import { InvoiceStatusBadge } from "@/features/invoices"
+import { errorMessage } from "@/lib/api"
 import { formatDate, money } from "@/lib/format"
 
 import {
-  portalPdfUrl,
+  openPortalPdf,
   usePortalContract,
   usePortalInvoice,
   usePortalQuote,
@@ -32,7 +34,7 @@ function DocHeader({
 }: {
   title: string
   badge: React.ReactNode
-  pdf: string
+  pdf: () => Promise<void>
   sub?: React.ReactNode
 }) {
   return (
@@ -48,8 +50,7 @@ function DocHeader({
       </div>
       <Button
         variant="outline"
-        nativeButton={false}
-        render={<a href={pdf} target="_blank" rel="noreferrer" />}
+        onClick={() => pdf().catch((e) => toast.error(errorMessage(e)))}
       >
         <HugeiconsIcon icon={Download01Icon} strokeWidth={1.8} />
         Download PDF
@@ -77,7 +78,7 @@ export function PortalQuoteView({ slug, id }: { slug: string; id: string }) {
       <DocHeader
         title={`Quote ${d.number}`}
         badge={<PortalQuoteBadge status={d.status} />}
-        pdf={portalPdfUrl(slug, "quotes", id)}
+        pdf={() => openPortalPdf(slug, "quotes", id)}
         sub={
           d.acceptedAt
             ? `Accepted ${formatDate(d.acceptedAt.slice(0, 10))}${d.respondedByName ? ` by ${d.respondedByName}` : ""}`
@@ -136,7 +137,7 @@ export function PortalInvoiceView({ slug, id }: { slug: string; id: string }) {
         <DocHeader
           title={`Invoice ${d.number}`}
           badge={<InvoiceStatusBadge status={d.status} />}
-          pdf={portalPdfUrl(slug, "invoices", id)}
+          pdf={() => openPortalPdf(slug, "invoices", id)}
           sub={
             d.amountDue > 0
               ? `${money(d.amountDue, d.currency)} due${d.dueDate ? ` by ${formatDate(d.dueDate)}` : ""}`
@@ -205,13 +206,10 @@ export function PortalInvoiceView({ slug, id }: { slug: string; id: string }) {
                   <Button
                     variant="outline"
                     size="sm"
-                    nativeButton={false}
-                    render={
-                      <a
-                        href={portalPdfUrl(slug, "receipts", r.id)}
-                        target="_blank"
-                        rel="noreferrer"
-                      />
+                    onClick={() =>
+                      openPortalPdf(slug, "receipts", r.id).catch((e) =>
+                        toast.error(errorMessage(e))
+                      )
                     }
                   >
                     Receipt
@@ -235,7 +233,7 @@ export function PortalContractView({ slug, id }: { slug: string; id: string }) {
       <DocHeader
         title={d.title}
         badge={<ContractStatusBadge status={d.status} />}
-        pdf={portalPdfUrl(slug, "contracts", id)}
+        pdf={() => openPortalPdf(slug, "contracts", id)}
         sub={
           <>
             {d.number}
