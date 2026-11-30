@@ -163,11 +163,17 @@ export class CashbookEntriesService {
   ): Promise<CashbookEntry> {
     const { book } = await this.access.require(bookId, "operator")
     assertOpen(book)
+    // Sent again from the device's offline queue: return what's saved.
+    if (input.id) {
+      const saved = await this.alreadyCreated(bookId, input.id)
+      if (saved) return saved
+    }
     await this.assertOptions(bookId, input)
     const profile = await this.profile.get()
     const [row] = await this.db
       .insert(e)
       .values({
+        ...(input.id ? { id: input.id } : {}),
         workspaceId: this.ctx.workspaceId,
         bookId,
         type: input.type,
@@ -180,7 +186,14 @@ export class CashbookEntriesService {
         modeId: input.modeId ?? null,
         createdByMemberId: this.ctx.memberId,
       })
+      .onConflictDoNothing({ target: e.id })
       .returning({ id: e.id })
+    // Two sends of the same offline entry raced: the other one saved it.
+    if (!row) {
+      const saved = await this.alreadyCreated(bookId, input.id!)
+      if (saved) return saved
+      throw idTaken()
+    }
     await this.audit.record("cashbook.entry_created", {
       resourceType: "cashbook_entry",
       resourceId: row!.id,
@@ -198,6 +211,7 @@ export class CashbookEntriesService {
     assertOpen(book)
     const entry = await this.require(bookId, id)
     this.access.assertCanEditEntry(role, entry)
+    assertUnchanged(entry, input.expectedUpdatedAt)
     await this.assertOptions(bookId, input)
     const values: Partial<typeof e.$inferInsert> = {}
     const changes: Record<string, [unknown, unknown]> = {}
@@ -220,6 +234,24 @@ export class CashbookEntriesService {
       metadata: { bookId, changes },
     })
     return this.get(bookId, id)
+  }
+
+  /**
+   * Delete one entry. Deleting one that's already deleted succeeds, so the
+   * device's offline queue can send it again.
+   */
+  async removeOne(
+    bookId: string,
+    id: string,
+    expectedUpdatedAt?: string
+  ): Promise<void> {
+    const { book, role } = await this.access.book(bookId)
+    assertOpen(book)
+    const entry = await this.require(bookId, id, { includeDeleted: true })
+    if (entry.deletedAt) return
+    this.access.assertCanEditEntry(role, entry)
+    assertUnchanged(entry, expectedUpdatedAt)
+    await this.remove(bookId, [id])
   }
 
   /** Soft delete: the entry leaves the balance but stays in the audit trail. */
@@ -484,6 +516,40 @@ export class CashbookEntriesService {
     return and(...conds)!
   }
 
+  /**
+   * The entry this member already created with this id in this book, or
+   * null. An id used anywhere else is refused, without saying where.
+   */
+  private async alreadyCreated(
+    bookId: string,
+    id: string
+  ): Promise<CashbookEntry | null> {
+    const [row] = await this.db
+      .select({
+        bookId: e.bookId,
+        workspaceId: e.workspaceId,
+        createdByMemberId: e.createdByMemberId,
+        deletedAt: e.deletedAt,
+      })
+      .from(e)
+      .where(eq(e.id, id))
+    if (!row) return null
+    if (
+      row.workspaceId !== this.ctx.workspaceId ||
+      row.bookId !== bookId ||
+      row.createdByMemberId !== this.ctx.memberId
+    )
+      throw idTaken()
+    // Created, then deleted before this copy arrived: nothing to return,
+    // and nothing to add again.
+    if (row.deletedAt)
+      throw new NotFoundException({
+        message: "This entry was deleted",
+        code: "cashbook_entry_deleted",
+      })
+    return this.get(bookId, id)
+  }
+
   private async require(
     bookId: string,
     id: string,
@@ -643,4 +709,26 @@ function assertOpen(book: CashbookRow) {
       message: "This book is archived. Unarchive it to make changes.",
       code: "cashbook_archived",
     })
+}
+
+const idTaken = () =>
+  new ConflictException({
+    message: "This entry id is already in use",
+    code: "cashbook_entry_id_taken",
+  })
+
+/**
+ * Refuse a change made from an older copy of the entry (it was edited on
+ * another device since). The saved version wins (ADR-0020).
+ */
+function assertUnchanged(
+  entry: { updatedAt: Date },
+  expectedUpdatedAt: string | undefined
+) {
+  if (!expectedUpdatedAt) return
+  if (entry.updatedAt.getTime() === Date.parse(expectedUpdatedAt)) return
+  throw new ConflictException({
+    message: "This entry was changed on another device",
+    code: "cashbook_entry_changed",
+  })
 }

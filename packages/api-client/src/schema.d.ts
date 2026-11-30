@@ -6006,6 +6006,8 @@ export interface components {
       categoryId?: string | null
       /** Format: uuid */
       modeId?: string | null
+      /** Format: uuid */
+      id?: string
     }
     CashbookEntryDto_Output: {
       id: string
@@ -6094,6 +6096,8 @@ export interface components {
       categoryId?: string | null
       /** Format: uuid */
       modeId?: string | null
+      /** Format: date-time */
+      expectedUpdatedAt?: string
     }
     CashbookEntryActivityDto_Output: {
       items: {
@@ -11570,7 +11574,9 @@ export interface operations {
   }
   CashbookController_deleteEntry_v1: {
     parameters: {
-      query?: never
+      query?: {
+        expectedUpdatedAt?: string
+      }
       header?: never
       path: {
         bookId: string
