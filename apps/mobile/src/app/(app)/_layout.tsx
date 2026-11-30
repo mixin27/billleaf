@@ -12,6 +12,7 @@ import {
   useNotificationResponse,
   usePushRegistration,
 } from "@/features/notifications"
+import { useKeepCashbooksReady } from "@/features/cashbook-offline"
 import { useSessionExpiry } from "@/features/session-expiry"
 import { useRunningTimerNotification } from "@/features/running-timer-notification"
 import { useTimerReminder } from "@/features/timer-reminder"
@@ -125,6 +126,7 @@ export default function AppLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: t.canvas }}>
       <SessionWatch />
+      {workspace ? <KeepCashbooksReady /> : null}
       <PushNotifications />
       {workspace ? <TimerReminder /> : null}
       <Stack screenOptions={{ headerShown: false }}>
@@ -229,3 +231,9 @@ export default function AppLayout() {
 const styles = StyleSheet.create({
   wait: { flex: 1, justifyContent: "center", padding: Space[6] },
 })
+
+/** Loads your books ahead so the cashbook works offline. */
+function KeepCashbooksReady() {
+  useKeepCashbooksReady()
+  return null
+}
