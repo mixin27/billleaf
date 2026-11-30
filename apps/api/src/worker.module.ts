@@ -15,6 +15,8 @@ import { WebhooksModule } from "./modules/webhooks/webhooks.module.js"
 import { WebhookProcessor } from "./jobs/webhook.processor.js"
 import { PushProcessor } from "./jobs/push.processor.js"
 import { NotificationsModule } from "./modules/notifications/notifications.module.js"
+import { PortfolioModule } from "./modules/portfolio/portfolio.module.js"
+import { PortfolioProcessor } from "./jobs/portfolio.processor.js"
 
 /** Background worker: same codebase, no HTTP. Register queue processors here. */
 @Module({
@@ -27,6 +29,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
     TimeModule,
     WebhooksModule,
     NotificationsModule,
+    PortfolioModule,
   ],
   providers: [
     EmailProcessor,
@@ -35,6 +38,7 @@ import { NotificationsModule } from "./modules/notifications/notifications.modul
     ExportProcessor,
     WebhookProcessor,
     PushProcessor,
+    PortfolioProcessor,
     WorkerHeartbeat,
   ],
 })

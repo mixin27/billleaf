@@ -32,6 +32,8 @@ type Plan = {
     customRoles: boolean
     developerApi: boolean
     timesheetApprovals: boolean
+    /** Portfolio: selected work, stats and block order (beyond the basics). */
+    portfolioShowcase: boolean
   }
 }
 
@@ -54,6 +56,7 @@ export const PLANS = {
       customRoles: false,
       developerApi: false,
       timesheetApprovals: false,
+      portfolioShowcase: false,
     },
   },
   pro: {
@@ -74,6 +77,7 @@ export const PLANS = {
       customRoles: false,
       developerApi: true,
       timesheetApprovals: false,
+      portfolioShowcase: true,
     },
   },
   team: {
@@ -94,6 +98,7 @@ export const PLANS = {
       customRoles: true,
       developerApi: true,
       timesheetApprovals: true,
+      portfolioShowcase: true,
     },
   },
 } as const satisfies Record<PlanKey, Plan>
@@ -115,6 +120,7 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   customRoles: "Custom roles & permissions",
   developerApi: "Developer API & webhooks",
   timesheetApprovals: "Timesheet approvals",
+  portfolioShowcase: "Portfolio: selected work, stats and your own block order",
 }
 
 export function isPlanKey(v: string): v is PlanKey {
