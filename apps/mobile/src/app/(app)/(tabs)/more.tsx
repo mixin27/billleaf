@@ -14,9 +14,9 @@ import {
   SectionHeader,
 } from "@/components/ui"
 import { Space } from "@/constants/theme"
-import { useQueuedEntryCount } from "@/features/cashbook-offline"
 import { useMe } from "@/features/me"
 import { MAX_CONTENT_WIDTH } from "@/lib/breakpoint"
+import { useQueuedCount } from "@/lib/offline"
 import { authClient } from "@/lib/auth-client"
 import { signOut } from "@/lib/session"
 import {
@@ -54,7 +54,7 @@ export default function MoreScreen() {
   const workspace = useWorkspaceStore((s) => s.workspace)
   const inset = useMiniPlayerInset()
   const [signingOut, setSigningOut] = React.useState(false)
-  const waiting = useQueuedEntryCount()
+  const waiting = useQueuedCount()
   const has = (p: Permission) => me.data?.permissions.includes(p) ?? false
   const when = (ok: boolean, item: Item): Item[] => (ok ? [item] : [])
 
@@ -122,7 +122,7 @@ export default function MoreScreen() {
   ]
 
   const askSignOut = async () => {
-    const entries = `${waiting} ${waiting === 1 ? "entry" : "entries"}`
+    const entries = `${waiting} ${waiting === 1 ? "change" : "changes"}`
     const ok = await confirm({
       title: "Sign out?",
       message: waiting

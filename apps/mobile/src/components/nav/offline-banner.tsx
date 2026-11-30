@@ -8,8 +8,8 @@ import {
 
 import { Icon, Text } from "@/components/ui"
 import { Space } from "@/constants/theme"
-import { useQueuedEntryCount } from "@/features/cashbook-offline"
 import { useTheme } from "@/hooks/use-theme"
+import { useQueuedCount } from "@/lib/offline"
 
 /** Whether the phone can reach the internet (see lib/query-client.ts). */
 export function useOnline() {
@@ -29,9 +29,10 @@ export function SyncStatusFrame({ children }: { children: React.ReactNode }) {
   const t = useTheme()
   const insets = useSafeAreaInsets()
   const online = useOnline()
-  const waiting = useQueuedEntryCount()
+  const waiting = useQueuedCount()
   const show = !online || waiting > 0
-  const entries = `${waiting} ${waiting === 1 ? "entry" : "entries"}`
+  // Changes, not entries: a timer started and stopped offline is two.
+  const entries = `${waiting} ${waiting === 1 ? "change" : "changes"}`
   const label = online
     ? `Syncing ${entries}…`
     : waiting

@@ -10,13 +10,11 @@ import { GestureHandlerRootView } from "react-native-gesture-handler"
 import { SyncStatusFrame } from "@/components/nav/offline-banner"
 import { FeedbackHost, toast } from "@/components/ui"
 import { Colors } from "@/constants/theme"
-import {
-  registerCashbookOffline,
-  resumeQueuedEntries,
-  shouldPersistMutation,
-} from "@/features/cashbook-offline"
+import { registerCashbookOffline } from "@/features/cashbook-offline"
+import { registerTimeOffline } from "@/features/time-offline"
 import { useColorScheme } from "@/hooks/use-color-scheme"
 import { authClient } from "@/lib/auth-client"
+import { resumeQueued, shouldPersistMutation } from "@/lib/offline"
 import { queryClient } from "@/lib/query-client"
 import { PERSIST_MAX_AGE, queryPersister } from "@/lib/query-persist"
 
@@ -25,6 +23,9 @@ SplashScreen.preventAutoHideAsync()
 // Cashbook entries saved offline: how to send them, including ones restored
 // from disk below (ADR-0020).
 registerCashbookOffline(queryClient, {
+  onSyncError: (message) => toast.error(message),
+})
+registerTimeOffline(queryClient, {
   onSyncError: (message) => toast.error(message),
 })
 
@@ -68,7 +69,7 @@ export default function RootLayout() {
           maxAge: PERSIST_MAX_AGE,
           dehydrateOptions: { shouldDehydrateMutation: shouldPersistMutation },
         }}
-        onSuccess={() => resumeQueuedEntries(queryClient)}
+        onSuccess={() => resumeQueued(queryClient)}
       >
         <ThemeProvider
           value={{

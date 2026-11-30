@@ -48,7 +48,7 @@ We already use TanStack Query and persist its cache. It can also persist **pause
 
 - **Client-generated ids.** Create endpoints accept an optional `id` (UUIDv7, made on the phone). If a row with that id already exists in the workspace for the same caller, the API returns it instead of creating another: replays are **idempotent**. Edits and deletes of an offline-created entry use that same id.
 - **Client times for the timer.** Start and stop accept `startedAt` / `endedAt` from the device, bounded: not in the future (small clock-skew allowance) and at most N hours old (e.g. 72). Outside the bounds → 422.
-- **Soft delete for `time_entries`** (`deletedAt`), like cashbook entries, so deletes sync and replays of a delete are harmless. The running-timer unique index ignores deleted rows.
+- ~~Soft delete for `time_entries`~~: dropped in O2; deleting an entry that's already gone returns 204 instead (see ADR-0020).
 - **Optimistic concurrency.** Edits and deletes send `expectedUpdatedAt`. If the row changed since, the API answers **409 "Changed on another device"** and the **server version wins**: the app drops the queued change, refetches and tells the user.
 
 ### UI
@@ -75,5 +75,5 @@ Considered and not a fit for now:
 ## Phases
 
 1. **O1 — Cashbook entries offline (done):** client ids and idempotent create, `expectedUpdatedAt` and 409, the persisted outbox on mobile with optimistic updates. Cashbook already soft-deletes, so it's the smaller start.
-2. **O2 — Time entries and the timer:** soft delete for `time_entries` (migration), client times for start and stop, the same outbox for log, edit and delete.
+2. **O2 — Time entries and the timer (done):** client ids and device times for start and stop, the same outbox for log, edit and delete. No soft delete after all: an idempotent `DELETE` covers the outbox (see ADR-0020).
 3. **O3 — Sync-status UI:** the pending pill, row icons, "Last synced", and the failed-items list with Retry and Discard. (A minimal pill ships with O1.)
