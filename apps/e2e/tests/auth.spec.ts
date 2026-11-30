@@ -6,6 +6,7 @@ import {
   uniqueEmail,
   uniqueSlug,
 } from "../support/accounts"
+import { WEB_URL } from "../support/env"
 import { linkIn, waitForEmail } from "../support/mailpit"
 
 test("sign up, verify the email from the inbox, and create a workspace", async ({
@@ -21,7 +22,10 @@ test("sign up, verify the email from the inbox, and create a workspace", async (
 
   // The verification email (sent by the worker) signs you in.
   const mail = await waitForEmail(email, /verify|confirm/i)
-  await page.goto(linkIn(mail, /verify-email/))
+  // The link opens the web app directly, never the API.
+  const link = linkIn(mail, /verify-email/)
+  expect(link.startsWith(`${WEB_URL}/verify-email/confirm?`)).toBe(true)
+  await page.goto(link)
   await expect(page).toHaveURL(/\/onboarding/)
 
   await page.getByLabel("Business name").fill("Eve Studio")

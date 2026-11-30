@@ -5,6 +5,7 @@ import {
   signOutBrowser,
   signUpAndSignIn,
 } from "../support/accounts"
+import { WEB_URL } from "../support/env"
 import { linkIn, waitForEmail } from "../support/mailpit"
 
 test("forgot password: email link → new password → sign in with it", async ({
@@ -23,7 +24,10 @@ test("forgot password: email link → new password → sign in with it", async (
   await expect(page.getByText("Check your email")).toBeVisible()
 
   const mail = await waitForEmail(email, /reset/i)
-  await page.goto(linkIn(mail, /reset-password/))
+  // The link opens the web app directly, never the API.
+  const link = linkIn(mail, /reset-password/)
+  expect(link.startsWith(WEB_URL)).toBe(true)
+  await page.goto(link)
   await expect(page).toHaveURL(/\/reset-password\?token=/)
   const newPassword = "e2e-New-Password-456!"
   await page.getByLabel("New password", { exact: true }).fill(newPassword)
@@ -36,9 +40,12 @@ test("forgot password: email link → new password → sign in with it", async (
   await page.getByRole("button", { name: /sign in/i }).click()
   await expect(page).toHaveURL(new RegExp(`/${slug}`))
 
-  // The link works once.
+  // The link works once: saving with it again says it has expired.
   await signOutBrowser(page)
   await page.goto(linkIn(mail, /reset-password/))
+  await page.getByLabel("New password", { exact: true }).fill(newPassword)
+  await page.getByLabel("Confirm new password").fill(newPassword)
+  await page.getByRole("button", { name: "Save new password" }).click()
   await expect(page.getByText("This link has expired")).toBeVisible()
 })
 

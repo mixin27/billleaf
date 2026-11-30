@@ -94,8 +94,11 @@ export function ResetPasswordForm() {
   const [password, setPassword] = React.useState("")
   const [confirm, setConfirm] = React.useState("")
   const [pending, setPending] = React.useState(false)
+  // A used or expired token is only found out on saving: the emailed link
+  // opens this page directly (not through the API, which used to check it).
+  const [expired, setExpired] = React.useState(false)
 
-  if (!token || params.get("error"))
+  if (!token || params.get("error") || expired)
     return (
       <AuthCard
         title="This link has expired"
@@ -127,7 +130,8 @@ export function ResetPasswordForm() {
           })
           setPending(false)
           if (error) {
-            toast.error(error.message ?? "Couldn't reset the password")
+            if (error.code === "INVALID_TOKEN") setExpired(true)
+            else toast.error(error.message ?? "Couldn't reset the password")
             return
           }
           toast.success("Password changed. Sign in with your new password.")
