@@ -1,4 +1,6 @@
 import {
+  infiniteQueryOptions,
+  queryOptions,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -47,6 +49,72 @@ export const cashbookKeys = {
 }
 
 export type OptionKind = "categories" | "modes"
+
+const PAGE = 50
+
+// Queries, shared by the hooks below and by loading books ahead for
+// offline use (features/cashbook-offline.ts), so both fill the same cache.
+
+export const booksQuery = (ws: string | undefined, archived: boolean) =>
+  queryOptions({
+    queryKey: cashbookKeys.list(ws, archived),
+    queryFn: async () =>
+      (
+        await unwrap(
+          api.GET("/v1/cashbooks", {
+            params: { query: { archived: archived ? "true" : "false" } },
+          })
+        )
+      ).items,
+  })
+
+export const bookQuery = (ws: string | undefined, id: string) =>
+  queryOptions({
+    queryKey: cashbookKeys.book(ws, id),
+    queryFn: () =>
+      unwrap(
+        api.GET("/v1/cashbooks/{bookId}", { params: { path: { bookId: id } } })
+      ),
+  })
+
+/** Newest first, 50 at a time, with totals for the filters. */
+export const entriesQuery = (
+  ws: string | undefined,
+  bookId: string,
+  filter: CashbookFilter
+) =>
+  infiniteQueryOptions({
+    queryKey: cashbookKeys.entries(ws, bookId, filter),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET("/v1/cashbooks/{bookId}/entries", {
+          params: {
+            path: { bookId },
+            query: { ...filter, page: pageParam, pageSize: PAGE },
+          },
+        })
+      ),
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+  })
+
+export const optionsQuery = (
+  ws: string | undefined,
+  bookId: string,
+  kind: OptionKind
+) =>
+  queryOptions({
+    queryKey: cashbookKeys.options(ws, bookId, kind),
+    queryFn: async () =>
+      (
+        await unwrap(
+          api.GET("/v1/cashbooks/{bookId}/{kind}", {
+            params: { path: { bookId, kind } },
+          })
+        )
+      ).items,
+  })
 
 export { type MoneyPane, moneyPanes } from "@/lib/nav"
 
@@ -120,15 +188,7 @@ export function useCashbooks(
   const ws = useWs()
   const archived = opts.archived ?? false
   return useQuery({
-    queryKey: cashbookKeys.list(ws, archived),
-    queryFn: async () =>
-      (
-        await unwrap(
-          api.GET("/v1/cashbooks", {
-            params: { query: { archived: archived ? "true" : "false" } },
-          })
-        )
-      ).items,
+    ...booksQuery(ws, archived),
     enabled: Boolean(ws) && (opts.enabled ?? true),
   })
 }
@@ -137,11 +197,7 @@ export function useCashbook(id: string) {
   const ws = useWs()
   const qc = useQueryClient()
   return useQuery({
-    queryKey: cashbookKeys.book(ws, id),
-    queryFn: () =>
-      unwrap(
-        api.GET("/v1/cashbooks/{bookId}", { params: { path: { bookId: id } } })
-      ),
+    ...bookQuery(ws, id),
     enabled: Boolean(ws && id),
     // Open instantly from the list while the fresh copy loads.
     placeholderData: () =>
@@ -195,25 +251,11 @@ export function useDeleteCashbook(id: string) {
 
 // ── Entries ───────────────────────────────────────────────────────────────
 
-const PAGE = 50
-
 /** Newest first, 50 at a time, with totals for the filters. */
 export function useCashbookEntries(bookId: string, filter: CashbookFilter) {
   const ws = useWs()
   return useInfiniteQuery({
-    queryKey: cashbookKeys.entries(ws, bookId, filter),
-    initialPageParam: 1,
-    queryFn: ({ pageParam }) =>
-      unwrap(
-        api.GET("/v1/cashbooks/{bookId}/entries", {
-          params: {
-            path: { bookId },
-            query: { ...filter, page: pageParam, pageSize: PAGE },
-          },
-        })
-      ),
-    getNextPageParam: (last) =>
-      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    ...entriesQuery(ws, bookId, filter),
     enabled: Boolean(ws && bookId),
   })
 }
@@ -368,15 +410,7 @@ export function useTransferEntries(bookId: string) {
 export function useCashbookOptions(bookId: string, kind: OptionKind) {
   const ws = useWs()
   return useQuery({
-    queryKey: cashbookKeys.options(ws, bookId, kind),
-    queryFn: async () =>
-      (
-        await unwrap(
-          api.GET("/v1/cashbooks/{bookId}/{kind}", {
-            params: { path: { bookId, kind } },
-          })
-        )
-      ).items,
+    ...optionsQuery(ws, bookId, kind),
     enabled: Boolean(ws && bookId),
     staleTime: 60_000,
   })

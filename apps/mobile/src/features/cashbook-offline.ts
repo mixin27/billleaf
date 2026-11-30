@@ -3,13 +3,17 @@ import {
   onlineManager,
   type QueryClient,
   useMutationState,
+  useQuery,
+  useQueryClient,
 } from "@tanstack/react-query"
 import type {
   Cashbook,
   CashbookEntry,
+  CashbookFilter,
   CreateCashbookEntryInput,
   UpdateCashbookEntryInput,
 } from "@workspace/contracts"
+import * as React from "react"
 import { uuidv7 } from "uuidv7"
 
 import { ApiError, apiHeaders, errorKind } from "@/lib/api"
@@ -22,9 +26,18 @@ import {
   signed,
 } from "@/lib/cashbook-optimistic"
 import { API_URL } from "@/lib/config"
+import { moneyPanes } from "@/lib/nav"
 import { requestTimeout } from "@/lib/retry"
+import { useWorkspaceStore } from "@/stores/workspace-store"
 
-import { cashbookKeys } from "./cashbook"
+import {
+  bookQuery,
+  booksQuery,
+  cashbookKeys,
+  entriesQuery,
+  optionsQuery,
+} from "./cashbook"
+import { useMe } from "./me"
 
 /**
  * Cashbook entries added, changed or deleted without a connection
@@ -250,6 +263,70 @@ function optionName(
   return list?.find((o) => o.id === id)?.name ?? null
 }
 
+/** A book's view with no filters: what's kept ready for offline use. */
+const ALL: CashbookFilter = {}
+
+/**
+ * A book that was never loaded on this phone still shows what's added to it
+ * offline: start its list empty. (Its balance is only what's added here
+ * until it syncs; loading books ahead, below, makes this rare.)
+ */
+function ensureList(qc: QueryClient, ws: string, bookId: string) {
+  const key = cashbookKeys.entries(ws, bookId, ALL)
+  if (qc.getQueryData(key)) return
+  qc.setQueryData<EntryPages>(key, {
+    pageParams: [1],
+    pages: [
+      {
+        items: [],
+        total: 0,
+        page: 1,
+        pageSize: 50,
+        totals: { totalIn: 0, totalOut: 0, net: 0 },
+      },
+    ],
+  })
+}
+
+/** At most this many books are kept ready (most recent first). */
+const READY_BOOKS = 20
+
+/**
+ * While online, load every active book you can use (its latest entries,
+ * categories and payment modes) so the cashbook works offline even for
+ * books you haven't opened since signing in. Skipped while offline
+ * changes are syncing, so a refetch can't hide them. Mount once.
+ */
+export function useKeepCashbooksReady() {
+  const qc = useQueryClient()
+  const ws = useWorkspaceStore((s) => s.workspace?.id)
+  const allowed = moneyPanes(useMe().data?.permissions).includes("cashbook")
+  const online = React.useSyncExternalStore(
+    (cb) => onlineManager.subscribe(cb),
+    () => onlineManager.isOnline()
+  )
+  const books = useQuery({
+    ...booksQuery(ws, false),
+    enabled: Boolean(ws) && allowed,
+  })
+  React.useEffect(() => {
+    if (!online || !ws || !books.data) return
+    if (qc.isMutating({ mutationKey: [ROOT] }) > 0) return
+    // Fresh enough: not reloaded on every visit.
+    const ready = { staleTime: 5 * 60_000 }
+    for (const b of books.data.slice(0, READY_BOOKS)) {
+      if (b.archivedAt) continue
+      void qc.prefetchQuery({ ...bookQuery(ws, b.id), ...ready })
+      void qc.prefetchInfiniteQuery({
+        ...entriesQuery(ws, b.id, ALL),
+        ...ready,
+      })
+      for (const kind of ["categories", "modes"] as const)
+        void qc.prefetchQuery({ ...optionsQuery(ws, b.id, kind), ...ready })
+    }
+  }, [online, ws, books.data, qc])
+}
+
 /**
  * Add an entry without waiting for the server. Returns its id (made here,
  * kept by the server).
@@ -284,6 +361,7 @@ export function queueCreateEntry(
     createdAt: now,
     updatedAt: now,
   }
+  ensureList(qc, ws, bookId)
   patchCaches(qc, ws, bookId, (d) => addEntry(d, entry), signed(entry))
   // The detail view shows it too, with the balance it got in the list.
   qc.setQueryData(
