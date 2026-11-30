@@ -6,14 +6,16 @@ Billleaf is an all-in-one business workspace for freelancers — **Client → Qu
 
 ## Product
 
-| Doc                                         | What                                      |
-| ------------------------------------------- | ----------------------------------------- |
-| [Vision](product/vision.md)                 | Problem, promise, audience, principles    |
-| [Modules](product/modules.md)               | Product modules and the business journey  |
-| [Business model](product/business-model.md) | Freemium tiers, MoR billing, entitlements |
-| [Roadmap](product/roadmap.md)               | Phases 0–4                                |
-| [Future plan](product/future-plan.md)       | Next concrete items, in order, for later  |
-| [Brand](product/brand.md)                   | Logo, colours, usage, asset files         |
+| Doc                                         | What                                          |
+| ------------------------------------------- | --------------------------------------------- |
+| [Vision](product/vision.md)                 | Problem, promise, audience, principles        |
+| [Modules](product/modules.md)               | Product modules and the business journey      |
+| [Business model](product/business-model.md) | Freemium tiers, MoR billing, entitlements     |
+| [Roadmap](product/roadmap.md)               | Phases 0–4                                    |
+| [Future plan](product/future-plan.md)       | Next concrete items, in order, for later      |
+| [Brand](product/brand.md)                   | Logo, colours, usage, asset files             |
+| [Portfolio](product/portfolio.md)           | Proposal: public page with a growing leaf     |
+| [Offline-first](product/offline-first.md)   | Proposal: offline Time and Cashbook on mobile |
 
 Customer and developer help pages are **not** here: they live in `apps/docs/content/docs` and are published as the public docs site ([ADR-0016](adr/0016-docs-site.md)). This folder is internal.
 
@@ -76,6 +78,7 @@ Customer and developer help pages are **not** here: they live in `apps/docs/cont
 | [0017](adr/0017-mobile-app-expo-native-auth.md)       | Mobile app on Expo, signed in through Better Auth's expo plugin | Accepted |
 | [0018](adr/0018-push-notifications-expo.md)           | Push notifications through Expo's push service                  | Accepted |
 | [0019](adr/0019-cashbook-per-book-members.md)         | Cashbooks: per-book members, computed balances                  | Accepted |
+| [0020](adr/0020-offline-writes-mutation-outbox.md)    | Offline mobile writes through a persisted mutation outbox       | Proposed |
 
 New ADR: copy [the template](adr/template.md).
 
