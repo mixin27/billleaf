@@ -2,6 +2,7 @@ import { createApiClient } from "@workspace/api-client"
 
 import { authClient } from "./auth-client"
 import { API_URL } from "./config"
+import { markSynced } from "./last-synced"
 import { requestTimeout } from "./retry"
 
 /** Workspace the app works in (set by the workspace picker). */
@@ -19,9 +20,13 @@ function fetchWithTimeout(request: Request): Promise<Response> {
   )
   // Still cancel when the caller does (a query that's no longer needed).
   request.signal?.addEventListener("abort", () => controller.abort())
-  return fetch(new Request(request, { signal: controller.signal })).finally(
-    () => clearTimeout(timer)
-  )
+  return fetch(new Request(request, { signal: controller.signal }))
+    .then((res) => {
+      // Heard from Billleaf ("Last synced" on Account).
+      if (res.ok) markSynced()
+      return res
+    })
+    .finally(() => clearTimeout(timer))
 }
 
 /**

@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query"
 import { PLANS } from "@workspace/contracts"
 import { router, Stack } from "expo-router"
 import * as WebBrowser from "expo-web-browser"
@@ -29,6 +30,12 @@ import { authClient } from "@/lib/auth-client"
 import { MAX_CONTENT_WIDTH } from "@/lib/breakpoint"
 import { WEB_URL } from "@/lib/config"
 import { initials } from "@/lib/format"
+import {
+  sinceLabel,
+  useFailedCount,
+  useLastSynced,
+  useQueuedCount,
+} from "@/lib/offline"
 import { REMINDER_HOURS } from "@/lib/reminder-schedule"
 import { available as runningNotificationAvailable } from "@/lib/running-timer-notification"
 import { signOut } from "@/lib/session"
@@ -124,6 +131,7 @@ export default function AccountScreen() {
         <View>
           <SectionHeader title="Account" />
           <ListGroup>
+            <SyncRow />
             <ListItem
               title="Profile and security"
               subtitle="Name, password, two-factor and sessions, on the web"
@@ -142,6 +150,37 @@ export default function AccountScreen() {
         </View>
       </ScrollView>
     </View>
+  )
+}
+
+/**
+ * When the app last heard from Billleaf, and what's waiting or refused
+ * from offline use (opens Offline changes).
+ */
+function SyncRow() {
+  const qc = useQueryClient()
+  const last = useLastSynced(qc)
+  const waiting = useQueuedCount()
+  const failed = useFailedCount()
+  const status = failed
+    ? `${failed} couldn't sync`
+    : waiting
+      ? `${waiting} waiting to sync`
+      : "Everything's synced"
+  return (
+    <ListItem
+      title="Offline changes"
+      subtitle={`${status} · last synced ${last ? sinceLabel(last) : "not yet"}`}
+      subtitleLines={2}
+      leading={
+        <IconTile
+          icon={failed ? "alert" : waiting ? "cloudUpload" : "cloudDone"}
+          tone={failed || waiting ? "out" : "neutral"}
+        />
+      }
+      chevron
+      onPress={() => router.push("/sync")}
+    />
   )
 }
 

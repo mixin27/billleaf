@@ -4,12 +4,13 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import type {
-  Cashbook,
-  CashbookEntry,
-  CashbookFilter,
-  CreateCashbookEntryInput,
-  UpdateCashbookEntryInput,
+import {
+  type Cashbook,
+  type CashbookEntry,
+  type CashbookFilter,
+  type CreateCashbookEntryInput,
+  type UpdateCashbookEntryInput,
+  fromMinorUnits,
 } from "@workspace/contracts"
 import * as React from "react"
 import { uuidv7 } from "uuidv7"
@@ -30,6 +31,7 @@ import {
   othersQueued,
   queuedDefaults,
   queueMutation,
+  registerOfflineDescriber,
   send,
   shouldQueue as shouldQueueIn,
   type OfflineRoot,
@@ -129,10 +131,35 @@ function syncErrorMessage(kind: Kind, e: unknown): string {
  * ones restored from disk after a restart. Call once, before the cache
  * is restored.
  */
+/** A queued entry change in words, for the Offline changes screen. */
+function describe(qc: QueryClient, kind: string, vars: unknown) {
+  const v = vars as Partial<Vars["create"]>
+  if (!v.ws || !v.bookId || !v.id) return { title: "A cashbook change" }
+  const book = qc.getQueryData<Cashbook>(cashbookKeys.book(v.ws, v.bookId))
+  const saved = listed(qc, v.ws, v.bookId, v.id)
+  const type = v.body?.type ?? saved?.type
+  const amount = v.body?.amount ?? saved?.amount
+  const currency = book?.currency ?? "USD"
+  const what = `${type === "out" ? "cash out" : "cash in"}${
+    amount ? ` of ${fromMinorUnits(amount, currency)} ${currency}` : ""
+  }`
+  const verb =
+    kind === "create" ? "Add" : kind === "update" ? "Change" : "Delete"
+  const remark = v.body?.remark ?? saved?.remark
+  return {
+    title: `${verb} ${what}`,
+    detail: [remark, book?.name].filter(Boolean).join(" · ") || undefined,
+  }
+}
+
 export function registerCashbookOffline(
   qc: QueryClient,
   opts: { onSyncError: (message: string) => void }
 ) {
+  registerOfflineDescriber(ROOT, {
+    describe,
+    why: (kind, e) => syncErrorMessage(kind as Kind, e),
+  })
   for (const kind of Object.keys(KEYS) as Kind[]) {
     qc.setMutationDefaults(KEYS[kind], {
       mutationFn: (v) => run[kind](v as never),

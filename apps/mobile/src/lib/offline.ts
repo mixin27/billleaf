@@ -6,8 +6,11 @@ import {
   useMutationState,
 } from "@tanstack/react-query"
 
+import * as React from "react"
+
 import { ApiError, apiHeaders, errorKind } from "./api"
 import { API_URL } from "./config"
+import { markSynced, useLastSyncedAt } from "./last-synced"
 import { requestTimeout } from "./retry"
 
 /**
@@ -28,11 +31,16 @@ type AnyMutation = Mutation<any, any, any, any>
 
 const rootOf = (m: AnyMutation) => m.options.mutationKey?.[0]
 
-const isQueued = (m: AnyMutation, root?: OfflineRoot) =>
-  m.state.status === "pending" &&
-  (root
+const isOffline = (m: AnyMutation, root?: OfflineRoot) =>
+  root
     ? rootOf(m) === root
-    : (OFFLINE_ROOTS as readonly unknown[]).includes(rootOf(m)))
+    : (OFFLINE_ROOTS as readonly unknown[]).includes(rootOf(m))
+
+const isQueued = (m: AnyMutation, root?: OfflineRoot) =>
+  m.state.status === "pending" && isOffline(m, root)
+
+/** A queued change the server refused: kept until retried or discarded. */
+const isFailed = (m: AnyMutation) => m.state.status === "error" && isOffline(m)
 
 const idOf = (m: AnyMutation) =>
   (m.state.variables as QueuedBase | undefined)?.id
@@ -64,6 +72,7 @@ export async function send(
     })
     const json: unknown = await res.json().catch(() => undefined)
     if (!res.ok) throw new ApiError(res.status, json as never)
+    markSynced()
     return json
   } finally {
     clearTimeout(timer)
@@ -145,9 +154,11 @@ export function useQueuedCount(): number {
 
 /**
  * Save queued changes with the cached data: those waiting for a
- * connection and those that were being sent when the app closed.
+ * connection, those that were being sent when the app closed, and those
+ * the server refused (until they're retried or discarded).
  */
-export const shouldPersistMutation = (m: AnyMutation) => isQueued(m)
+export const shouldPersistMutation = (m: AnyMutation) =>
+  isQueued(m) || isFailed(m)
 
 /**
  * After the saved data is restored: send what's waiting. Changes that were
@@ -157,4 +168,143 @@ export function resumeQueued(qc: QueryClient) {
   void qc.resumePausedMutations()
   for (const m of qc.getMutationCache().getAll())
     if (isQueued(m) && !m.state.isPaused) void m.continue().catch(() => {})
+}
+
+// ── The changes screen (Offline changes) ──────────────────────────────────
+
+/** A saved error comes back as plain data after a restart: rebuild it. */
+export function revive(e: unknown): unknown {
+  if (e instanceof Error || !e || typeof e !== "object") return e
+  const o = e as { status?: number; problem?: object }
+  return typeof o.status === "number"
+    ? new ApiError(o.status, o.problem as never)
+    : e
+}
+
+export type ChangeText = { title: string; detail?: string }
+
+type Describer = {
+  /** What the change is, in words ("Add cash out of 25.00"). */
+  describe: (qc: QueryClient, kind: string, vars: unknown) => ChangeText
+  /** Why it couldn't be saved. */
+  why: (kind: string, error: unknown) => string
+}
+
+const describers = new Map<OfflineRoot, Describer>()
+
+/** How a feature's queued changes read on the Offline changes screen. */
+export function registerOfflineDescriber(root: OfflineRoot, d: Describer) {
+  describers.set(root, d)
+}
+
+export type OfflineChange = {
+  mutationId: number
+  status: "waiting" | "failed"
+  title: string
+  detail?: string
+  /** Why it failed (failed only). */
+  error?: string
+  /**
+   * Refused because it was changed on another device since: the choice is
+   * theirs (discard) or mine (send again without the check).
+   */
+  conflict?: boolean
+  /** When it was made. */
+  at: number
+}
+
+function toChange(qc: QueryClient, m: AnyMutation): OfflineChange {
+  const root = rootOf(m) as OfflineRoot
+  const kind = String(m.options.mutationKey?.[1] ?? "")
+  const d = describers.get(root)
+  const text = d?.describe(qc, kind, m.state.variables) ?? {
+    title: "A change",
+  }
+  const failed = m.state.status === "error"
+  const error = failed ? revive(m.state.error) : undefined
+  const conflict =
+    error instanceof ApiError &&
+    error.status === 409 &&
+    /_changed$/.test(error.code ?? "")
+  return {
+    mutationId: m.mutationId,
+    status: failed ? "failed" : "waiting",
+    ...text,
+    ...(failed
+      ? { error: d?.why(kind, error) ?? "It couldn't be saved.", conflict }
+      : {}),
+    at: m.state.submittedAt,
+  }
+}
+
+/** Every change waiting to sync or refused, oldest first. */
+export function useOfflineChanges(qc: QueryClient): OfflineChange[] {
+  return useMutationState({
+    filters: { predicate: (m) => isQueued(m) || isFailed(m) },
+    select: (m) => toChange(qc, m),
+  }).sort((a, b) => a.at - b.at)
+}
+
+/** How many queued changes the server refused. */
+export function useFailedCount(): number {
+  return useMutationState({ filters: { predicate: (m) => isFailed(m) } }).length
+}
+
+const find = (qc: QueryClient, mutationId: number) =>
+  qc
+    .getMutationCache()
+    .getAll()
+    .find((m) => m.mutationId === mutationId)
+
+/**
+ * Send a refused change again. `overwrite`: it was changed on another
+ * device since; send it without that check, so this version wins.
+ */
+export function retryChange(
+  qc: QueryClient,
+  mutationId: number,
+  opts: { overwrite?: boolean } = {}
+) {
+  const m = find(qc, mutationId)
+  if (!m?.options.mutationKey) return
+  const vars = m.state.variables as QueuedBase & {
+    expectedUpdatedAt?: string
+  }
+  const { expectedUpdatedAt: _checked, ...unchecked } = vars
+  qc.getMutationCache().remove(m)
+  queueMutation(qc, m.options.mutationKey, opts.overwrite ? unchecked : vars)
+}
+
+/** Forget a refused change; screens refresh to what's saved. */
+export function discardChange(qc: QueryClient, mutationId: number) {
+  const m = find(qc, mutationId)
+  if (!m) return
+  qc.getMutationCache().remove(m)
+  void qc.invalidateQueries()
+}
+
+/**
+ * When the app last heard from Billleaf (lib/last-synced.ts). Changes
+ * shown at once while offline don't count. Starts from the newest cached
+ * data after a restart.
+ */
+export function useLastSynced(qc: QueryClient): number | null {
+  const at = useLastSyncedAt()
+  const [restored] = React.useState(() => {
+    let last = 0
+    for (const q of qc.getQueryCache().getAll())
+      if (q.state.dataUpdatedAt > last) last = q.state.dataUpdatedAt
+    return last || null
+  })
+  return at ?? restored
+}
+
+/** "just now", "5 min ago", "3 h ago", "2 days ago". */
+export function sinceLabel(at: number, now = Date.now()): string {
+  const s = Math.max(0, (now - at) / 1000)
+  if (s < 60) return "just now"
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`
+  if (s < 86_400) return `${Math.floor(s / 3600)} h ago`
+  const d = Math.floor(s / 86_400)
+  return `${d} ${d === 1 ? "day" : "days"} ago`
 }

@@ -125,6 +125,7 @@ export const SHEET_ROUTES = [
   "workspaces",
   "home-actions",
   "expense",
+  "sync",
 ] as const
 
 const TAB_PATHS = new Set([
