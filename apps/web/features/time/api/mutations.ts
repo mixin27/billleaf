@@ -39,7 +39,7 @@ export function useStartTimer() {
 export function useStopTimer() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: () => unwrap(api.POST("/v1/time-entries/stop")),
+    mutationFn: () => unwrap(api.POST("/v1/time-entries/stop", { body: {} })),
     onSuccess: invalidate,
   })
 }

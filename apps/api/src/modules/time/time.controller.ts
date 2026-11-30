@@ -23,6 +23,8 @@ import {
   projectBudgetSchema,
   projectTimeSummarySchema,
   startTimerSchema,
+  stopTimerSchema,
+  deleteTimeEntryQuerySchema,
   tagListSchema,
   tagSchema,
   timeEntryListSchema,
@@ -50,6 +52,10 @@ class RunningDto extends createZodDto(
 class TimeEntryListDto extends createZodDto(timeEntryListSchema) {}
 class ListQueryDto extends createZodDto(listTimeEntriesQuerySchema) {}
 class StartDto extends createZodDto(startTimerSchema) {}
+class StopDto extends createZodDto(stopTimerSchema) {}
+class DeleteTimeEntryQueryDto extends createZodDto(
+  deleteTimeEntryQuerySchema
+) {}
 class CreateDto extends createZodDto(createTimeEntrySchema) {}
 class UpdateDto extends createZodDto(updateTimeEntrySchema) {}
 class SummaryDto extends createZodDto(projectTimeSummarySchema) {}
@@ -137,8 +143,8 @@ export class TimeController {
   @Post("time-entries/stop")
   @HttpCode(200)
   @ZodResponse({ status: 200, type: TimeEntryDto })
-  stop() {
-    return this.time.stop()
+  stop(@Body() body: StopDto) {
+    return this.time.stop(body as never)
   }
 
   @Post("time-entries")
@@ -155,8 +161,8 @@ export class TimeController {
 
   @Delete("time-entries/:id")
   @HttpCode(204)
-  remove(@Param("id", uuid) id: string) {
-    return this.time.remove(id)
+  remove(@Param("id", uuid) id: string, @Query() q: DeleteTimeEntryQueryDto) {
+    return this.time.remove(id, q.expectedUpdatedAt)
   }
 
   @Get("tags")
