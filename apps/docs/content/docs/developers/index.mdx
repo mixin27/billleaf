@@ -24,6 +24,7 @@ curl "$BILLLEAF_API_URL/v1/clients" \
 
 - **JSON over HTTPS**; dates are `YYYY-MM-DD`, times are ISO 8601 in UTC.
 - **Money** is an integer in minor units with an ISO currency code: `12345` with `USD` means $123.45. Currencies without minor units (like JPY) are whole amounts.
+- **Amount limits** (minor units): a cashbook entry or expense up to `100000000000`; a line's unit price up to `100000000000` with a quantity up to `1000000`; a document's lines up to `1000000000000` in total. Larger values get a `400`. Amounts are stored as 64-bit integers; anything up to `2^53 - 1` is exact as a JavaScript number.
 - **Lists are paged**: `?page=1&pageSize=25`, and responses include `items`, `total`, `page` and `pageSize`. Many lists accept `sort=field:asc|desc` and filters.
 - **Errors** use [problem details](https://www.rfc-editor.org/rfc/rfc9457) JSON with a `code` you can match on.
 - **Issued documents are immutable**: invoices and receipts can't be edited once issued; void them or issue credit notes.
