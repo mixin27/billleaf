@@ -32,8 +32,9 @@ Work we've agreed to do later, with enough detail to pick up without re-research
 - **Rich contract editor:** contracts and templates are written in a WYSIWYG editor (headings, lists, bold, italic, links, rules, merge-field chips, paste from Word or Google Docs, a Source tab). It still saves the same Markdown, so PDFs, the portal and signature evidence are unchanged.
 - **Mobile app** ([ADR-0017](../adr/0017-mobile-app-expo-native-auth.md)): sign in, workspaces, Home, the timer and time entries, invoices and payments, quotes, contracts, clients and projects, expenses with receipt photos, and timesheet approvals in both directions.
 - **Push notifications** ([ADR-0018](../adr/0018-push-notifications-expo.md)): through Expo's push service, behind a provider interface. Quotes answered, contracts signed, payments and proofs, timesheets submitted, and your own week reviewed; each type can be turned off per person.
-- **Production deploy:** live on Dokploy ([runbook](../infrastructure/dokploy-runbook.md)). Releases are `v*` tags; v0.1.11 is the latest.
+- **Production deploy:** live on Dokploy ([runbook](../infrastructure/dokploy-runbook.md)). Releases are `v*` tags; v0.1.16 is the latest.
 - **Android pass:** the mobile app was checked screen by screen on Android. Tablet layouts followed: the tab header lines up with the content column, and Time splits into a week picker and entries on wide tablets.
+- **Offline cashbook and time on mobile:** entries, the timer and logged time work without a connection, queue on the phone, and sync in order; cloud icons per row, an offline strip, and an Offline changes screen for anything refused ([ADR-0020](../adr/0020-offline-writes-mutation-outbox.md), [proposal](offline-first.md)).
 
 ## Next, in order
 
@@ -78,7 +79,6 @@ When a provider serves the operating country (a Merchant of Record for subscript
 ### Product
 
 - **Public portfolio with a growing leaf:** a public page per business, and a leaf mark that grows with real activity. See the [proposal](portfolio.md).
-- **Offline-first Time and Cashbook on mobile:** writes queue on the phone and sync later. See the [proposal](offline-first.md) and [ADR-0020](../adr/0020-offline-writes-mutation-outbox.md).
 - **Integrations:** Zapier/Make templates built on the webhooks and API keys.
 - **OAuth applications:** third-party apps that other workspaces connect with a consent screen (client ID/secret, redirect URLs, per-app revocation), reusing API-key scopes.
 - **Teams/agencies:** per-seat pricing.

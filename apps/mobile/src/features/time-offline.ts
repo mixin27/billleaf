@@ -1,12 +1,13 @@
 import type { QueryClient } from "@tanstack/react-query"
-import type {
-  CreateTimeEntryInput,
-  ListTimeEntriesQuery,
-  StartTimerInput,
-  TimeEntry,
-  TimeEntryList,
-  UpdateRunningInput,
-  UpdateTimeEntryInput,
+import {
+  type CreateTimeEntryInput,
+  formatDuration,
+  type ListTimeEntriesQuery,
+  type StartTimerInput,
+  type TimeEntry,
+  type TimeEntryList,
+  type UpdateRunningInput,
+  type UpdateTimeEntryInput,
 } from "@workspace/contracts"
 import { uuidv7 } from "uuidv7"
 
@@ -19,6 +20,7 @@ import {
   type QueuedBase,
   queuedDefaults,
   queueMutation,
+  registerOfflineDescriber,
   send,
   shouldQueue,
 } from "@/lib/offline"
@@ -132,10 +134,43 @@ const listsKey = (ws: string) => ["time", ws, "list"] as const
  * restored from disk after a restart. Call once, before the cache is
  * restored.
  */
+/** A queued time change in words, for the Offline changes screen. */
+function describe(qc: QueryClient, kind: string, vars: unknown) {
+  const v = vars as Partial<Vars["create"]> & {
+    body?: { description?: string | null; durationMinutes?: number }
+    endedAt?: string
+  }
+  const saved = v.ws && v.id ? cachedEntry(qc, v.ws, v.id) : undefined
+  const what = v.body?.description ?? saved?.description ?? "No description"
+  const span = (() => {
+    if (kind !== "create") return null
+    const b = v.body as CreateTimeEntryInput | undefined
+    if (b?.durationMinutes) return formatDuration(b.durationMinutes * 60)
+    if (b?.startedAt && b.endedAt)
+      return formatDuration(
+        Math.round((Date.parse(b.endedAt) - Date.parse(b.startedAt)) / 1000)
+      )
+    return null
+  })()
+  const title = {
+    start: "Start timer",
+    stop: "Stop timer",
+    running: "Change the running timer",
+    create: span ? `Log ${span}` : "Log time",
+    update: "Change time",
+    remove: "Delete time",
+  }[kind as Kind]
+  return { title: title ?? "A time change", detail: what }
+}
+
 export function registerTimeOffline(
   qc: QueryClient,
   opts: { onSyncError: (message: string) => void }
 ) {
+  registerOfflineDescriber(ROOT, {
+    describe,
+    why: (kind, e) => syncErrorMessage(kind as Kind, e),
+  })
   for (const kind of Object.keys(KEYS) as Kind[]) {
     qc.setMutationDefaults(KEYS[kind], {
       mutationFn: (v) => run[kind](v as never),

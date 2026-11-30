@@ -1,6 +1,6 @@
 # Proposal: offline-first Time and Cashbook on mobile
 
-- **Status:** Proposal. Decision recorded in [ADR-0020](../adr/0020-offline-writes-mutation-outbox.md) (Accepted). O1 started 2026-11-30.
+- **Status:** Done (O1–O3, 2026-11-30). Decision recorded in [ADR-0020](../adr/0020-offline-writes-mutation-outbox.md) (Accepted).
 - **Date:** 2026-11-30
 
 Freelancers start timers on the go and shopkeepers record cash where the signal is bad. Today the mobile app can **read** offline but can't **write**. This proposal makes the two most frequent writes — time entries and cashbook entries — work offline and sync when the connection is back.
@@ -76,4 +76,4 @@ Considered and not a fit for now:
 
 1. **O1 — Cashbook entries offline (done):** client ids and idempotent create, `expectedUpdatedAt` and 409, the persisted outbox on mobile with optimistic updates. Cashbook already soft-deletes, so it's the smaller start.
 2. **O2 — Time entries and the timer (done):** client ids and device times for start and stop, the same outbox for log, edit and delete. No soft delete after all: an idempotent `DELETE` covers the outbox (see ADR-0020).
-3. **O3 — Sync-status UI:** the pending pill, row icons, "Last synced", and the failed-items list with Retry and Discard. (A minimal pill ships with O1.)
+3. **O3 — Sync-status UI (done):** the strip (waiting count, amber when something failed), cloud icons on rows, "Last synced" on Account, and the Offline changes screen: refused changes are kept (also across restarts) with Retry or Discard, or Keep theirs / Use mine when the entry changed on another device.

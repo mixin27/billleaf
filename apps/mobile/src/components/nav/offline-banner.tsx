@@ -1,6 +1,7 @@
 import { onlineManager } from "@tanstack/react-query"
+import { router } from "expo-router"
 import * as React from "react"
-import { StyleSheet, View } from "react-native"
+import { Pressable, StyleSheet, View } from "react-native"
 import {
   SafeAreaInsetsContext,
   useSafeAreaInsets,
@@ -9,7 +10,7 @@ import {
 import { Icon, Text } from "@/components/ui"
 import { Space } from "@/constants/theme"
 import { useTheme } from "@/hooks/use-theme"
-import { useQueuedCount } from "@/lib/offline"
+import { useFailedCount, useQueuedCount } from "@/lib/offline"
 
 /** Whether the phone can reach the internet (see lib/query-client.ts). */
 export function useOnline() {
@@ -30,40 +31,55 @@ export function SyncStatusFrame({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets()
   const online = useOnline()
   const waiting = useQueuedCount()
-  const show = !online || waiting > 0
+  const failed = useFailedCount()
+  const show = !online || waiting > 0 || failed > 0
   // Changes, not entries: a timer started and stopped offline is two.
-  const entries = `${waiting} ${waiting === 1 ? "change" : "changes"}`
-  const label = online
-    ? `Syncing ${entries}…`
-    : waiting
-      ? `Offline · ${entries} waiting to sync`
-      : "Offline · showing what was last loaded"
+  const count = (n: number) => `${n} ${n === 1 ? "change" : "changes"}`
+  const label = failed
+    ? `${count(failed)} couldn't sync · Review`
+    : online
+      ? `Syncing ${count(waiting)}…`
+      : waiting
+        ? `Offline · ${count(waiting)} waiting to sync`
+        : "Offline · showing what was last loaded"
+  const tone = failed ? "warning" : online ? "primary" : "muted"
   const below = React.useMemo(() => ({ ...insets, top: 0 }), [insets])
+  // With changes to look at: opens Offline changes.
+  const open =
+    waiting > 0 || failed > 0 ? () => router.push("/sync") : undefined
 
   return (
     <View style={styles.flex}>
       {show ? (
-        <View
-          accessibilityRole="alert"
+        <Pressable
+          onPress={open}
+          disabled={!open}
+          accessibilityRole={open ? "button" : "alert"}
           accessibilityLiveRegion="polite"
+          accessibilityHint={open ? "Opens Offline changes" : undefined}
           style={[
             styles.strip,
             {
               paddingTop: insets.top + Space[1],
-              backgroundColor: online ? t.primarySoft : t.surfaceMuted,
+              backgroundColor: failed
+                ? t.warningSoft
+                : online
+                  ? t.primarySoft
+                  : t.surfaceMuted,
               borderBottomColor: t.border,
             },
           ]}
         >
           <Icon
-            name={online ? "cloudUpload" : "cloudOff"}
+            name={failed ? "alert" : online ? "cloudUpload" : "cloudOff"}
             size={15}
-            tone={online ? "primary" : "muted"}
+            tone={tone}
           />
-          <Text variant="caption" tone={online ? "primary" : "muted"}>
+          <Text variant="caption" tone={tone}>
             {label}
           </Text>
-        </View>
+          {open ? <Icon name="chevronRight" size={14} tone={tone} /> : null}
+        </Pressable>
       ) : null}
       <SafeAreaInsetsContext.Provider value={show ? below : insets}>
         {children}
