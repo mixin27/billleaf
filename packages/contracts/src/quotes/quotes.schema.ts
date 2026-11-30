@@ -5,9 +5,8 @@ import { paged, pageQuerySchema, sortQuery } from "../common/pagination.js"
 import { optionalText } from "../common/locale.js"
 import {
   discountSchema,
-  lineItemInputSchema,
+  lineItemsSchema,
   lineItemSchema,
-  MAX_LINES,
   partySnapshotSchema,
 } from "../documents/line-items.js"
 
@@ -72,7 +71,7 @@ export const quoteSchema = quoteSummarySchema.extend({
 })
 export type Quote = z.infer<typeof quoteSchema>
 
-const lines = z.array(lineItemInputSchema).max(MAX_LINES)
+const lines = lineItemsSchema
 
 export const createQuoteSchema = z.object({
   clientId: z.uuid(),

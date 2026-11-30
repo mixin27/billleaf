@@ -1,4 +1,5 @@
 import {
+  bigint,
   date,
   index,
   integer,
@@ -38,7 +39,7 @@ export const payments = pgTable(
       .notNull()
       .references(() => clients.id, { onDelete: "restrict" }),
     /** Minor units, always in the invoice currency. */
-    amount: integer().notNull(),
+    amount: bigint({ mode: "number" }).notNull(),
     currency: text().notNull(),
     paidOn: date({ mode: "string" }).notNull(),
     method: text({
@@ -85,7 +86,7 @@ export const receipts = pgTable(
       .references(() => payments.id, { onDelete: "restrict" }),
     number: text().notNull(),
     /** Invoice balance right after this payment (receipts never change). */
-    balanceAfter: integer().notNull().default(0),
+    balanceAfter: bigint({ mode: "number" }).notNull().default(0),
     /** Frozen at issue, like quotes and invoices. */
     clientSnapshot: jsonb().$type<PartySnapshot>().notNull(),
     issuerSnapshot: jsonb().$type<PartySnapshot>().notNull(),

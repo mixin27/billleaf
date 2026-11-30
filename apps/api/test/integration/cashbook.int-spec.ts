@@ -377,4 +377,27 @@ describe("cashbook", () => {
     expect(wrong.status).toBe(400)
     expect(wrong.body.code).toBe("cashbook_import_format")
   })
+
+  it("takes amounts past 2^31 pya (21.4 million MMK and up)", async () => {
+    const owner = new Client(t)
+    await owner.signUp("Big Seller")
+    await owner.createWorkspace("Big Shop")
+    await owner.patch("/v1/workspace", { defaultCurrency: "MMK" })
+    const book = `/v1/cashbooks/${(await owner.post("/v1/cashbooks", { name: "Main" })).body.id}`
+
+    // 22,500,000 MMK, twice: each is past the old integer column's limit.
+    for (const entryTime of ["09:00", "10:00"]) {
+      const res = await owner.post(`${book}/entries`, {
+        type: "in",
+        amount: 22_500_000_00,
+        entryDate: "2026-11-30",
+        entryTime,
+      })
+      expect(res.status).toBe(201)
+    }
+    const list = (await owner.get(`${book}/entries`)).body
+    expect(list.items[0].balance).toBe(45_000_000_00)
+    expect(list.totals.totalIn).toBe(45_000_000_00)
+    expect((await owner.get(book)).body.balance).toBe(45_000_000_00)
+  })
 })

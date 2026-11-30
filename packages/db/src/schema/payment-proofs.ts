@@ -1,4 +1,5 @@
 import {
+  bigint,
   date,
   index,
   integer,
@@ -61,7 +62,7 @@ export const paymentProofs = pgTable(
     clientId: uuid()
       .notNull()
       .references(() => clients.id, { onDelete: "cascade" }),
-    amount: integer().notNull(),
+    amount: bigint({ mode: "number" }).notNull(),
     currency: text().notNull(),
     paidOn: date({ mode: "string" }).notNull(),
     paymentAccountId: uuid().references(() => paymentAccounts.id, {

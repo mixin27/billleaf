@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  bigint,
   boolean,
   date,
   index,
@@ -56,8 +57,8 @@ export const expenses = pgTable(
     categoryId: uuid().references(() => expenseCategories.id, {
       onDelete: "set null",
     }),
-    amount: integer().notNull(),
-    taxAmount: integer().notNull().default(0),
+    amount: bigint({ mode: "number" }).notNull(),
+    taxAmount: bigint({ mode: "number" }).notNull().default(0),
     currency: text().notNull(),
     paymentMethod: text({
       enum: ["cash", "bank_transfer", "card", "mobile_wallet", "other"],

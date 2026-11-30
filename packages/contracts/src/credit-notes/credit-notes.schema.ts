@@ -3,9 +3,8 @@ import { z } from "zod"
 import { paged, pageQuerySchema, sortQuery } from "../common/pagination.js"
 import {
   discountSchema,
-  lineItemInputSchema,
+  lineItemsSchema,
   lineItemSchema,
-  MAX_LINES,
   partySnapshotSchema,
 } from "../documents/line-items.js"
 
@@ -63,7 +62,7 @@ export const createCreditNoteSchema = z
   .object({
     reason: z.string().trim().min(3, "Say why").max(1000),
     full: z.boolean().default(false),
-    lines: z.array(lineItemInputSchema).max(MAX_LINES).default([]),
+    lines: lineItemsSchema.default([]),
     issueDate: isoDate.optional(),
   })
   .refine((v) => v.full || v.lines.length > 0, {
