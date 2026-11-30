@@ -158,7 +158,9 @@ export function useNotificationResponse() {
         // Only the timer the reminder was about (not one started since).
         const { entry } = await unwrap(api.GET("/v1/time-entries/running"))
         if (entry?.id === entryId)
-          await unwrap(api.POST("/v1/time-entries/stop"))
+          await unwrap(
+            api.POST("/v1/time-entries/stop", { body: { id: entryId } })
+          )
         else Alert.alert("Timer already stopped", "Nothing is running now.")
       } catch (e) {
         Alert.alert("Couldn't stop the timer", errorMessage(e))

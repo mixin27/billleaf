@@ -318,6 +318,7 @@ export class TimeReportsService {
       isMine: e.memberId === this.ctx.memberId,
       approvalLocked: false,
       periodLocked: false,
+      updatedAt: e.updatedAt.toISOString(),
     }
   }
 }

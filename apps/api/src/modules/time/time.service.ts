@@ -18,6 +18,7 @@ import {
   roundSeconds,
   secondsToHours,
   type StartTimerInput,
+  type StopTimerInput,
   type Tag,
   type TimeEntry,
   type TimeEntryList,
@@ -100,6 +101,7 @@ export class TimeService {
     isMine: e.memberId === this.ctx.memberId,
     approvalLocked: false,
     periodLocked: false,
+    updatedAt: e.updatedAt.toISOString(),
   })
 
   /** May the current member write entries owned by `memberId` (null = former member)? */
@@ -171,20 +173,36 @@ export class TimeService {
   /** Start a timer, stopping the member's current one first. */
   async start(input: StartTimerInput): Promise<TimeEntry> {
     this.assertCanWrite(this.ctx.memberId)
+    // Started offline and sent again: return the timer already saved.
+    if (input.id) {
+      const saved = await this.alreadyCreated(input.id, this.ctx.memberId)
+      if (saved) return saved
+    }
     const project = await this.validateTarget(
       input.projectId ?? null,
       input.taskId ?? null
     )
     const tagIds = await this.validateTags(input.tagIds)
-    const now = new Date()
+    // Started offline: when it was started on the device.
+    const now = input.startedAt ? deviceTime(input.startedAt) : new Date()
     const entryDate = await this.localDate(now)
     await this.approvals.assertOpen(this.ctx.memberId, [entryDate])
     const memberName = (await this.repo.memberName(this.ctx.memberId)) ?? ""
     try {
       const id = await this.repo.database.transaction(async (tx) => {
         const running = await this.repo.findRunning(this.ctx.memberId, tx)
-        if (running) await this.stopEntry(tx, running, now)
+        if (running) {
+          // A timer started later on another device keeps running: this
+          // (offline) start is older news.
+          if (running.startedAt.getTime() > now.getTime())
+            throw new ConflictException({
+              message: "A timer you started later on another device is running",
+              code: "timer_started_elsewhere",
+            })
+          await this.stopEntry(tx, running, now)
+        }
         const id = await this.repo.insert(tx, {
+          ...(input.id ? { id: input.id } : {}),
           projectId: input.projectId ?? null,
           taskId: input.taskId ?? null,
           memberId: this.ctx.memberId,
@@ -201,11 +219,17 @@ export class TimeService {
       })
       return this.toDto((await this.repo.findById(id))!)
     } catch (e) {
-      if (isUniqueViolation(e))
+      if (isUniqueViolation(e)) {
+        // Two sends of the same offline start raced: the other one saved it.
+        if (input.id) {
+          const saved = await this.alreadyCreated(input.id, this.ctx.memberId)
+          if (saved) return saved
+        }
         throw new ConflictException({
           message: "A timer is already running",
           code: "timer_running",
         })
+      }
       throw e
     }
   }
@@ -586,14 +610,26 @@ export class TimeService {
     return this.timesheet(input.date)
   }
 
-  async stop(): Promise<TimeEntry> {
+  async stop(input: StopTimerInput = {}): Promise<TimeEntry> {
+    // A stop for a timer that's already stopped (sent again, or stopped on
+    // another device): return it as it is.
+    if (input.id) {
+      const e = await this.repo.findById(input.id)
+      if (e && e.memberId === this.ctx.memberId && e.endedAt !== null)
+        return this.toDto(e)
+    }
     const running = await this.repo.findRunning(this.ctx.memberId)
-    if (!running)
+    // Never stop a different timer than the one this stop was for.
+    if (!running || (input.id && running.id !== input.id))
       throw new ConflictException({
         message: "No timer is running",
         code: "no_timer",
       })
-    await this.stopEntry(this.repo.database, running, new Date())
+    // Stopped offline: when it was stopped on the device (not before it
+    // started).
+    const at = input.endedAt ? deviceTime(input.endedAt) : new Date()
+    const end = new Date(Math.max(at.getTime(), running.startedAt.getTime()))
+    await this.stopEntry(this.repo.database, running, end)
     return this.toDto((await this.repo.findById(running.id))!)
   }
 
@@ -612,6 +648,11 @@ export class TimeService {
   async create(input: CreateTimeEntryInput): Promise<TimeEntry> {
     const memberId = input.memberId ?? this.ctx.memberId
     this.assertCanWrite(memberId)
+    // Logged offline and sent again: return what's already saved.
+    if (input.id) {
+      const saved = await this.alreadyCreated(input.id, memberId)
+      if (saved) return saved
+    }
     const memberName = await this.repo.memberName(memberId)
     if (memberName === null) {
       throw new BadRequestException(
@@ -628,6 +669,7 @@ export class TimeService {
     await this.approvals.assertOpen(memberId, [entryDate])
     const id = await this.repo.database.transaction(async (tx) => {
       const id = await this.repo.insert(tx, {
+        ...(input.id ? { id: input.id } : {}),
         projectId: input.projectId ?? null,
         taskId: input.taskId ?? null,
         memberId,
@@ -651,6 +693,7 @@ export class TimeService {
   async update(id: string, input: UpdateTimeEntryInput): Promise<TimeEntry> {
     const entry = await this.require(id)
     this.assertCanWrite(entry.memberId)
+    assertUnchanged(entry, input.expectedUpdatedAt)
     await this.approvals.assertOpen(entry.memberId, [entry.entryDate])
     if (entry.invoiceId) {
       throw new ConflictException({
@@ -713,9 +756,16 @@ export class TimeService {
     return this.toDto((await this.repo.findById(id))!)
   }
 
-  async remove(id: string) {
+  /**
+   * Deleting an entry that's already gone succeeds, so a delete made
+   * offline can be sent again.
+   */
+  async remove(id: string, expectedUpdatedAt?: string) {
+    const found = await this.repo.findById(id)
+    if (!found) return
     const entry = await this.require(id)
     this.assertCanWrite(entry.memberId)
+    assertUnchanged(entry, expectedUpdatedAt)
     await this.approvals.assertOpen(entry.memberId, [entry.entryDate])
     if (entry.invoiceId) {
       throw new ConflictException({
@@ -915,6 +965,27 @@ export class TimeService {
     return project
   }
 
+  /**
+   * The entry already saved with this device-made id for this member, or
+   * null. An id used anywhere else is refused, without saying where.
+   */
+  private async alreadyCreated(
+    id: string,
+    memberId: string
+  ): Promise<TimeEntry | null> {
+    const owner = await this.repo.ownerOf(id)
+    if (!owner) return null
+    if (
+      owner.workspaceId !== this.ctx.workspaceId ||
+      owner.memberId !== memberId
+    )
+      throw new ConflictException({
+        message: "This entry id is already in use",
+        code: "time_entry_id_taken",
+      })
+    return this.toDto((await this.repo.findById(id))!)
+  }
+
   private async require(id: string) {
     const entry = await this.repo.findById(id)
     if (!entry) throw new NotFoundException("Time entry not found")
@@ -992,4 +1063,35 @@ export function groupLines<
     rate: g.rate,
     entryIds: g.entryIds,
   }))
+}
+
+/**
+ * A time from the device (a timer started or stopped offline): not in the
+ * future (a minute of clock drift is allowed, and clamped to now) and at
+ * most 24 hours ago.
+ */
+function deviceTime(iso: string): Date {
+  const at = Date.parse(iso)
+  const now = Date.now()
+  if (at > now + 60_000)
+    throw new BadRequestException("That time is in the future")
+  if (now - at > 24 * 3600_000)
+    throw new BadRequestException("That time is more than 24 hours ago")
+  return new Date(Math.min(at, now))
+}
+
+/**
+ * Refuse a change made from an older copy of the entry (it was changed on
+ * another device since). The saved version wins (ADR-0020).
+ */
+function assertUnchanged(
+  entry: { updatedAt: Date },
+  expectedUpdatedAt: string | undefined
+) {
+  if (!expectedUpdatedAt) return
+  if (entry.updatedAt.getTime() === Date.parse(expectedUpdatedAt)) return
+  throw new ConflictException({
+    message: "This entry was changed on another device",
+    code: "time_entry_changed",
+  })
 }

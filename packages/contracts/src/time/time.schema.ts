@@ -79,8 +79,30 @@ export const timeEntrySchema = z.object({
   approvalLocked: z.boolean(),
   /** Dated before the workspace's locked period ends, so it can't change. */
   periodLocked: z.boolean(),
+  /** Last change; sent back by offline edits (`expectedUpdatedAt`). */
+  updatedAt: z.iso.datetime(),
 })
 export type TimeEntry = z.infer<typeof timeEntrySchema>
+
+/**
+ * An id made on the device (UUIDv7), so a change made offline can be sent
+ * again safely: the same id from the same member returns what's already
+ * saved (ADR-0020).
+ */
+const clientId = z.uuid().optional()
+
+/**
+ * When it happened on the device (a timer started or stopped offline). Not
+ * in the future (a minute of clock drift allowed) and at most 24 hours ago.
+ */
+const deviceTime = z.iso.datetime({ offset: true }).optional()
+
+/**
+ * The entry's `updatedAt` a change was made from. If it changed since (on
+ * another device), the API refuses with 409 `time_entry_changed` and the
+ * saved version stays.
+ */
+const expectedUpdatedAt = z.iso.datetime({ offset: true }).optional()
 
 export const startTimerSchema = z.object({
   projectId: nullableUuid,
@@ -89,8 +111,25 @@ export const startTimerSchema = z.object({
   /** Defaults to the project's billing (billable unless non-billable). */
   billable: z.boolean().optional(),
   tagIds: tagIds.optional(),
+  id: clientId,
+  /** Defaults to now. */
+  startedAt: deviceTime,
 })
 export type StartTimerInput = z.input<typeof startTimerSchema>
+
+/** Stop the running timer. Both fields are for a stop made offline. */
+export const stopTimerSchema = z
+  .object({
+    /**
+     * The timer this stop is for: if it's already stopped (on another
+     * device, or this stop was sent before), it's returned as it is.
+     */
+    id: z.uuid().optional(),
+    /** Defaults to now. */
+    endedAt: deviceTime,
+  })
+  .default({})
+export type StopTimerInput = z.input<typeof stopTimerSchema>
 
 /** Edit the running timer in place (Clockify's timer bar). */
 export const updateRunningSchema = z
@@ -109,6 +148,7 @@ export type UpdateRunningInput = z.input<typeof updateRunningSchema>
 /** Manual entry: either start+end, or a date + duration. */
 export const createTimeEntrySchema = z
   .object({
+    id: clientId,
     projectId: nullableUuid,
     taskId: nullableUuid,
     description: optionalText(500),
@@ -156,7 +196,11 @@ export const updateTimeEntrySchema = z
     billable: z.boolean(),
   })
   .partial()
+  .extend({ expectedUpdatedAt })
 export type UpdateTimeEntryInput = z.input<typeof updateTimeEntrySchema>
+
+export const deleteTimeEntryQuerySchema = z.object({ expectedUpdatedAt })
+export type DeleteTimeEntryQuery = z.input<typeof deleteTimeEntryQuerySchema>
 
 /** Set the same fields on many entries; invoiced or not-yours entries are skipped. */
 export const bulkUpdateTimeEntriesSchema = z

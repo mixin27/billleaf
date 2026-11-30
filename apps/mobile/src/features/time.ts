@@ -129,7 +129,7 @@ export function useStopTimer() {
   const ws = useWs()
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: () => unwrap(api.POST("/v1/time-entries/stop")),
+    mutationFn: () => unwrap(api.POST("/v1/time-entries/stop", { body: {} })),
     onMutate: async () => {
       const key = timeKeys.running(ws)
       await qc.cancelQueries({ queryKey: key })

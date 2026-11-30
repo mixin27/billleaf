@@ -6338,6 +6338,8 @@ export interface components {
         isMine: boolean
         approvalLocked: boolean
         periodLocked: boolean
+        /** Format: date-time */
+        updatedAt: string
       }[]
       totalSeconds: number
       billableSeconds: number
@@ -6384,6 +6386,8 @@ export interface components {
         isMine: boolean
         approvalLocked: boolean
         periodLocked: boolean
+        /** Format: date-time */
+        updatedAt: string
       } | null
     }
     StartDto: {
@@ -6394,6 +6398,10 @@ export interface components {
       description?: string | null
       billable?: boolean
       tagIds?: string[]
+      /** Format: uuid */
+      id?: string
+      /** Format: date-time */
+      startedAt?: string
     }
     TimeEntryDto_Output: {
       id: string
@@ -6436,6 +6444,8 @@ export interface components {
       isMine: boolean
       approvalLocked: boolean
       periodLocked: boolean
+      /** Format: date-time */
+      updatedAt: string
     }
     UpdateRunningDto: {
       /** Format: uuid */
@@ -6493,7 +6503,16 @@ export interface components {
     BulkDeleteDto: {
       ids: string[]
     }
+    /** @default {} */
+    StopDto: {
+      /** Format: uuid */
+      id?: string
+      /** Format: date-time */
+      endedAt?: string
+    }
     CreateDto: {
+      /** Format: uuid */
+      id?: string
       /** Format: uuid */
       projectId?: string | null
       /** Format: uuid */
@@ -6526,6 +6545,8 @@ export interface components {
       entryDate?: string
       durationMinutes?: number
       billable?: boolean
+      /** Format: date-time */
+      expectedUpdatedAt?: string
     }
     TagListDto_Output: {
       items: {
@@ -6749,6 +6770,8 @@ export interface components {
         isMine: boolean
         approvalLocked: boolean
         periodLocked: boolean
+        /** Format: date-time */
+        updatedAt: string
       }[]
       total: number
       page: number
@@ -12228,7 +12251,11 @@ export interface operations {
       path?: never
       cookie?: never
     }
-    requestBody?: never
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StopDto"]
+      }
+    }
     responses: {
       200: {
         headers: {
@@ -12242,7 +12269,9 @@ export interface operations {
   }
   TimeController_remove_v1: {
     parameters: {
-      query?: never
+      query?: {
+        expectedUpdatedAt?: string
+      }
       header?: never
       path: {
         id: string

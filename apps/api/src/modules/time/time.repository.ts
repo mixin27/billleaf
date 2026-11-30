@@ -230,15 +230,33 @@ export class TimeRepository {
       : null
   }
 
+  /** `id`: made on the device for an entry added offline (ADR-0020). */
   async insert(
     tx: Database | Transaction,
-    values: TimeValues
+    values: TimeValues & { id?: string }
   ): Promise<string> {
     const [row] = await tx
       .insert(timeEntries)
       .values({ ...values, workspaceId: this.ctx.workspaceId })
       .returning({ id: timeEntries.id })
     return row!.id
+  }
+
+  /**
+   * Whose entry has this id, in any workspace (null: none). Only for
+   * recognising an offline entry sent again; never returned as data.
+   */
+  async ownerOf(
+    id: string
+  ): Promise<{ workspaceId: string; memberId: string | null } | null> {
+    const [row] = await this.db
+      .select({
+        workspaceId: timeEntries.workspaceId,
+        memberId: timeEntries.memberId,
+      })
+      .from(timeEntries)
+      .where(eq(timeEntries.id, id))
+    return row ?? null
   }
 
   async update(
