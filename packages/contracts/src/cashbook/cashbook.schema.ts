@@ -242,8 +242,23 @@ const entryFields = {
   modeId: z.uuid().nullish(),
 }
 
-export const createCashbookEntrySchema = z.object(entryFields)
+export const createCashbookEntrySchema = z.object({
+  ...entryFields,
+  /**
+   * An id made on the device (UUIDv7), so an entry added offline can be
+   * sent again safely: the same id from the same member returns the entry
+   * already saved instead of adding another (ADR-0020).
+   */
+  id: z.uuid().optional(),
+})
 export type CreateCashbookEntryInput = z.input<typeof createCashbookEntrySchema>
+
+/**
+ * The entry's `updatedAt` the change was made from. If it changed since
+ * (on another device), the API refuses with 409 `cashbook_entry_changed`
+ * and the saved version stays.
+ */
+const expectedUpdatedAt = z.iso.datetime({ offset: true }).optional()
 
 export const updateCashbookEntrySchema = z
   .object({
@@ -252,7 +267,13 @@ export const updateCashbookEntrySchema = z
     entryTime: clockTime,
   })
   .partial()
+  .extend({ expectedUpdatedAt })
 export type UpdateCashbookEntryInput = z.input<typeof updateCashbookEntrySchema>
+
+export const deleteCashbookEntryQuerySchema = z.object({ expectedUpdatedAt })
+export type DeleteCashbookEntryQuery = z.input<
+  typeof deleteCashbookEntryQuerySchema
+>
 
 /** Filters shared by the entry list, CSV export and reports. */
 export const cashbookFilterSchema = z.object({

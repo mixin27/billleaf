@@ -39,6 +39,7 @@ import {
   saveCashbookOptionSchema,
   transferCashbookEntriesSchema,
   updateCashbookEntrySchema,
+  deleteCashbookEntryQuerySchema,
   updateCashbookMemberSchema,
   updateCashbookSchema,
 } from "@workspace/contracts"
@@ -79,6 +80,9 @@ class ListCashbookEntriesQueryDto extends createZodDto(
 ) {}
 class CreateCashbookEntryDto extends createZodDto(createCashbookEntrySchema) {}
 class UpdateCashbookEntryDto extends createZodDto(updateCashbookEntrySchema) {}
+class DeleteCashbookEntryQueryDto extends createZodDto(
+  deleteCashbookEntryQuerySchema
+) {}
 class DeleteCashbookEntriesDto extends createZodDto(
   deleteCashbookEntriesSchema
 ) {}
@@ -335,9 +339,10 @@ export class CashbookController {
   @HttpCode(204)
   async deleteEntry(
     @Param("bookId", uuid) bookId: string,
-    @Param("id", uuid) id: string
+    @Param("id", uuid) id: string,
+    @Query() q: DeleteCashbookEntryQueryDto
   ) {
-    await this.entries.remove(bookId, [id])
+    await this.entries.removeOne(bookId, id, q.expectedUpdatedAt)
   }
 
   @Get(":bookId/entries/:id/activity")

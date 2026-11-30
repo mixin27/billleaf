@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+
 import { workspaceSubscriptions } from "@workspace/db"
 import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
@@ -399,5 +401,71 @@ describe("cashbook", () => {
     expect(list.items[0].balance).toBe(45_000_000_00)
     expect(list.totals.totalIn).toBe(45_000_000_00)
     expect((await owner.get(book)).body.balance).toBe(45_000_000_00)
+  })
+
+  it("takes offline entries again safely and refuses stale changes", async () => {
+    const owner = new Client(t)
+    await owner.signUp("Offline Seller")
+    await owner.createWorkspace("Offline Shop")
+    await owner.patch("/v1/workspace", { defaultCurrency: "MMK" })
+    const bookId = (await owner.post("/v1/cashbooks", { name: "Main" })).body.id
+    const book = `/v1/cashbooks/${bookId}`
+
+    // The device makes the id; sending the same entry twice saves it once.
+    const id = randomUUID()
+    const entry = {
+      id,
+      type: "in",
+      amount: 5_000_00,
+      entryDate: "2026-11-30",
+      entryTime: "09:00",
+    }
+    const first = await owner.post(`${book}/entries`, entry)
+    expect(first.status).toBe(201)
+    expect(first.body.id).toBe(id)
+    const again = await owner.post(`${book}/entries`, entry)
+    expect(again.status).toBe(201)
+    expect(again.body).toMatchObject({ id, amount: 5_000_00 })
+    expect((await owner.get(`${book}/entries`)).body.total).toBe(1)
+
+    // The same id from another workspace is refused, without details.
+    const other = new Client(t)
+    await other.signUp("Someone Else")
+    await other.createWorkspace("Other Shop")
+    const otherBook = (await other.post("/v1/cashbooks", { name: "Theirs" }))
+      .body.id
+    const taken = await other.post(`/v1/cashbooks/${otherBook}/entries`, entry)
+    expect(taken.status).toBe(409)
+    expect(taken.body.code).toBe("cashbook_entry_id_taken")
+
+    // An edit made from the current copy goes through...
+    const edited = await owner.patch(`${book}/entries/${id}`, {
+      amount: 6_000_00,
+      expectedUpdatedAt: first.body.updatedAt,
+    })
+    expect(edited.status).toBe(200)
+    expect(edited.body.amount).toBe(6_000_00)
+    // ...one made from the older copy is refused, and the saved one stays.
+    const stale = await owner.patch(`${book}/entries/${id}`, {
+      amount: 7_000_00,
+      expectedUpdatedAt: first.body.updatedAt,
+    })
+    expect(stale.status).toBe(409)
+    expect(stale.body.code).toBe("cashbook_entry_changed")
+    const staleDelete = await owner.del(
+      `${book}/entries/${id}?expectedUpdatedAt=${encodeURIComponent(first.body.updatedAt)}`
+    )
+    expect(staleDelete.status).toBe(409)
+    expect((await owner.get(`${book}/entries/${id}`)).body.amount).toBe(
+      6_000_00
+    )
+
+    // Deleting twice is fine; adding the deleted entry again isn't.
+    expect((await owner.del(`${book}/entries/${id}`)).status).toBe(204)
+    expect((await owner.del(`${book}/entries/${id}`)).status).toBe(204)
+    const revived = await owner.post(`${book}/entries`, entry)
+    expect(revived.status).toBe(404)
+    expect(revived.body.code).toBe("cashbook_entry_deleted")
+    expect((await owner.get(book)).body.balance).toBe(0)
   })
 })
