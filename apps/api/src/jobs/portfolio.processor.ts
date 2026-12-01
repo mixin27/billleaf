@@ -83,6 +83,12 @@ export class PortfolioProcessor
     const result = await this.eachPublished("snapshot", () =>
       this.portfolio.computeSnapshot()
     )
+    // Then the opt-in ranking, from this year's points (ADR-0024).
+    try {
+      await this.portfolio.rankAll()
+    } catch (err) {
+      this.logger.error({ err }, "Portfolio ranking failed")
+    }
     // Page analytics keep about 13 months (ADR-0023).
     await this.stats.prune(
       new Date(Date.now() - 400 * 24 * 3600_000).toISOString().slice(0, 10)

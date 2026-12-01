@@ -7662,6 +7662,17 @@ export interface components {
         }[]
         hireEnabled: boolean
         hireIntro: string | null
+        /** @enum {string|null} */
+        category:
+          | "design"
+          | "development"
+          | "writing"
+          | "marketing"
+          | "media"
+          | "consulting"
+          | "other"
+          | null
+        ranked: boolean
       }
       services: {
         id: string
@@ -7712,6 +7723,11 @@ export interface components {
           } | null
         }[]
         nextGoal: string | null
+        rank: {
+          band: string
+          category: string
+          year: number
+        } | null
         points: number
         stats: {
           clients: string | null
@@ -7787,6 +7803,17 @@ export interface components {
       }[]
       hireEnabled?: boolean
       hireIntro?: string | null
+      /** @enum {string|null} */
+      category?:
+        | "design"
+        | "development"
+        | "writing"
+        | "marketing"
+        | "media"
+        | "consulting"
+        | "other"
+        | null
+      ranked?: boolean
     }
     PortfolioHandleCheckDto_Output: {
       handle: string

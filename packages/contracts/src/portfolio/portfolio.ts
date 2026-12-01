@@ -400,3 +400,42 @@ export const portfolioHandleSchema = z
     "Letters, numbers and dashes; not starting or ending with a dash"
   )
   .refine((h) => !RESERVED_HANDLES.has(h), "That address is reserved")
+
+/** What a business does, for the opt-in ranking (ADR-0024). */
+export const PORTFOLIO_CATEGORIES = {
+  design: "Design",
+  development: "Development",
+  writing: "Writing and content",
+  marketing: "Marketing",
+  media: "Photo and video",
+  consulting: "Consulting",
+  other: "Other",
+} as const
+export type PortfolioCategory = keyof typeof PORTFOLIO_CATEGORIES
+export const portfolioCategorySchema = z.enum(
+  Object.keys(PORTFOLIO_CATEGORIES) as [
+    PortfolioCategory,
+    ...PortfolioCategory[],
+  ]
+)
+
+/** A category ranks only with at least this many opted-in pages. */
+export const RANK_MIN_MEMBERS = 20
+
+/** The bands a rank is shown as; below the last, nothing is shown. */
+export const RANK_BANDS = [
+  { share: 0.01, label: "Top 1%" },
+  { share: 0.05, label: "Top 5%" },
+  { share: 0.1, label: "Top 10%" },
+  { share: 0.25, label: "Top 25%" },
+] as const
+
+/**
+ * The band for being `position` (1 = most points this year) out of
+ * `members`, or null: too few members, or below the top 25%.
+ */
+export function rankBandFor(position: number, members: number): string | null {
+  if (members < RANK_MIN_MEMBERS || position < 1) return null
+  const share = position / members
+  return RANK_BANDS.find((b) => share <= b.share)?.label ?? null
+}

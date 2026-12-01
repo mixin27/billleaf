@@ -10,8 +10,11 @@ import {
   normalizeTiers,
   onTimeRate,
   type PortfolioActivity,
+  PORTFOLIO_CATEGORIES,
   pointsFrom,
+  portfolioCategorySchema,
   portfolioHandleSchema,
+  rankBandFor,
   stageFor,
   tiersFor,
 } from "./portfolio.js"
@@ -274,5 +277,24 @@ describe("recap season", () => {
       from: new Date("2026-01-01T00:00:00Z"),
       to: new Date("2027-01-01T00:00:00Z"),
     })
+  })
+})
+
+describe("ranking", () => {
+  it("shows a band only with enough members, and only the top 25%", () => {
+    expect(rankBandFor(1, 19)).toBeNull()
+    expect(rankBandFor(1, 20)).toBe("Top 5%")
+    expect(rankBandFor(1, 100)).toBe("Top 1%")
+    expect(rankBandFor(2, 100)).toBe("Top 5%")
+    expect(rankBandFor(10, 100)).toBe("Top 10%")
+    expect(rankBandFor(25, 100)).toBe("Top 25%")
+    expect(rankBandFor(26, 100)).toBeNull()
+    expect(rankBandFor(0, 100)).toBeNull()
+  })
+
+  it("knows the categories", () => {
+    expect(portfolioCategorySchema.parse("design")).toBe("design")
+    expect(PORTFOLIO_CATEGORIES.media).toBe("Photo and video")
+    expect(portfolioCategorySchema.safeParse("crypto").success).toBe(false)
   })
 })

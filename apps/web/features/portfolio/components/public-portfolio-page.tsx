@@ -1,4 +1,5 @@
 import {
+  ChampionIcon,
   Globe02Icon,
   LanguageSkillIcon,
   Location01Icon,
@@ -107,9 +108,18 @@ function Hero({ p }: { p: PublicPortfolio }) {
       ) : null}
       <div className="flex min-w-0 flex-col gap-3 text-center sm:text-left">
         {p.leaf ? (
-          <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
-            {p.leaf.levelName} · level {p.leaf.level} of 15
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+            <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+              {p.leaf.levelName} · level {p.leaf.level} of 15
+            </p>
+            {p.leaf.rank ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                <HugeiconsIcon icon={ChampionIcon} size={14} aria-hidden />
+                {p.leaf.rank.band} in {p.leaf.rank.category} ·{" "}
+                {p.leaf.rank.year}
+              </span>
+            ) : null}
+          </div>
         ) : null}
         <div className="flex items-center justify-center gap-3 sm:justify-start">
           {logo ? (

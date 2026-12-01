@@ -3,6 +3,14 @@
 - **Status:** P1 built (2026-12-01): see [ADR-0021](../adr/0021-public-portfolio-from-daily-snapshots.md). P2 and P3 are still proposals.
 - **Date:** 2026-11-30
 
+## What P3 shipped (2026-12-01)
+
+- **Page analytics:** views, visitors, Hire me opens and requests per day, counted without cookies or personal data ([ADR-0023](../adr/0023-portfolio-analytics-and-turnstile.md)).
+- **Turnstile on Hire me:** on when its keys are set. It fails open if Cloudflare can't be reached.
+- **Yearly recap:** every December and January, on the page, as a 1080×1350 share image, and in a 1 January email. It covers the leaf's growth, the tiers reached, and the year's bands.
+- **Opt-in ranking:** within a category, by this year's points, shown only as Top 1, 5, 10 or 25%, and only for categories with at least 20 members ([ADR-0024](../adr/0024-portfolio-ranking-as-bands.md)).
+- **Differences from the proposal:** the ranking is by category bands rather than "top X%" as an exact figure; the recap is built from stored daily figures rather than a separate year-end job.
+
 ## What P2 shipped (2026-12-01)
 
 - **The page leads with the leaf:** a medallion with 15 levels (Seed I to Tree III) and a badge shelf right under the hero.

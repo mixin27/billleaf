@@ -6,6 +6,7 @@ import { publicTestimonialSchema } from "./feedback.schema.js"
 import { portfolioRecapSchema } from "./recap.schema.js"
 import {
   PORTFOLIO_BADGE_KEYS,
+  portfolioCategorySchema,
   PORTFOLIO_STAGES,
   PORTFOLIO_TIERS,
   type PortfolioBadgeKey,
@@ -78,6 +79,10 @@ export const portfolioSettingsSchema = z.object({
   hireEnabled: z.boolean(),
   /** A line above the form ("Booking projects for March"). */
   hireIntro: z.string().nullable(),
+  /** What the business does (the ranking compares within it). */
+  category: portfolioCategorySchema.nullable(),
+  /** Opted in to the ranking (ADR-0024). */
+  ranked: z.boolean(),
 })
 export type PortfolioSettings = z.infer<typeof portfolioSettingsSchema>
 
@@ -97,8 +102,14 @@ export const updatePortfolioSchema = z
     blocks: blocksSchema,
     hireEnabled: z.boolean(),
     hireIntro: optionalText(300),
+    category: portfolioCategorySchema.nullable(),
+    ranked: z.boolean(),
   })
   .partial()
+  .refine((v) => !v.ranked || v.category !== null, {
+    message: "Pick what you do to join the ranking",
+    path: ["category"],
+  })
 export type UpdatePortfolioInput = z.input<typeof updatePortfolioSchema>
 
 export const publishPortfolioSchema = z.object({ published: z.boolean() })
@@ -256,6 +267,17 @@ export const portfolioLeafSchema = z.object({
   badges: z.array(portfolioBadgeSchema),
   /** The closest next tier ("Hours tracked: Silver at 100 hours"). */
   nextGoal: z.string().nullable(),
+  /**
+   * "Top 10%" in the category this year (ADR-0024): only when opted in,
+   * the category has enough members, and the page is in the top 25%.
+   */
+  rank: z
+    .object({
+      band: z.string(),
+      category: z.string(),
+      year: z.number().int(),
+    })
+    .nullable(),
 })
 export type PortfolioLeaf = z.infer<typeof portfolioLeafSchema>
 

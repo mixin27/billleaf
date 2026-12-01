@@ -39,6 +39,7 @@ import { AnalyticsSection } from "./analytics-section"
 import { BadgeShelf } from "./badge-shelf"
 import { HireSection, TestimonialsSection } from "./feedback-sections"
 import { LeafMedallion } from "./leaf-medallion"
+import { RankingSection } from "./ranking-section"
 import { ServicesEditor } from "./services-editor"
 import { ShareCard } from "./share-card"
 import { WorkEditor } from "./work-editor"
@@ -127,6 +128,7 @@ export function PortfolioSettings() {
         portfolio={p}
         canManage={canManage}
       />
+      <RankingSection portfolio={p} canManage={canManage} />
       <LeafSection
         snapshot={p.snapshot}
         canManage={canManage}
