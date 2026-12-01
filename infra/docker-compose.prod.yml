@@ -43,6 +43,9 @@ x-api-env: &api-env
   BILLING_PROVIDER: ${BILLING_PROVIDER:-test}
   BILLING_WEBHOOK_SECRET: ${BILLING_WEBHOOK_SECRET:?}
   HEALTH_CHECK_TOKEN: ${HEALTH_CHECK_TOKEN:-}
+  # Cloudflare Turnstile on the portfolio's Hire me form (both, or neither).
+  TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
   # Push notifications (ADR-0018): "log" until the mobile app points here.
   PUSH_PROVIDER: ${PUSH_PROVIDER:-log}
   EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}

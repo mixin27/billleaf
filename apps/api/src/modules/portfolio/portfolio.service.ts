@@ -357,6 +357,11 @@ export class PortfolioService {
       stage: levelFor(points).stage,
       badges: tiers,
       nextGoal: nextGoal(activity, tiers, now),
+      // The recap's year points and the ranking's band come from their own
+      // jobs; keep what they saved.
+      yearPoints: previous?.yearPoints ?? 0,
+      rankBand: previous?.rankBand ?? null,
+      rankYear: previous?.rankYear ?? null,
       stats: {
         clients: clientsBand(activity.paidClients),
         hours: hoursBand(activity.trackedSeconds),

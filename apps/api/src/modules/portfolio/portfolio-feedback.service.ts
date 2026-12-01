@@ -32,6 +32,7 @@ import {
   type TestimonialRow,
 } from "./portfolio-feedback.repository.js"
 import { PortfolioRepository } from "./portfolio.repository.js"
+import { PortfolioAnalyticsService } from "./portfolio-analytics.service.js"
 
 type Meta = { ip?: string; userAgent?: string }
 
@@ -39,6 +40,9 @@ type Meta = { ip?: string; userAgent?: string }
 export const HIRE_MIN_AGE_MS = 3_000
 /** And not older than this (a stale or replayed token). */
 export const HIRE_MAX_AGE_MS = 2 * 3600_000
+export const TURNSTILE_VERIFY_URL =
+  "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+
 /** Requests a workspace takes a day; more are dropped quietly. */
 export const HIRE_DAILY_CAP = 20
 
@@ -86,6 +90,7 @@ export class PortfolioFeedbackService {
     private readonly clients: ClientsService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly analytics: PortfolioAnalyticsService,
     @Inject(ENV) private readonly env: Env
   ) {}
 
@@ -228,7 +233,64 @@ export class PortfolioFeedbackService {
   /** A token the form sends back, proving it was open long enough. */
   async hireToken(handle: string, now = Date.now()) {
     await this.hirePage(handle)
-    return { token: `${now}.${this.sign(handle, now)}` }
+    return {
+      token: `${now}.${this.sign(handle, now)}`,
+      turnstileSiteKey: this.turnstileOn ? this.env.TURNSTILE_SITE_KEY! : null,
+    }
+  }
+
+  private get turnstileOn() {
+    return Boolean(this.env.TURNSTILE_SITE_KEY && this.env.TURNSTILE_SECRET_KEY)
+  }
+
+  /**
+   * Cloudflare Turnstile's verdict on the form's token (ADR-0023): success,
+   * our action and our host. Unreachable Cloudflare keeps the request (the
+   * other checks still apply); anything else that isn't a pass drops it.
+   */
+  private async turnstileOk(token: string | undefined, ip?: string) {
+    if (!this.turnstileOn) return true
+    if (!token) return false
+    try {
+      const res = await fetch(TURNSTILE_VERIFY_URL, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          secret: this.env.TURNSTILE_SECRET_KEY!,
+          response: token,
+          ...(ip ? { remoteip: ip } : {}),
+        }),
+        signal: AbortSignal.timeout(5_000),
+      })
+      if (!res.ok) {
+        this.logger.warn({ status: res.status }, "Turnstile unavailable")
+        return true
+      }
+      const r = (await res.json()) as {
+        success?: boolean
+        action?: string
+        hostname?: string
+        "error-codes"?: string[]
+        metadata?: { result_with_testing_key?: boolean }
+      }
+      if (!r.success) return false
+      // Cloudflare's test keys answer without an action; real keys always
+      // carry ours. Test answers are only accepted outside production.
+      const testKey =
+        r.metadata?.result_with_testing_key === true &&
+        this.env.NODE_ENV !== "production"
+      if (r.action !== "hire" && !testKey) return false
+      const host = new URL(this.env.WEB_URL).hostname
+      if (r.hostname === host) return true
+      // Local runs: localhost, and the host Cloudflare's test keys answer with.
+      return (
+        this.env.NODE_ENV !== "production" &&
+        ["localhost", "127.0.0.1", "example.com"].includes(r.hostname ?? "")
+      )
+    } catch (err) {
+      this.logger.warn({ err }, "Turnstile unreachable; keeping the request")
+      return true
+    }
   }
 
   private tokenOk(handle: string, token: string, now: number) {
@@ -264,6 +326,7 @@ export class PortfolioFeedbackService {
     await this.hirePage(handle)
     if (input.website?.trim()) return
     if (!this.tokenOk(handle, input.token, now)) return
+    if (!(await this.turnstileOk(input.turnstile, meta.ip))) return
     const today = await this.repo.countInquiries({
       since: new Date(now - 24 * 3600_000),
     })
@@ -278,6 +341,7 @@ export class PortfolioFeedbackService {
       ipAddress: meta.ip?.slice(0, 100) ?? null,
       userAgent: meta.userAgent?.slice(0, 500) ?? null,
     })
+    await this.analytics.countHireRequest(new Date(now))
     await this.noticeInquiry(row)
   }
 

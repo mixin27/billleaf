@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 import zlib from "node:zlib"
 
+import { ENV, type Env } from "../../src/core/config/env.js"
 import { MailService } from "../../src/mail/mail.service.js"
 
 import { Client, startApp, type TestApp } from "./harness.js"
@@ -556,5 +557,180 @@ describe("portfolio logo", () => {
     expect(res.statusCode).toBe(200)
     expect(res.headers["content-type"]).toBe("image/png")
     expect(res.headers["cross-origin-resource-policy"]).toBe("cross-origin")
+  })
+})
+
+describe("portfolio analytics and Turnstile", () => {
+  const ua =
+    "Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/158 Safari/537.36"
+  const beacon = (handle: string, kind: string, ip: string, userAgent = ua) =>
+    t.app.inject({
+      method: "POST",
+      url: `/v1/public/portfolio/${handle}/event`,
+      remoteAddress: ip,
+      headers: { "content-type": "application/json", "user-agent": userAgent },
+      payload: JSON.stringify({ kind }),
+    })
+  const rnd = () => Math.floor(Math.random() * 250)
+
+  it("counts views and visitors per day, without cookies or bots", async () => {
+    const owner = new Client(t)
+    await owner.signUp("Stats Owner")
+    await owner.createWorkspace("Stats Studio")
+    const handle = `stats-${Date.now().toString(36)}`
+    await owner.put("/v1/portfolio", { handle })
+
+    // Unpublished: nothing counts, and the answer is the same.
+    const a = `10.50.${rnd()}.${rnd()}`
+    expect((await beacon(handle, "view", a)).statusCode).toBe(204)
+    await owner.post("/v1/portfolio/publish", { published: true })
+
+    const b = `10.51.${rnd()}.${rnd()}`
+    await beacon(handle, "view", a)
+    await beacon(handle, "view", a) // same visitor again
+    await beacon(handle, "view", b) // another visitor
+    await beacon(handle, "view", b, "WhatsApp/2.23 (link preview)") // a bot
+    await beacon(handle, "hire_open", b)
+    expect((await beacon(handle, "nonsense", b)).statusCode).toBe(422)
+
+    const stats = (await owner.get("/v1/portfolio/analytics?days=7")).body
+    expect(stats.days).toHaveLength(7)
+    expect(stats.totals).toEqual({
+      views: 3,
+      visitors: 2,
+      hireOpens: 1,
+      hireRequests: 0,
+    })
+    const today = new Date().toISOString().slice(0, 10)
+    expect(stats.days.at(-1)).toMatchObject({ day: today, views: 3 })
+    // No set-cookie on the beacon.
+    expect(
+      (await beacon(handle, "view", a)).headers["set-cookie"]
+    ).toBeUndefined()
+
+    // Not for other people.
+    const outsider = new Client(t)
+    await outsider.signUp("Stats Outsider")
+    await outsider.createWorkspace("Elsewhere")
+    expect(
+      (await outsider.get("/v1/portfolio/analytics")).body.totals.views
+    ).toBe(0)
+  })
+
+  it("verifies Turnstile on Hire me when it's switched on", async () => {
+    const env = t.app.get<Env>(ENV)
+    const before = {
+      site: env.TURNSTILE_SITE_KEY,
+      secret: env.TURNSTILE_SECRET_KEY,
+    }
+    const mail = t.app.get(MailService)
+    const mailSpy = vi.spyOn(mail, "send").mockResolvedValue(undefined as never)
+    const realFetch = globalThis.fetch
+    let verdict: Response | Error = new Response("{}")
+    const calls: URLSearchParams[] = []
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input, init) => {
+        if (String(input).includes("challenges.cloudflare.com")) {
+          calls.push(new URLSearchParams(String(init?.body)))
+          if (verdict instanceof Error) throw verdict
+          return verdict
+        }
+        return realFetch(input, init)
+      })
+    try {
+      Object.assign(env, {
+        TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+        TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
+      })
+      const owner = new Client(t)
+      await owner.signUp("Turnstile Owner")
+      await owner.createWorkspace("Turnstile Studio")
+      const handle = `ts-${Date.now().toString(36)}`
+      await owner.put("/v1/portfolio", { handle })
+      await owner.post("/v1/portfolio/publish", { published: true })
+      const url = `/v1/public/portfolio/${handle}`
+
+      let n = 0
+      const send = async (turnstile?: string) => {
+        const ip = `10.60.${rnd()}.${++n}`
+        const tok = (
+          await t.app.inject({
+            method: "GET",
+            url: `${url}/hire-token`,
+            remoteAddress: ip,
+          })
+        ).json()
+        expect(tok.turnstileSiteKey).toBe("1x00000000000000000000AA")
+        const at = Number(tok.token.split(".")[0])
+        const now = Date.now
+        vi.spyOn(Date, "now").mockReturnValue(at + 5000)
+        try {
+          return await t.app.inject({
+            method: "POST",
+            url: `${url}/hire`,
+            remoteAddress: ip,
+            headers: { "content-type": "application/json" },
+            payload: JSON.stringify({
+              name: `Lead ${n}`,
+              email: `lead${n}@example.test`,
+              message: "We would like a new website please.",
+              token: tok.token,
+              ...(turnstile ? { turnstile } : {}),
+            }),
+          })
+        } finally {
+          Date.now = now
+        }
+      }
+      const names = async () =>
+        (await owner.get("/v1/portfolio/inquiries")).body.items.map(
+          (i: { name: string }) => i.name
+        )
+      const ok = (body: object) =>
+        new Response(JSON.stringify(body), {
+          headers: { "content-type": "application/json" },
+        })
+
+      // No token: dropped.
+      expect((await send()).statusCode).toBe(202)
+      // Cloudflare says no: dropped.
+      verdict = ok({
+        success: false,
+        "error-codes": ["invalid-input-response"],
+      })
+      expect((await send("XXXX.DUMMY.TOKEN.XXXX")).statusCode).toBe(202)
+      // A pass for another action: dropped.
+      verdict = ok({ success: true, action: "login", hostname: "localhost" })
+      await send("tok")
+      expect(await names()).toEqual([])
+      // A pass: kept, and the secret, token and IP went to siteverify.
+      verdict = ok({ success: true, action: "hire", hostname: "localhost" })
+      await send("good-token")
+      expect(await names()).toEqual(["Lead 4"])
+      expect(calls.at(-1)?.get("response")).toBe("good-token")
+      expect(calls.at(-1)?.get("secret")).toBe(
+        "1x0000000000000000000000000000000AA"
+      )
+      expect(calls.at(-1)?.get("remoteip")).toMatch(/^10\.60\./)
+      // Cloudflare unreachable: kept (the other checks still apply).
+      verdict = new Error("network down")
+      await send("any")
+      expect(await names()).toContain("Lead 5")
+
+      // Kept requests show in the page's counts.
+      expect(
+        (await owner.get("/v1/portfolio/analytics?days=7")).body.totals
+          .hireRequests
+      ).toBe(2)
+    } finally {
+      Object.assign(env, {
+        TURNSTILE_SITE_KEY: before.site,
+        TURNSTILE_SECRET_KEY: before.secret,
+      })
+      fetchSpy.mockRestore()
+      mailSpy.mockRestore()
+      vi.restoreAllMocks()
+    }
   })
 })

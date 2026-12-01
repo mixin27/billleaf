@@ -252,3 +252,17 @@ export function useInquiryAction() {
     onSettled: invalidate,
   })
 }
+
+/** Page views and Hire me counts per day (ADR-0023). */
+export function usePortfolioAnalytics(days = 30) {
+  const ws = useWorkspaceStore((s) => s.workspace?.id)
+  return useQuery({
+    queryKey: [...portfolioKeys.all(ws), "analytics", days],
+    queryFn: () =>
+      unwrap(
+        api.GET("/v1/portfolio/analytics", { params: { query: { days } } })
+      ),
+    enabled: Boolean(ws),
+    staleTime: 60_000,
+  })
+}

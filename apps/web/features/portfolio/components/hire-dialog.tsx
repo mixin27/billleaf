@@ -29,6 +29,9 @@ import * as React from "react"
 import { Field } from "@/components/form/field"
 import { env } from "@/lib/env"
 
+import { sendPageEvent } from "./page-beacon"
+import { useTurnstile } from "./turnstile"
+
 type State = "form" | "sending" | "sent"
 
 /**
@@ -49,6 +52,11 @@ export function HireMeButton({
   const [open, setOpen] = React.useState(false)
   const [state, setState] = React.useState<State>("form")
   const [token, setToken] = React.useState<string | null>(null)
+  const [siteKey, setSiteKey] = React.useState<string | null>(null)
+  const turnstile = useTurnstile(
+    open && state !== "sent" ? siteKey : null,
+    "hire"
+  )
   const [error, setError] = React.useState<string | null>(null)
   const [v, setV] = React.useState({
     name: "",
@@ -66,13 +74,21 @@ export function HireMeButton({
     setToken(null)
     fetch(`${base}/hire-token`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { token: string } | null) => setToken(j?.token ?? null))
+      .then((j: { token: string; turnstileSiteKey: string | null } | null) => {
+        setToken(j?.token ?? null)
+        setSiteKey(j?.turnstileSiteKey ?? null)
+      })
       .catch(() => setToken(null))
   }, [open, state, base])
 
   const emailOk = /^\S+@\S+\.\S+$/.test(v.email.trim())
+  const humanOk = !siteKey || Boolean(turnstile.token)
   const ready =
-    v.name.trim() && emailOk && v.message.trim().length >= 10 && token
+    v.name.trim() &&
+    emailOk &&
+    v.message.trim().length >= 10 &&
+    token &&
+    humanOk
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -84,7 +100,9 @@ export function HireMeButton({
             ? "Enter an email address"
             : v.message.trim().length < 10
               ? "Tell them a little about the work"
-              : "Still getting the form ready. Try again in a moment."
+              : !humanOk && turnstile.failed
+                ? "Couldn't check you're a person. Reload the page and try again."
+                : "Still getting the form ready. Try again in a moment."
       )
       return
     }
@@ -102,21 +120,25 @@ export function HireMeButton({
           budget: v.budget || null,
           website: v.website,
           token,
+          ...(turnstile.token ? { turnstile: turnstile.token } : {}),
         }),
       })
       if (res.status === 429) {
         setError("Too many requests from here. Try again later.")
+        turnstile.reset()
         setState("form")
         return
       }
       if (!res.ok) {
         setError("Couldn't send it. Check the form and try again.")
+        turnstile.reset()
         setState("form")
         return
       }
       setState("sent")
     } catch {
       setError("Couldn't reach Billleaf. Check your connection.")
+      turnstile.reset()
       setState("form")
     }
   }
@@ -129,6 +151,7 @@ export function HireMeButton({
         onClick={() => {
           setState("form")
           setOpen(true)
+          sendPageEvent(handle, "hire_open")
         }}
       >
         Hire {name}
@@ -233,6 +256,7 @@ export function HireMeButton({
                   onChange={(e) => set({ website: e.target.value })}
                 />
               </div>
+              {siteKey ? <div ref={turnstile.ref} className="min-h-0" /> : null}
               {error ? (
                 <p className="text-sm text-destructive" role="alert">
                   {error}

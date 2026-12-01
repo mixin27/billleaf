@@ -16,6 +16,7 @@ import { money } from "@/lib/format"
 import { publicLogoUrl, statLines, tierCount } from "../public"
 import { BadgeShelf } from "./badge-shelf"
 import { HireMeButton } from "./hire-dialog"
+import { PageBeacon } from "./page-beacon"
 import { LeafMedallion } from "./leaf-medallion"
 
 /**
@@ -37,6 +38,7 @@ export function PublicPortfolioPage({
         className="absolute inset-x-0 top-0 h-72 bg-emerald-50 dark:bg-emerald-950/40"
       />
       <main className="relative mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-10 sm:py-14">
+        <PageBeacon handle={p.handle} />
         <Hero p={p} />
         {p.leaf ? <Shelf p={p} /> : null}
 

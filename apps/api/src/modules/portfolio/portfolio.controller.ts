@@ -19,6 +19,8 @@ import { RequirePermission } from "../../common/decorators/require-permission.de
 import {
   CreatePortfolioServiceDto,
   CreatePortfolioWorkDto,
+  PortfolioAnalyticsDto,
+  PortfolioAnalyticsQueryDto,
   PortfolioDto,
   PortfolioHandleCheckDto,
   PortfolioHandleCheckQueryDto,
@@ -33,6 +35,7 @@ import {
   UpdatePortfolioServiceDto,
   UpdatePortfolioWorkDto,
 } from "./portfolio.dto.js"
+import { PortfolioAnalyticsService } from "./portfolio-analytics.service.js"
 import { PortfolioFeedbackService } from "./portfolio-feedback.service.js"
 import { PortfolioService } from "./portfolio.service.js"
 
@@ -44,7 +47,8 @@ const uuid = new ParseUUIDPipe()
 export class PortfolioController {
   constructor(
     private readonly portfolio: PortfolioService,
-    private readonly feedback: PortfolioFeedbackService
+    private readonly feedback: PortfolioFeedbackService,
+    private readonly analyticsService: PortfolioAnalyticsService
   ) {}
 
   @Get()
@@ -52,6 +56,13 @@ export class PortfolioController {
   @ZodResponse({ status: 200, type: PortfolioDto })
   get() {
     return this.portfolio.get()
+  }
+
+  @Get("analytics")
+  @RequirePermission("portfolio.read")
+  @ZodResponse({ status: 200, type: PortfolioAnalyticsDto })
+  analytics(@Query() q: PortfolioAnalyticsQueryDto) {
+    return this.analyticsService.analytics(q.days)
   }
 
   @Put()

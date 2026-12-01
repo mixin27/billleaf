@@ -132,6 +132,7 @@ All of these are in the repo's **Settings**.
    - Generate secrets with `openssl rand -base64 48`.
    - Set `IMAGE_TAG=production` and `STACK_NAME=production`.
    - Use the same `HEALTH_CHECK_TOKEN` as in GitHub.
+   - **Turnstile** (optional, for the portfolio's Hire me form, [ADR-0023](../adr/0023-portfolio-analytics-and-turnstile.md)): set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. Copy both from Cloudflare → **Turnstile** → the widget → **Settings**; the widget's hostnames must include the web app's domain. Leave both empty to turn it off. Changing them needs a redeploy.
    - Put your own email in `PLATFORM_ADMIN_EMAILS`. After the first deploy, sign up with it, turn on two-factor under **Your account**, then open `/admin`. Under **Pricing**, add the plan prices and Billleaf's payment methods (`BILLING_PROVIDER=manual`), otherwise workspaces can't upgrade.
    - Save.
 5. **Domains → Add domain**, twice:

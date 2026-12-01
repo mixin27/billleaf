@@ -19,8 +19,10 @@ import { ZodResponse } from "nestjs-zod"
 import {
   HireInquiryInputDto,
   HireTokenDto,
+  PageEventDto,
   PublicPortfolioDto,
 } from "./portfolio.dto.js"
+import { PortfolioAnalyticsService } from "./portfolio-analytics.service.js"
 import { PortfolioFeedbackService } from "./portfolio-feedback.service.js"
 import { PortfolioService } from "./portfolio.service.js"
 
@@ -36,7 +38,8 @@ import { PortfolioService } from "./portfolio.service.js"
 export class PublicPortfolioController {
   constructor(
     private readonly portfolio: PortfolioService,
-    private readonly feedback: PortfolioFeedbackService
+    private readonly feedback: PortfolioFeedbackService,
+    private readonly analytics: PortfolioAnalyticsService
   ) {}
 
   @Get(":handle")
@@ -87,6 +90,21 @@ export class PublicPortfolioController {
     @Req() req: FastifyRequest
   ) {
     await this.feedback.submitHire(handle, body, {
+      ip: req.ip,
+      userAgent: req.headers["user-agent"],
+    })
+  }
+
+  /** The page's view and Hire me beacons (ADR-0023); always 204. */
+  @Post(":handle/event")
+  @HttpCode(204)
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  async event(
+    @Param("handle") handle: string,
+    @Body() body: PageEventDto,
+    @Req() req: FastifyRequest
+  ) {
+    await this.analytics.record(handle, body, {
       ip: req.ip,
       userAgent: req.headers["user-agent"],
     })

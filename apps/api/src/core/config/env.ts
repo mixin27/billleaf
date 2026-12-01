@@ -75,6 +75,20 @@ export const envSchema = z.object({
     .min(16)
     .default("dev-only-billing-webhook-secret"),
 
+  /**
+   * Cloudflare Turnstile on the portfolio's Hire me form (ADR-0023). Both
+   * set = the form shows the check and the API verifies it; unset = off.
+   * The site key is public; the secret only ever lives in the environment.
+   */
+  TURNSTILE_SITE_KEY: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  TURNSTILE_SECRET_KEY: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+
   /** Enables GET /health/deep when sent as `x-health-token` (unset = disabled). */
   HEALTH_CHECK_TOKEN: z
     .string()

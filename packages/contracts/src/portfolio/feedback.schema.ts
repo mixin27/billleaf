@@ -100,7 +100,11 @@ export const hireBudgetSchema = z.enum(
 export type HireBudget = z.infer<typeof hireBudgetSchema>
 
 /** A signed, timed token the form must send back (see ADR-0022). */
-export const hireTokenSchema = z.object({ token: z.string() })
+export const hireTokenSchema = z.object({
+  token: z.string(),
+  /** Set when the form must show Cloudflare Turnstile (ADR-0023). */
+  turnstileSiteKey: z.string().nullable(),
+})
 
 export const hireInquiryInputSchema = z.object({
   name: z.string().trim().min(1, "Required").max(100),
@@ -115,6 +119,8 @@ export const hireInquiryInputSchema = z.object({
   /** Left empty by people; bots fill it in. */
   website: z.string().max(300).optional(),
   token: z.string().min(1).max(500),
+  /** Cloudflare Turnstile's token, when the form shows it. */
+  turnstile: z.string().max(4096).optional(),
 })
 export type HireInquiryInput = z.input<typeof hireInquiryInputSchema>
 
