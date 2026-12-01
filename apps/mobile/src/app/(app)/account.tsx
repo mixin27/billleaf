@@ -3,7 +3,7 @@ import { PLANS } from "@workspace/contracts"
 import { router, Stack } from "expo-router"
 import * as WebBrowser from "expo-web-browser"
 import * as React from "react"
-import { Platform, ScrollView, StyleSheet, View } from "react-native"
+import { Platform, ScrollView, Share, StyleSheet, View } from "react-native"
 
 import { useMiniPlayerInset } from "@/components/nav/mini-player"
 import { NotificationSettings } from "@/components/notification-settings"
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui"
 import { Space } from "@/constants/theme"
 import { useMe } from "@/features/me"
+import { usePortfolio } from "@/features/portfolio"
 import { canTrackTime } from "@/features/time"
 import { useTheme } from "@/hooks/use-theme"
 import { errorMessage } from "@/lib/api"
@@ -36,6 +37,7 @@ import {
   useLastSynced,
   useQueuedCount,
 } from "@/lib/offline"
+import { portfolioRow } from "@/lib/portfolio"
 import { REMINDER_HOURS } from "@/lib/reminder-schedule"
 import { available as runningNotificationAvailable } from "@/lib/running-timer-notification"
 import { signOut } from "@/lib/session"
@@ -122,6 +124,10 @@ export default function AccountScreen() {
           </ListGroup>
         </View>
 
+        <PortfolioSection
+          canRead={Boolean(me.data?.permissions.includes("portfolio.read"))}
+        />
+
         <AppearanceSetting />
 
         <NotificationSettings />
@@ -181,6 +187,69 @@ function SyncRow() {
       chevron
       onPress={() => router.push("/sync")}
     />
+  )
+}
+
+/**
+ * The workspace's public page: share or open it once it's published, or a
+ * pointer to set it up on the web. Hidden without access, or before it loads.
+ */
+function PortfolioSection({ canRead }: { canRead: boolean }) {
+  const portfolio = usePortfolio(canRead)
+  const slug = useWorkspaceStore((s) => s.workspace?.slug)
+  const row = canRead ? portfolioRow(portfolio.data, WEB_URL) : null
+  if (!row) return null
+
+  const open = (url: string) =>
+    void WebBrowser.openBrowserAsync(url).catch((e) =>
+      toast.error(errorMessage(e))
+    )
+  const share = (url: string) =>
+    void Share.share(
+      Platform.OS === "ios" ? { url } : { message: url, title: "My page" }
+    ).catch((e) => toast.error(errorMessage(e)))
+
+  return (
+    <View>
+      <SectionHeader title="Portfolio" />
+      <ListGroup>
+        {row.kind === "published" ? (
+          <>
+            <ListItem
+              title="Share your page"
+              subtitle={row.subtitle}
+              subtitleLines={2}
+              leading={<IconTile icon="share" tone="primary" />}
+              accessibilityHint="Opens the share sheet with your page's link"
+              onPress={() => share(row.url)}
+            />
+            <ListItem
+              title="Open your page"
+              leading={<IconTile icon="eye" />}
+              trailing={<Icon name="external" size={18} tone="muted" />}
+              accessibilityHint="Opens your public page in your browser"
+              onPress={() => open(row.url)}
+            />
+          </>
+        ) : (
+          <ListItem
+            title="Your portfolio"
+            subtitle={row.subtitle}
+            subtitleLines={2}
+            leading={<IconTile icon="star" />}
+            trailing={<Icon name="external" size={18} tone="muted" />}
+            accessibilityHint="Opens portfolio settings in your browser"
+            onPress={() =>
+              open(
+                slug
+                  ? `${WEB_URL}/${slug}/settings/portfolio`
+                  : `${WEB_URL}/app`
+              )
+            }
+          />
+        )}
+      </ListGroup>
+    </View>
   )
 }
 
