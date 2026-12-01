@@ -8,12 +8,14 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { LogoMark } from "@workspace/brand/logo"
 import type { PublicPortfolio } from "@workspace/contracts"
 import { Badge } from "@workspace/ui/components/badge"
+import { cn } from "@workspace/ui/lib/utils"
 import Link from "next/link"
 
 import { money } from "@/lib/format"
 
 import { publicLogoUrl, statLines, tierCount } from "../public"
 import { BadgeShelf } from "./badge-shelf"
+import { HireMeButton } from "./hire-dialog"
 import { LeafMedallion } from "./leaf-medallion"
 
 /**
@@ -50,6 +52,10 @@ export function PublicPortfolioPage({
               return p.work.length ? <WorkBlock key={key} p={p} /> : null
             case "stats":
               return p.stats ? <StatsBlock key={key} p={p} /> : null
+            case "testimonials":
+              return p.testimonials?.length ? (
+                <TestimonialsBlock key={key} p={p} />
+              ) : null
             default:
               // The leaf leads the page (hero and shelf), whatever its place.
               return null
@@ -139,6 +145,10 @@ function Hero({ p }: { p: PublicPortfolio }) {
               </li>
             ) : null}
           </ul>
+        ) : null}
+        {/* Optional chaining: a response cached before P2 has no hire. */}
+        {p.hire?.enabled ? (
+          <HireMeButton handle={p.handle} name={p.name} intro={p.hire.intro} />
         ) : null}
         {p.leaf?.nextGoal ? (
           <p className="inline-flex items-center justify-center gap-1.5 text-sm text-muted-foreground sm:justify-start">
@@ -278,6 +288,40 @@ function StatsBlock({ p }: { p: PublicPortfolio }) {
           </div>
         ))}
       </dl>
+    </Section>
+  )
+}
+
+function TestimonialsBlock({ p }: { p: PublicPortfolio }) {
+  return (
+    <Section title="What clients say">
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {p.testimonials.map((t, i) => (
+          <li
+            key={t.id}
+            className={cn(
+              "relative flex flex-col gap-3 rounded-2xl border bg-card p-5",
+              i % 2 ? "sm:rotate-[0.6deg]" : "sm:-rotate-[0.6deg]"
+            )}
+          >
+            <span
+              aria-hidden
+              className="absolute -top-3 left-4 font-serif text-5xl leading-none text-emerald-500"
+            >
+              “
+            </span>
+            <blockquote className="pt-2 leading-relaxed whitespace-pre-line">
+              {t.body}
+            </blockquote>
+            <p className="text-sm">
+              <span className="font-medium">{t.authorName}</span>
+              {t.authorRole ? (
+                <span className="text-muted-foreground"> · {t.authorRole}</span>
+              ) : null}
+            </p>
+          </li>
+        ))}
+      </ul>
     </Section>
   )
 }

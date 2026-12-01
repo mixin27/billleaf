@@ -9,6 +9,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Req,
   Res,
   UnauthorizedException,
@@ -40,6 +41,11 @@ import { createZodDto, ZodResponse } from "nestjs-zod"
 
 import { readMultipart } from "../../common/http/multipart.js"
 import { ENV, type Env } from "../../core/config/env.js"
+import {
+  PortalTestimonialDto,
+  PortalTestimonialInputDto,
+} from "../portfolio/portfolio.dto.js"
+import { PortfolioFeedbackService } from "../portfolio/portfolio-feedback.service.js"
 import { PortalGuard } from "./portal.guard.js"
 import { PortalService } from "./portal.service.js"
 import {
@@ -82,6 +88,7 @@ const meta = (req: FastifyRequest) => ({
 export class PortalController {
   constructor(
     private readonly portal: PortalService,
+    private readonly feedback: PortfolioFeedbackService,
     @Inject(ENV) private readonly env: Env
   ) {}
 
@@ -326,5 +333,38 @@ export class PortalController {
       .header("content-type", "application/pdf")
       .header("content-disposition", `inline; filename="${filename}"`)
       .send(content)
+  }
+
+  // ── Testimonial for the business's public page (ADR-0022) ───────────
+
+  @Get(":slug/testimonial")
+  @UseGuards(PortalGuard)
+  @ApiParam({ name: "slug", type: String })
+  @ZodResponse({ status: 200, type: PortalTestimonialDto })
+  testimonial() {
+    return this.feedback.portalTestimonial()
+  }
+
+  @Put(":slug/testimonial")
+  @UseGuards(PortalGuard)
+  @ApiParam({ name: "slug", type: String })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ZodResponse({ status: 200, type: PortalTestimonialDto })
+  saveTestimonial(
+    @Body() body: PortalTestimonialInputDto,
+    @Req() req: FastifyRequest
+  ) {
+    return this.feedback.savePortalTestimonial(body, meta(req))
+  }
+
+  /** Withdraws a pending one; asks the business to remove an approved one. */
+  @Post(":slug/testimonial/remove")
+  @HttpCode(200)
+  @UseGuards(PortalGuard)
+  @ApiParam({ name: "slug", type: String })
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ZodResponse({ status: 200, type: PortalTestimonialDto })
+  removeTestimonial() {
+    return this.feedback.requestRemoval()
   }
 }

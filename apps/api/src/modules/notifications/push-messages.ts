@@ -18,6 +18,8 @@ export const PUSH_EVENTS = [
   "timesheet.submitted",
   "timesheet.approved",
   "timesheet.rejected",
+  "portfolio.inquiry",
+  "portfolio.testimonial",
 ] as const
 export type PushEvent = (typeof PUSH_EVENTS)[number]
 
@@ -122,6 +124,26 @@ export function pushContent(
         title: `${a.memberName} submitted a timesheet`,
         body: `Week of ${a.weekStart} · ${hours(a.totalSeconds)}`,
         path: `/approval/${a.id}`,
+      }
+    }
+    case "portfolio.inquiry": {
+      const i = object as { name: string; company: string | null }
+      return {
+        type: "portfolio.inquiry",
+        title: `${i.name} wants to hire you`,
+        body: i.company
+          ? `${i.company} · from your portfolio. Reply from the web.`
+          : "From your portfolio. Reply from the web.",
+        path: null,
+      }
+    }
+    case "portfolio.testimonial": {
+      const t = object as { clientName: string; authorName: string }
+      return {
+        type: "portfolio.testimonial",
+        title: `${t.clientName} left a testimonial`,
+        body: `${t.authorName} wrote a few words. Approve it on the web to show it.`,
+        path: null,
       }
     }
     case "timesheet.approved":

@@ -5,6 +5,7 @@ import { cn } from "@workspace/ui/lib/utils"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+import { usePortfolio } from "@/features/portfolio"
 import { useWorkspaceStore } from "@/features/workspace"
 
 import { usePermissions } from "../permissions/can"
@@ -47,6 +48,11 @@ export function SettingsNav() {
   const slug = useWorkspaceStore((s) => s.workspace?.slug)
   const pathname = usePathname()
   const { can } = usePermissions()
+  // Testimonials to review and Hire me requests, on the Portfolio tab.
+  const portfolio = usePortfolio(can("portfolio.manage"))
+  const waiting = portfolio.data
+    ? portfolio.data.pending.testimonials + portfolio.data.pending.inquiries
+    : 0
   return (
     <nav className="flex gap-1 overflow-x-auto border-b">
       {items
@@ -65,6 +71,14 @@ export function SettingsNav() {
               )}
             >
               {i.title}
+              {i.href === "/settings/portfolio" && waiting ? (
+                <span
+                  className="ml-1.5 rounded-full bg-emerald-600 px-1.5 py-px text-[11px] font-medium text-white"
+                  aria-label={`${waiting} waiting`}
+                >
+                  {waiting}
+                </span>
+              ) : null}
             </Link>
           )
         })}

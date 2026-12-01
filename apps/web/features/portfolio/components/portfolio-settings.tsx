@@ -36,6 +36,7 @@ import {
 import { moved, OrderButtons } from "./order-buttons"
 import { tierCount } from "../public"
 import { BadgeShelf } from "./badge-shelf"
+import { HireSection, TestimonialsSection } from "./feedback-sections"
 import { LeafMedallion } from "./leaf-medallion"
 import { ServicesEditor } from "./services-editor"
 import { ShareCard } from "./share-card"
@@ -47,6 +48,7 @@ export const BLOCK_LABELS: Record<PortfolioBlockKey, string> = {
   work: "Selected work",
   stats: "Stats",
   leaf: "Your leaf and badges",
+  testimonials: "What clients say",
 }
 
 /** billleaf.com/p/<handle> */
@@ -82,6 +84,7 @@ export function PortfolioSettings() {
         </a>
       </p>
       <AddressSection portfolio={p} canManage={canManage} />
+      <HireSection portfolio={p} canManage={canManage} />
       <ProfileSection
         key={JSON.stringify([
           p.settings.tagline,
@@ -116,6 +119,7 @@ export function PortfolioSettings() {
           <WorkEditor work={p.work} canManage={canManage} />
         </div>
       </FormSection>
+      <TestimonialsSection canManage={canManage} showcase={p.showcase} />
       <BlocksSection
         key={JSON.stringify(p.settings.blocks)}
         portfolio={p}

@@ -1,4 +1,5 @@
 export { PortfolioSettings } from "./components/portfolio-settings"
+export { usePortfolio } from "./api/queries"
 export {
   CARD_RARITY,
   fetchPublicPortfolio,

@@ -31,6 +31,16 @@ export const PUSH_TYPES = [
     permission: "time.approve",
   },
   {
+    type: "portfolio.inquiry",
+    label: "Someone asked to hire you",
+    permission: "portfolio.manage",
+  },
+  {
+    type: "portfolio.testimonial",
+    label: "A client left a testimonial",
+    permission: "portfolio.manage",
+  },
+  {
     type: "timesheet.reviewed",
     label: "Your timesheet approved or sent back",
     permission: "time.track",
@@ -49,6 +59,8 @@ export const pushTypeSchema = z.enum([
   "payment.received",
   "timesheet.submitted",
   "timesheet.reviewed",
+  "portfolio.inquiry",
+  "portfolio.testimonial",
 ])
 export type PushType = z.infer<typeof pushTypeSchema>
 

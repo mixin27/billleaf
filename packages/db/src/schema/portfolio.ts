@@ -13,6 +13,8 @@ import {
 
 import { id, timestamps } from "./_shared.js"
 import { organization } from "./auth.js"
+import { clients } from "./clients.js"
+import { invoices } from "./invoices.js"
 import { projects } from "./projects.js"
 
 /**
@@ -41,6 +43,9 @@ export const portfolioPages = pgTable(
     website: text(),
     /** `[{ key, enabled }]` in the page's order. */
     blocks: jsonb().$type<{ key: string; enabled: boolean }[]>().notNull(),
+    /** The "Hire me" button and form. */
+    hireEnabled: boolean().notNull().default(true),
+    hireIntro: text(),
     ...timestamps,
   },
   (t) => [uniqueIndex().on(t.handle)]
@@ -116,3 +121,68 @@ export const portfolioSnapshots = pgTable("portfolio_snapshots", {
     .notNull(),
   computedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 })
+
+/**
+ * What clients say, written in the client portal after an invoice is paid
+ * (ADR-0022). One per client; shown on the public page only once the owner
+ * approves it, and only with the client's consent (recorded here).
+ */
+export const portfolioTestimonials = pgTable(
+  "portfolio_testimonials",
+  {
+    id: id(),
+    workspaceId: uuid()
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    clientId: uuid()
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    /** The paid invoice the client wrote it from, if any. */
+    invoiceId: uuid().references(() => invoices.id, { onDelete: "set null" }),
+    body: text().notNull(),
+    authorName: text().notNull(),
+    authorRole: text(),
+    /** pending, approved, hidden or removal_requested. */
+    status: text().notNull().default("pending"),
+    consentAt: timestamp({ withTimezone: true }).notNull(),
+    /** Who agreed, for the record (never shown). */
+    consentEmail: text(),
+    ipAddress: text(),
+    userAgent: text(),
+    approvedAt: timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex().on(t.workspaceId, t.clientId),
+    index().on(t.workspaceId, t.status),
+  ]
+)
+
+/**
+ * "Hire me" requests from the public page (ADR-0022): kept here until the
+ * owner turns one into a client or archives it, so spam never reaches the
+ * client list or its plan limit.
+ */
+export const portfolioInquiries = pgTable(
+  "portfolio_inquiries",
+  {
+    id: id(),
+    workspaceId: uuid()
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    email: text().notNull(),
+    company: text(),
+    message: text().notNull(),
+    /** small, medium, large, ongoing or unsure. */
+    budget: text(),
+    /** new, converted or archived. */
+    status: text().notNull().default("new"),
+    /** The client it became. */
+    clientId: uuid().references(() => clients.id, { onDelete: "set null" }),
+    ipAddress: text(),
+    userAgent: text(),
+    ...timestamps,
+  },
+  (t) => [index().on(t.workspaceId, t.status, t.createdAt)]
+)

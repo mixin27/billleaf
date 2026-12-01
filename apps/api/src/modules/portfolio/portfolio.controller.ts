@@ -22,6 +22,10 @@ import {
   PortfolioDto,
   PortfolioHandleCheckDto,
   PortfolioHandleCheckQueryDto,
+  PortfolioInquiryDto,
+  PortfolioInquiryListDto,
+  PortfolioInquiryListQueryDto,
+  PortfolioTestimonialListDto,
   PortfolioServiceDto,
   PortfolioWorkDto,
   PublishPortfolioDto,
@@ -29,6 +33,7 @@ import {
   UpdatePortfolioServiceDto,
   UpdatePortfolioWorkDto,
 } from "./portfolio.dto.js"
+import { PortfolioFeedbackService } from "./portfolio-feedback.service.js"
 import { PortfolioService } from "./portfolio.service.js"
 
 const uuid = new ParseUUIDPipe()
@@ -37,7 +42,10 @@ const uuid = new ParseUUIDPipe()
 @ApiTags("portfolio")
 @Controller({ path: "portfolio", version: "1" })
 export class PortfolioController {
-  constructor(private readonly portfolio: PortfolioService) {}
+  constructor(
+    private readonly portfolio: PortfolioService,
+    private readonly feedback: PortfolioFeedbackService
+  ) {}
 
   @Get()
   @RequirePermission("portfolio.read")
@@ -124,5 +132,63 @@ export class PortfolioController {
   @RequirePermission("portfolio.manage")
   deleteWork(@Param("id", uuid) id: string) {
     return this.portfolio.deleteWork(id)
+  }
+
+  // ── Testimonials (written by clients in the portal) ─────────────────
+
+  @Get("testimonials")
+  @RequirePermission("portfolio.manage")
+  @ZodResponse({ status: 200, type: PortfolioTestimonialListDto })
+  testimonials() {
+    return this.feedback.testimonials()
+  }
+
+  @Post("testimonials/:id/approve")
+  @HttpCode(200)
+  @RequirePermission("portfolio.manage")
+  @ZodResponse({ status: 200, type: PortfolioTestimonialListDto })
+  approveTestimonial(@Param("id", uuid) id: string) {
+    return this.feedback.setTestimonialStatus(id, "approved")
+  }
+
+  @Post("testimonials/:id/hide")
+  @HttpCode(200)
+  @RequirePermission("portfolio.manage")
+  @ZodResponse({ status: 200, type: PortfolioTestimonialListDto })
+  hideTestimonial(@Param("id", uuid) id: string) {
+    return this.feedback.setTestimonialStatus(id, "hidden")
+  }
+
+  @Delete("testimonials/:id")
+  @HttpCode(204)
+  @RequirePermission("portfolio.manage")
+  deleteTestimonial(@Param("id", uuid) id: string) {
+    return this.feedback.deleteTestimonial(id)
+  }
+
+  // ── Inquiries ("Hire me" requests) ──────────────────────────────────
+
+  @Get("inquiries")
+  @RequirePermission("portfolio.manage")
+  @ZodResponse({ status: 200, type: PortfolioInquiryListDto })
+  inquiries(@Query() q: PortfolioInquiryListQueryDto) {
+    return this.feedback.inquiries(q.status)
+  }
+
+  /** Also needs client.create (checked in the service). */
+  @Post("inquiries/:id/convert")
+  @HttpCode(200)
+  @RequirePermission("portfolio.manage")
+  @ZodResponse({ status: 200, type: PortfolioInquiryDto })
+  convertInquiry(@Param("id", uuid) id: string) {
+    return this.feedback.convert(id)
+  }
+
+  @Post("inquiries/:id/archive")
+  @HttpCode(200)
+  @RequirePermission("portfolio.manage")
+  @ZodResponse({ status: 200, type: PortfolioInquiryDto })
+  archiveInquiry(@Param("id", uuid) id: string) {
+    return this.feedback.archive(id)
   }
 }

@@ -28,6 +28,7 @@ import {
   usePortalQuotes,
   usePortalReceipts,
 } from "../api/queries"
+import { PortalTestimonialCard } from "./portal-testimonial"
 
 const href = (slug: string, p: string) =>
   `/portal/${encodeURIComponent(slug)}${p}`
@@ -250,6 +251,7 @@ export function PortalOverview({ slug }: { slug: string }) {
         />
       </div>
 
+      <PortalTestimonialCard slug={slug} />
       {nothing ? (
         <Empty>You’re all caught up. Nothing needs your attention.</Empty>
       ) : null}
