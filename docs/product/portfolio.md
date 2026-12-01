@@ -1,7 +1,19 @@
 # Proposal: public portfolio with a growing leaf
 
-- **Status:** Proposal (direction chosen: "Showcase + growing leaf")
+- **Status:** P1 built (2026-12-01): see [ADR-0021](../adr/0021-public-portfolio-from-daily-snapshots.md). P2 and P3 are still proposals.
 - **Date:** 2026-11-30
+
+## What P1 shipped
+
+Decisions made while building it, where they differ from or settle the proposal below:
+
+- **Per workspace.** One page per business, with a handle unique across Billleaf. It starts as the workspace slug when that is free.
+- **Blocks:** profile, services, selected work, stats, and the leaf. Testimonials and "Hire me" wait for P2. Selected work has no cover images yet. An unnamed client shows nothing, rather than "a client in <industry>".
+- **The leaf** is drawn from the logo in five stages (`packages/brand/src/growing-leaf.tsx`). Points and stages are as proposed, without testimonials: stages start at 0, 50, 200, 600 and 1,500 points. The six badges are first paid invoice, first client, 10 clients, 100 hours, 1,000 hours, and one year.
+- **Plans:** on Free the page shows profile, services, the leaf and badges. Pro and Team add selected work, stats and block order (the `portfolioShowcase` feature). Analytics waits for P2.
+- **Freshness:** snapshots are daily, on publish, and on Refresh. The web page is cached for 60 seconds, so unpublishing shows within a minute.
+- **Where:** Settings → Portfolio on the web. On the phone, Account shows "Share your page" and "Open your page" once it's published, and a link to set it up otherwise. The share card is the page's Open Graph image; there's no separate PNG download yet.
+- **Not yet:** a separate "Preview as public" (the published page is the preview), seasonal leaf touches, and a `noindex` mode (an unpublished page is a 404).
 
 A freelancer's work in Billleaf already proves a lot: clients served, invoices paid, hours tracked. This proposal turns that into a **public business page** the owner can share, and a **growing leaf** (the Billleaf mark) that grows as the business does. The page sells the freelancer; the leaf gives them a reason to keep coming back and to share it.
 
