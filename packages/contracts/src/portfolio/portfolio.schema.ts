@@ -67,15 +67,22 @@ export const portfolioSettingsSchema = z.object({
 })
 export type PortfolioSettings = z.infer<typeof portfolioSettingsSchema>
 
-export const updatePortfolioSchema = z.object({
-  handle: portfolioHandleSchema.optional(),
-  tagline: optionalText(120),
-  about: optionalText(600),
-  location: optionalText(100),
-  languages: languages.optional(),
-  website: website.optional(),
-  blocks: blocksSchema.optional(),
-})
+/**
+ * Fields left out stay as they are (`.partial()`: without it, the
+ * nullish-to-null transforms would turn a missing field into null and clear
+ * it).
+ */
+export const updatePortfolioSchema = z
+  .object({
+    handle: portfolioHandleSchema,
+    tagline: optionalText(120),
+    about: optionalText(600),
+    location: optionalText(100),
+    languages,
+    website,
+    blocks: blocksSchema,
+  })
+  .partial()
 export type UpdatePortfolioInput = z.input<typeof updatePortfolioSchema>
 
 export const publishPortfolioSchema = z.object({ published: z.boolean() })
@@ -131,11 +138,10 @@ export type CreatePortfolioServiceInput = z.input<
   typeof createPortfolioServiceSchema
 >
 
+/** Fields left out stay as they are (see updatePortfolioSchema). */
 export const updatePortfolioServiceSchema = z
-  .object({
-    ...serviceFields,
-    title: serviceFields.title.optional(),
-  })
+  .object(serviceFields)
+  .partial()
   .refine(priceNeedsCurrency, {
     message: "Pick the price's currency",
     path: ["currency"],
@@ -181,10 +187,8 @@ const workFields = {
 export const createPortfolioWorkSchema = z.object(workFields)
 export type CreatePortfolioWorkInput = z.input<typeof createPortfolioWorkSchema>
 
-export const updatePortfolioWorkSchema = z.object({
-  ...workFields,
-  title: workFields.title.optional(),
-})
+/** Fields left out stay as they are (see updatePortfolioSchema). */
+export const updatePortfolioWorkSchema = z.object(workFields).partial()
 export type UpdatePortfolioWorkInput = z.input<typeof updatePortfolioWorkSchema>
 
 // ── The leaf and stats (from the daily snapshot) ──────────────────────────

@@ -153,6 +153,16 @@ describe("portfolio", () => {
     })
     expect(pro.services).toEqual([])
     expect(pro.stats).toMatchObject({ clients: "1+", onTimeRate: null })
+    // Saving only the layout (or only an order) keeps everything else.
+    expect(pro.tagline).toBe("Brand and web design")
+    expect(pro.languages).toEqual(["English", "Burmese"])
+    const work = (await owner.get("/v1/portfolio")).body.work[0]
+    await owner.patch(`/v1/portfolio/work/${work.id}`, { position: 3 })
+    expect((await owner.get("/v1/portfolio")).body.work[0]).toMatchObject({
+      position: 3,
+      clientName: "Corner Shop",
+      year: 2026,
+    })
 
     // Members can read, not change.
     const outsider = new Client(t)
