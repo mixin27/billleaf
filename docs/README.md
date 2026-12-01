@@ -57,29 +57,30 @@ Customer and developer help pages are **not** here: they live in `apps/docs/cont
 
 ## Architecture Decision Records
 
-| ADR                                                       | Decision                                                        | Status   |
-| --------------------------------------------------------- | --------------------------------------------------------------- | -------- |
-| [0001](adr/0001-monorepo-pnpm-turborepo.md)               | Monorepo with pnpm workspaces and Turborepo                     | Accepted |
-| [0002](adr/0002-nestjs-fastify-api.md)                    | NestJS with the Fastify adapter for the API                     | Accepted |
-| [0003](adr/0003-postgres-drizzle.md)                      | PostgreSQL with Drizzle ORM                                     | Accepted |
-| [0004](adr/0004-better-auth.md)                           | Better Auth for authentication and workspaces                   | Accepted |
-| [0005](adr/0005-dynamic-rbac-tables.md)                   | Dynamic, workspace-scoped RBAC in our own tables                | Accepted |
-| [0006](adr/0006-shared-schema-multi-tenancy.md)           | Shared-schema multi-tenancy with `workspace_id`                 | Accepted |
-| [0007](adr/0007-self-hosted-vps-dokploy.md)               | Self-hosted VPS with Dokploy; Vercel only for static sites      | Accepted |
-| [0008](adr/0008-rest-openapi-generated-client.md)         | REST + OpenAPI with a generated typed client                    | Accepted |
-| [0009](adr/0009-tanstack-query-zustand.md)                | TanStack Query for server state, Zustand for client state       | Accepted |
-| [0010](adr/0010-merchant-of-record-billing.md)            | Merchant of Record for SaaS billing behind a provider interface | Accepted |
-| [0011](adr/0011-billing-core-with-test-provider.md)       | Billing core with a built-in test provider; MoR adapter later   | Accepted |
-| [0012](adr/0012-client-portal-magic-links.md)             | Client portal with emailed magic links, on every plan           | Accepted |
-| [0013](adr/0013-manual-payments-for-subscriptions.md)     | Manual subscription payments, approved by platform admins       | Accepted |
-| [0014](adr/0014-outgoing-webhooks.md)                     | Outgoing webhooks delivered by the worker, with an SSRF guard   | Accepted |
-| [0015](adr/0015-workspace-api-keys.md)                    | Workspace API keys that act as their creator, scoped            | Accepted |
-| [0016](adr/0016-docs-site.md)                             | Public docs site with Fumadocs, statically exported             | Accepted |
-| [0017](adr/0017-mobile-app-expo-native-auth.md)           | Mobile app on Expo, signed in through Better Auth's expo plugin | Accepted |
-| [0018](adr/0018-push-notifications-expo.md)               | Push notifications through Expo's push service                  | Accepted |
-| [0019](adr/0019-cashbook-per-book-members.md)             | Cashbooks: per-book members, computed balances                  | Accepted |
-| [0020](adr/0020-offline-writes-mutation-outbox.md)        | Offline mobile writes through a persisted mutation outbox       | Accepted |
-| [0021](adr/0021-public-portfolio-from-daily-snapshots.md) | Public portfolio served from daily snapshots, never live data   | Accepted |
+| ADR                                                       | Decision                                                                | Status   |
+| --------------------------------------------------------- | ----------------------------------------------------------------------- | -------- |
+| [0001](adr/0001-monorepo-pnpm-turborepo.md)               | Monorepo with pnpm workspaces and Turborepo                             | Accepted |
+| [0002](adr/0002-nestjs-fastify-api.md)                    | NestJS with the Fastify adapter for the API                             | Accepted |
+| [0003](adr/0003-postgres-drizzle.md)                      | PostgreSQL with Drizzle ORM                                             | Accepted |
+| [0004](adr/0004-better-auth.md)                           | Better Auth for authentication and workspaces                           | Accepted |
+| [0005](adr/0005-dynamic-rbac-tables.md)                   | Dynamic, workspace-scoped RBAC in our own tables                        | Accepted |
+| [0006](adr/0006-shared-schema-multi-tenancy.md)           | Shared-schema multi-tenancy with `workspace_id`                         | Accepted |
+| [0007](adr/0007-self-hosted-vps-dokploy.md)               | Self-hosted VPS with Dokploy; Vercel only for static sites              | Accepted |
+| [0008](adr/0008-rest-openapi-generated-client.md)         | REST + OpenAPI with a generated typed client                            | Accepted |
+| [0009](adr/0009-tanstack-query-zustand.md)                | TanStack Query for server state, Zustand for client state               | Accepted |
+| [0010](adr/0010-merchant-of-record-billing.md)            | Merchant of Record for SaaS billing behind a provider interface         | Accepted |
+| [0011](adr/0011-billing-core-with-test-provider.md)       | Billing core with a built-in test provider; MoR adapter later           | Accepted |
+| [0012](adr/0012-client-portal-magic-links.md)             | Client portal with emailed magic links, on every plan                   | Accepted |
+| [0013](adr/0013-manual-payments-for-subscriptions.md)     | Manual subscription payments, approved by platform admins               | Accepted |
+| [0014](adr/0014-outgoing-webhooks.md)                     | Outgoing webhooks delivered by the worker, with an SSRF guard           | Accepted |
+| [0015](adr/0015-workspace-api-keys.md)                    | Workspace API keys that act as their creator, scoped                    | Accepted |
+| [0016](adr/0016-docs-site.md)                             | Public docs site with Fumadocs, statically exported                     | Accepted |
+| [0017](adr/0017-mobile-app-expo-native-auth.md)           | Mobile app on Expo, signed in through Better Auth's expo plugin         | Accepted |
+| [0018](adr/0018-push-notifications-expo.md)               | Push notifications through Expo's push service                          | Accepted |
+| [0019](adr/0019-cashbook-per-book-members.md)             | Cashbooks: per-book members, computed balances                          | Accepted |
+| [0020](adr/0020-offline-writes-mutation-outbox.md)        | Offline mobile writes through a persisted mutation outbox               | Accepted |
+| [0021](adr/0021-public-portfolio-from-daily-snapshots.md) | Public portfolio served from daily snapshots, never live data           | Accepted |
+| [0022](adr/0022-portfolio-inbox-and-testimonials.md)      | Portfolio writes go to an inbox; testimonials need consent and approval | Accepted |
 
 New ADR: copy [the template](adr/template.md).
 

@@ -20,12 +20,12 @@ export const portfolioKeys = {
     ["portfolio", ws, "handle", handle] as const,
 }
 
-export function usePortfolio() {
+export function usePortfolio(enabled = true) {
   const ws = useWorkspaceStore((s) => s.workspace?.id)
   return useQuery({
     queryKey: portfolioKeys.page(ws),
     queryFn: () => unwrap(api.GET("/v1/portfolio")) as Promise<Portfolio>,
-    enabled: Boolean(ws),
+    enabled: Boolean(ws) && enabled,
   })
 }
 
@@ -165,6 +165,90 @@ export function useReorder(kind: "services" | "work") {
             })
           )
     },
+    onSettled: invalidate,
+  })
+}
+
+// ── Testimonials and inquiries (ADR-0022) ─────────────────────────────────
+
+export function useTestimonials(enabled = true) {
+  const ws = useWorkspaceStore((s) => s.workspace?.id)
+  return useQuery({
+    queryKey: [...portfolioKeys.all(ws), "testimonials"],
+    queryFn: () => unwrap(api.GET("/v1/portfolio/testimonials")),
+    enabled: Boolean(ws) && enabled,
+  })
+}
+
+export function useReviewTestimonial() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: ({
+      id,
+      action,
+    }: {
+      id: string
+      action: "approve" | "hide" | "delete"
+    }) =>
+      action === "delete"
+        ? unwrap(
+            api.DELETE("/v1/portfolio/testimonials/{id}", {
+              params: { path: { id } },
+            })
+          )
+        : action === "approve"
+          ? unwrap(
+              api.POST("/v1/portfolio/testimonials/{id}/approve", {
+                params: { path: { id } },
+              })
+            )
+          : unwrap(
+              api.POST("/v1/portfolio/testimonials/{id}/hide", {
+                params: { path: { id } },
+              })
+            ),
+    onSettled: invalidate,
+  })
+}
+
+export function useInquiries(
+  status: "new" | "converted" | "archived" | undefined,
+  enabled = true
+) {
+  const ws = useWorkspaceStore((s) => s.workspace?.id)
+  return useQuery({
+    queryKey: [...portfolioKeys.all(ws), "inquiries", status ?? "all"],
+    queryFn: () =>
+      unwrap(
+        api.GET("/v1/portfolio/inquiries", {
+          params: { query: status ? { status } : {} },
+        })
+      ),
+    enabled: Boolean(ws) && enabled,
+  })
+}
+
+export function useInquiryAction() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: ({
+      id,
+      action,
+    }: {
+      id: string
+      action: "convert" | "archive"
+    }) =>
+      action === "convert"
+        ? unwrap(
+            api.POST("/v1/portfolio/inquiries/{id}/convert", {
+              params: { path: { id } },
+            })
+          )
+        : unwrap(
+            api.POST("/v1/portfolio/inquiries/{id}/archive", {
+              params: { path: { id } },
+            })
+          ),
     onSettled: invalidate,
   })
 }

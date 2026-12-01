@@ -2916,6 +2916,38 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/portal/{slug}/testimonial": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["PortalController_testimonial_v1"]
+    put: operations["PortalController_saveTestimonial_v1"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portal/{slug}/testimonial/remove": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["PortalController_removeTestimonial_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/v1/portfolio": {
     parameters: {
       query?: never
@@ -3042,6 +3074,118 @@ export interface paths {
     options?: never
     head?: never
     patch: operations["PortfolioController_updateWork_v1"]
+    trace?: never
+  }
+  "/v1/portfolio/testimonials": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["PortfolioController_testimonials_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portfolio/testimonials/{id}/approve": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["PortfolioController_approveTestimonial_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portfolio/testimonials/{id}/hide": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["PortfolioController_hideTestimonial_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portfolio/testimonials/{id}": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete: operations["PortfolioController_deleteTestimonial_v1"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portfolio/inquiries": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["PortfolioController_inquiries_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portfolio/inquiries/{id}/convert": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["PortfolioController_convertInquiry_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portfolio/inquiries/{id}/archive": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["PortfolioController_archiveInquiry_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
     trace?: never
   }
   "/v1/admin/overview": {
@@ -4982,6 +5126,8 @@ export interface components {
           | "payment.received"
           | "timesheet.submitted"
           | "timesheet.reviewed"
+          | "portfolio.inquiry"
+          | "portfolio.testimonial"
         label: string
         enabled: boolean
       }[]
@@ -4994,6 +5140,8 @@ export interface components {
         | "payment.received"
         | "timesheet.submitted"
         | "timesheet.reviewed"
+        | "portfolio.inquiry"
+        | "portfolio.testimonial"
       enabled: boolean
     }
     PaymentListDto_Output: {
@@ -7459,6 +7607,26 @@ export interface components {
         status: "completed" | "refunded" | "void"
       }[]
     }
+    PortalTestimonialDto_Output: {
+      canWrite: boolean
+      businessName: string
+      testimonial: {
+        body: string
+        authorName: string
+        authorRole: string | null
+        /** @enum {string} */
+        status: "pending" | "approved" | "hidden" | "removal_requested"
+        /** Format: date-time */
+        updatedAt: string
+      } | null
+    }
+    PortalTestimonialInputDto: {
+      body: string
+      authorName: string
+      authorRole?: string | null
+      /** @enum {boolean} */
+      consent: true
+    }
     PortfolioDto_Output: {
       settings: {
         handle: string | null
@@ -7472,9 +7640,12 @@ export interface components {
         website: string | null
         blocks: {
           /** @enum {string} */
-          key: "profile" | "services" | "work" | "stats" | "leaf"
+          key:
+            "profile" | "services" | "work" | "stats" | "leaf" | "testimonials"
           enabled: boolean
         }[]
+        hireEnabled: boolean
+        hireIntro: string | null
       }
       services: {
         id: string
@@ -7536,6 +7707,10 @@ export interface components {
         computedAt: string
       } | null
       showcase: boolean
+      pending: {
+        testimonials: number
+        inquiries: number
+      }
     }
     UpdatePortfolioDto: {
       handle?: string
@@ -7547,9 +7722,11 @@ export interface components {
       website?: string | null
       blocks?: {
         /** @enum {string} */
-        key: "profile" | "services" | "work" | "stats" | "leaf"
+        key: "profile" | "services" | "work" | "stats" | "leaf" | "testimonials"
         enabled: boolean
       }[]
+      hireEnabled?: boolean
+      hireIntro?: string | null
     }
     PortfolioHandleCheckDto_Output: {
       handle: string
@@ -7610,6 +7787,52 @@ export interface components {
       year?: number | null
       clientName?: string | null
       position?: number
+    }
+    PortfolioTestimonialListDto_Output: {
+      items: {
+        id: string
+        clientId: string
+        clientName: string
+        body: string
+        authorName: string
+        authorRole: string | null
+        /** @enum {string} */
+        status: "pending" | "approved" | "hidden" | "removal_requested"
+        /** Format: date-time */
+        createdAt: string
+        /** Format: date-time */
+        approvedAt: string | null
+      }[]
+    }
+    PortfolioInquiryListDto_Output: {
+      items: {
+        id: string
+        name: string
+        email: string
+        company: string | null
+        message: string
+        /** @enum {string|null} */
+        budget: "small" | "medium" | "large" | "ongoing" | "unsure" | null
+        /** @enum {string} */
+        status: "new" | "converted" | "archived"
+        clientId: string | null
+        /** Format: date-time */
+        createdAt: string
+      }[]
+    }
+    PortfolioInquiryDto_Output: {
+      id: string
+      name: string
+      email: string
+      company: string | null
+      message: string
+      /** @enum {string|null} */
+      budget: "small" | "medium" | "large" | "ongoing" | "unsure" | null
+      /** @enum {string} */
+      status: "new" | "converted" | "archived"
+      clientId: string | null
+      /** Format: date-time */
+      createdAt: string
     }
     AdminOverviewDto_Output: {
       users: {
@@ -13665,6 +13888,73 @@ export interface operations {
       }
     }
   }
+  PortalController_testimonial_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortalTestimonialDto_Output"]
+        }
+      }
+    }
+  }
+  PortalController_saveTestimonial_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PortalTestimonialInputDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortalTestimonialDto_Output"]
+        }
+      }
+    }
+  }
+  PortalController_removeTestimonial_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortalTestimonialDto_Output"]
+        }
+      }
+    }
+  }
   PortfolioController_get_v1: {
     parameters: {
       query?: never
@@ -13900,6 +14190,149 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["PortfolioWorkDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_testimonials_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioTestimonialListDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_approveTestimonial_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioTestimonialListDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_hideTestimonial_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioTestimonialListDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_deleteTestimonial_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  PortfolioController_inquiries_v1: {
+    parameters: {
+      query?: {
+        status?: "new" | "converted" | "archived"
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioInquiryListDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_convertInquiry_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioInquiryDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_archiveInquiry_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioInquiryDto_Output"]
         }
       }
     }

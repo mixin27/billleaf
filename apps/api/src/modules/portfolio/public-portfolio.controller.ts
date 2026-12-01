@@ -1,18 +1,27 @@
 import {
+  Body,
   Controller,
   Get,
   Header,
+  HttpCode,
   NotFoundException,
   Param,
+  Post,
+  Req,
   Res,
 } from "@nestjs/common"
 import { ApiExcludeController } from "@nestjs/swagger"
 import { Throttle } from "@nestjs/throttler"
 import { AllowAnonymous } from "@thallesp/nestjs-better-auth"
-import type { FastifyReply } from "fastify"
+import type { FastifyReply, FastifyRequest } from "fastify"
 import { ZodResponse } from "nestjs-zod"
 
-import { PublicPortfolioDto } from "./portfolio.dto.js"
+import {
+  HireInquiryInputDto,
+  HireTokenDto,
+  PublicPortfolioDto,
+} from "./portfolio.dto.js"
+import { PortfolioFeedbackService } from "./portfolio-feedback.service.js"
 import { PortfolioService } from "./portfolio.service.js"
 
 /**
@@ -25,7 +34,10 @@ import { PortfolioService } from "./portfolio.service.js"
 @AllowAnonymous()
 @Throttle({ default: { limit: 60, ttl: 60_000 } })
 export class PublicPortfolioController {
-  constructor(private readonly portfolio: PortfolioService) {}
+  constructor(
+    private readonly portfolio: PortfolioService,
+    private readonly feedback: PortfolioFeedbackService
+  ) {}
 
   @Get(":handle")
   @Header("cache-control", "public, max-age=300")
@@ -46,5 +58,31 @@ export class PublicPortfolioController {
       .header("content-type", logo.contentType)
       .header("cache-control", "public, max-age=86400")
     return logo.body
+  }
+
+  /** Fetched when the "Hire me" form opens (no caching: it's timed). */
+  @Get(":handle/hire-token")
+  @Header("cache-control", "no-store")
+  @ZodResponse({ status: 200, type: HireTokenDto })
+  hireToken(@Param("handle") handle: string) {
+    return this.feedback.hireToken(handle)
+  }
+
+  /**
+   * A "Hire me" request. Always 202 once the page takes requests: spam
+   * that's dropped gets the same answer (ADR-0022).
+   */
+  @Post(":handle/hire")
+  @HttpCode(202)
+  @Throttle({ default: { limit: 3, ttl: 3_600_000 } })
+  async hire(
+    @Param("handle") handle: string,
+    @Body() body: HireInquiryInputDto,
+    @Req() req: FastifyRequest
+  ) {
+    await this.feedback.submitHire(handle, body, {
+      ip: req.ip,
+      userAgent: req.headers["user-agent"],
+    })
   }
 }

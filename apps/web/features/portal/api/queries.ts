@@ -255,3 +255,49 @@ export function useSubmitPaymentProof(slug: string, invoiceId: string) {
     onSuccess: () => qc.invalidateQueries({ queryKey: portalKeys.all(slug) }),
   })
 }
+
+/** The client's testimonial for the business's public page (ADR-0022). */
+export function usePortalTestimonial(slug: string) {
+  return useQuery({
+    queryKey: [...portalKeys.all(slug), "testimonial"],
+    queryFn: () =>
+      unwrap(
+        api.GET("/v1/portal/{slug}/testimonial", { params: path.params(slug) })
+      ),
+    retry: false,
+  })
+}
+
+export function useSavePortalTestimonial(slug: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: {
+      body: string
+      authorName: string
+      authorRole: string | null
+      consent: true
+    }) =>
+      unwrap(
+        api.PUT("/v1/portal/{slug}/testimonial", {
+          params: path.params(slug),
+          body,
+        })
+      ),
+    onSuccess: (data) =>
+      qc.setQueryData([...portalKeys.all(slug), "testimonial"], data),
+  })
+}
+
+export function useRemovePortalTestimonial(slug: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/v1/portal/{slug}/testimonial/remove", {
+          params: path.params(slug),
+        })
+      ),
+    onSuccess: (data) =>
+      qc.setQueryData([...portalKeys.all(slug), "testimonial"], data),
+  })
+}

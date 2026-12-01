@@ -5,6 +5,7 @@ import {
   portfolioPages,
   portfolioServices,
   portfolioSnapshots,
+  portfolioTestimonials,
   portfolioWork,
   projects,
   timeEntries,
@@ -299,6 +300,15 @@ export class PortfolioRepository {
           isNotNull(timeEntries.durationSeconds)
         )
       )
+    const [approved] = await this.db
+      .select({ n: count() })
+      .from(portfolioTestimonials)
+      .where(
+        and(
+          eq(portfolioTestimonials.workspaceId, this.ws),
+          eq(portfolioTestimonials.status, "approved")
+        )
+      )
     const [org] = await this.db
       .select({ createdAt: organization.createdAt })
       .from(organization)
@@ -310,8 +320,7 @@ export class PortfolioRepository {
       onTimeInvoices: row?.on_time ?? 0,
       paidMonths: row?.paid_months ?? 0,
       bestStreak: longestMonthlyRun(row?.months ?? []),
-      // Testimonials arrive with P2's portal flow.
-      approvedTestimonials: 0,
+      approvedTestimonials: approved?.n ?? 0,
       trackedSeconds: Number(time?.seconds ?? 0),
       since: (org?.createdAt ?? new Date()).toISOString(),
     }

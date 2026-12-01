@@ -3,6 +3,21 @@
 - **Status:** P1 built (2026-12-01): see [ADR-0021](../adr/0021-public-portfolio-from-daily-snapshots.md). P2 and P3 are still proposals.
 - **Date:** 2026-11-30
 
+## What P2 shipped (2026-12-01)
+
+- **The page leads with the leaf:** a medallion with 15 levels (Seed I to Tree III) and a badge shelf right under the hero.
+- **Tiered badges:** seven badges with five tiers each, Bronze to Diamond, each tier a different shape. Badges pop in and flip when they reach a new tier. A next goal is shown ([ADR-0021](../adr/0021-public-portfolio-from-daily-snapshots.md) holds the snapshot rules).
+- **Share card:** link previews show a collector card whose frame gets rarer with the stage. Settings shows it tilting, with Download.
+- **Testimonials:**
+  - written by paying clients in the client portal, with recorded consent;
+  - shown only once the owner approves them, on Pro and Team;
+  - each one counts toward the leaf and the "Kind words" badge.
+- **Hire me:** requests land in an inbox in Settings → Portfolio, not in clients. The owner replies by email, makes a client, or archives. The form is protected by a honeypot, a signed timed token, throttling and a daily cap, with no captcha ([ADR-0022](../adr/0022-portfolio-inbox-and-testimonials.md)).
+- **Differences from the proposal:**
+  - "Hire me" doesn't create a lead client directly;
+  - no captcha yet;
+  - no page analytics yet.
+
 ## What P1 shipped
 
 Decisions made while building it, where they differ from or settle the proposal below:

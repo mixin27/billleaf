@@ -47,6 +47,7 @@ import {
   type SnapshotRow,
   type WorkRow,
 } from "./portfolio.repository.js"
+import { PortfolioFeedbackRepository } from "./portfolio-feedback.repository.js"
 
 const isUniqueViolation = (e: unknown) =>
   (e as { code?: string })?.code === "23505" ||
@@ -68,6 +69,8 @@ const toSettings = (p: PageRow): PortfolioSettings => ({
   languages: p.languages,
   website: p.website,
   blocks: normalizeBlocks(p.blocks),
+  hireEnabled: p.hireEnabled,
+  hireIntro: p.hireIntro,
 })
 
 /** Every known block once, in the saved order, new ones appended. */
@@ -143,7 +146,8 @@ export class PortfolioService {
     private readonly ctx: RequestContext,
     private readonly entitlements: EntitlementsService,
     private readonly profile: WorkspaceProfileService,
-    private readonly audit: AuditService
+    private readonly audit: AuditService,
+    private readonly feedback: PortfolioFeedbackRepository
   ) {}
 
   // ── Owner ───────────────────────────────────────────────────────────
@@ -178,12 +182,18 @@ export class PortfolioService {
       this.repo.snapshot(),
       this.entitlements.hasFeature("portfolioShowcase"),
     ])
+    const [testimonials, removals, inquiries] = await Promise.all([
+      this.feedback.countTestimonials("pending"),
+      this.feedback.countTestimonials("removal_requested"),
+      this.feedback.countInquiries({ status: "new" }),
+    ])
     return {
       settings: toSettings(page),
       services: services.map(toService),
       work: work.map(toWork),
       snapshot: snapshot ? toSnapshot(snapshot) : null,
       showcase,
+      pending: { testimonials: testimonials + removals, inquiries },
     }
   }
 
@@ -199,6 +209,8 @@ export class PortfolioService {
       if (input[k] !== undefined) values[k] = input[k]
     }
     if (input.languages) values.languages = input.languages
+    if (input.hireEnabled !== undefined) values.hireEnabled = input.hireEnabled
+    if (input.hireIntro !== undefined) values.hireIntro = input.hireIntro
     if (input.blocks) values.blocks = normalizeBlocks(input.blocks)
     try {
       if (Object.keys(values).length) await this.repo.updatePage(values)
@@ -383,9 +395,10 @@ export class PortfolioService {
       .map((b) => b.key)
       .filter((k) => enabled(k) && (showcase || !SHOWCASE_BLOCKS.includes(k)))
     const shows = (k: PortfolioBlockKey) => blocks.includes(k)
-    const [services, work] = await Promise.all([
+    const [services, work, testimonials] = await Promise.all([
       shows("services") ? this.repo.services() : [],
       shows("work") ? this.repo.work() : [],
+      shows("testimonials") ? this.feedback.approvedTestimonials() : [],
     ])
     return {
       handle: page.handle!,
@@ -409,6 +422,8 @@ export class PortfolioService {
       }),
       stats: shows("stats") ? snapshot.stats : null,
       leaf: shows("leaf") ? toLeaf(snapshot) : null,
+      testimonials,
+      hire: { enabled: page.hireEnabled, intro: page.hireIntro },
     }
   }
 

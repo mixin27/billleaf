@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest"
 
 import { portfolioRow } from "./portfolio"
 
-const page = (over: Partial<Portfolio["settings"]> = {}): Portfolio => ({
+const page = (
+  over: Partial<Portfolio["settings"]> = {},
+  inquiries = 0
+): Portfolio => ({
   settings: {
     handle: "folio",
     published: true,
@@ -14,6 +17,8 @@ const page = (over: Partial<Portfolio["settings"]> = {}): Portfolio => ({
     languages: [],
     website: null,
     blocks: [],
+    hireEnabled: true,
+    hireIntro: null,
     ...over,
   },
   services: [],
@@ -52,6 +57,7 @@ const page = (over: Partial<Portfolio["settings"]> = {}): Portfolio => ({
     computedAt: "2026-12-01T00:00:00.000Z",
   },
   showcase: false,
+  pending: { testimonials: 0, inquiries },
 })
 
 describe("portfolioRow", () => {
@@ -60,6 +66,13 @@ describe("portfolioRow", () => {
       kind: "published",
       url: "https://billleaf.com/p/folio",
       subtitle: "billleaf.com/p/folio · Sprout II · 3 of 35 tiers",
+    })
+  })
+
+  it("mentions new Hire me requests", () => {
+    expect(portfolioRow(page({}, 2), "https://billleaf.com")).toMatchObject({
+      subtitle:
+        "billleaf.com/p/folio · Sprout II · 3 of 35 tiers · 2 new inquiries",
     })
   })
 

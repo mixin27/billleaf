@@ -35,11 +35,12 @@ Work we've agreed to do later, with enough detail to pick up without re-research
 - **Production deploy:** live on Dokploy ([runbook](../infrastructure/dokploy-runbook.md)). Releases are `v*` tags; v0.1.16 is the latest.
 - **Android pass:** the mobile app was checked screen by screen on Android. Tablet layouts followed: the tab header lines up with the content column, and Time splits into a week picker and entries on wide tablets.
 - **Offline cashbook and time on mobile:** entries, the timer and logged time work without a connection, queue on the phone, and sync in order; cloud icons per row, an offline strip, and an Offline changes screen for anything refused ([ADR-0020](../adr/0020-offline-writes-mutation-outbox.md), [proposal](offline-first.md)).
+- **Portfolio P2:** tiered badges, 15 leaf levels, a redesigned page and collector share card, testimonials through the client portal, and a "Hire me" inbox ([ADR-0022](../adr/0022-portfolio-inbox-and-testimonials.md)).
 - **Public portfolio (P1):** a public page per business at `/p/<handle>`, with profile, services, selected work and stat bands (Pro), and a leaf that grows from seed to tree with badges. It is built from a daily snapshot, never live business data. It has a share card, and Share and Open on the phone's Account screen ([ADR-0021](../adr/0021-public-portfolio-from-daily-snapshots.md), [proposal](portfolio.md)).
 
 ## Next, in order
 
-1. **Push on iOS** (needs the Apple account usable on a device): upload an APNs key with `eas credentials` → iOS, then check delivery on a real iPhone. Android delivery works.
+1. **Push on iOS:** the APNs key is on EAS and TestFlight builds are signed (see `apps/mobile/README.md`). Still to do: check delivery on a real iPhone. Android delivery works.
 2. **Mobile follow-ups** below (large text on iOS).
 3. **Small follow-ups** (table below), when someone needs them.
 
@@ -68,7 +69,7 @@ When a provider serves the operating country (a Merchant of Record for subscript
 
 ### Product
 
-- **Portfolio P2 and P3:** testimonials through the portal and a "Hire me" form that creates lead clients (P2), then the yearly recap card and the opt-in ranking (P3). See the [proposal](portfolio.md).
+- **Portfolio P3:** the yearly recap card and the opt-in ranking; page analytics (views, Hire me requests); Turnstile on the Hire me form if spam gets through. See the [proposal](portfolio.md).
 - **Integrations:** Zapier/Make templates built on the webhooks and API keys.
 - **OAuth applications:** third-party apps that other workspaces connect with a consent screen (client ID/secret, redirect URLs, per-app revocation), reusing API-key scopes.
 - **Teams/agencies:** per-seat pricing.

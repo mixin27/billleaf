@@ -32,6 +32,9 @@ export function portfolioRow(
   const parts = [
     leaf?.levelName ?? null,
     tiers ? `${tiers} of ${PORTFOLIO_BADGE_KEYS.length * 5} tiers` : null,
+    p.pending.inquiries
+      ? `${p.pending.inquiries} new ${p.pending.inquiries === 1 ? "inquiry" : "inquiries"}`
+      : null,
   ].filter(Boolean)
   const url = `${webUrl.replace(/\/$/, "")}/p/${handle}`
   return {

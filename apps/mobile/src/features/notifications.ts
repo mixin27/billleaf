@@ -79,6 +79,8 @@ const REFRESH: Record<PushType, string[]> = {
   "payment.received": ["invoices", "payments", "dashboard", "clients"],
   "timesheet.submitted": ["time"],
   "timesheet.reviewed": ["time"],
+  "portfolio.inquiry": ["portfolio"],
+  "portfolio.testimonial": ["portfolio"],
 }
 
 function refresh(qc: QueryClient, type: PushType) {

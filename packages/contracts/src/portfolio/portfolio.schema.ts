@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import { optionalText } from "../common/locale.js"
 import { currencyCodeSchema } from "../common/money.js"
+import { publicTestimonialSchema } from "./feedback.schema.js"
 import {
   PORTFOLIO_BADGE_KEYS,
   PORTFOLIO_STAGES,
@@ -17,11 +18,16 @@ export const portfolioBlockKeySchema = z.enum([
   "work",
   "stats",
   "leaf",
+  "testimonials",
 ])
 export type PortfolioBlockKey = z.infer<typeof portfolioBlockKeySchema>
 
 /** Blocks that need the plan's portfolioShowcase feature. */
-export const SHOWCASE_BLOCKS: readonly PortfolioBlockKey[] = ["work", "stats"]
+export const SHOWCASE_BLOCKS: readonly PortfolioBlockKey[] = [
+  "work",
+  "stats",
+  "testimonials",
+]
 
 /** A new page's blocks: everything on, in this order. */
 export const DEFAULT_PORTFOLIO_BLOCKS: PortfolioBlock[] = [
@@ -30,6 +36,7 @@ export const DEFAULT_PORTFOLIO_BLOCKS: PortfolioBlock[] = [
   { key: "work", enabled: true },
   { key: "stats", enabled: true },
   { key: "leaf", enabled: true },
+  { key: "testimonials", enabled: true },
 ]
 
 export const portfolioBlockSchema = z.object({
@@ -40,7 +47,7 @@ export type PortfolioBlock = z.infer<typeof portfolioBlockSchema>
 
 const blocksSchema = z
   .array(portfolioBlockSchema)
-  .max(5)
+  .max(6)
   .refine(
     (b) => new Set(b.map((x) => x.key)).size === b.length,
     "Each block once"
@@ -66,6 +73,10 @@ export const portfolioSettingsSchema = z.object({
   languages: z.array(z.string()),
   website: z.string().nullable(),
   blocks: z.array(portfolioBlockSchema),
+  /** The "Hire me" button and form on the page. */
+  hireEnabled: z.boolean(),
+  /** A line above the form ("Booking projects for March"). */
+  hireIntro: z.string().nullable(),
 })
 export type PortfolioSettings = z.infer<typeof portfolioSettingsSchema>
 
@@ -83,6 +94,8 @@ export const updatePortfolioSchema = z
     languages,
     website,
     blocks: blocksSchema,
+    hireEnabled: z.boolean(),
+    hireIntro: optionalText(300),
   })
   .partial()
 export type UpdatePortfolioInput = z.input<typeof updatePortfolioSchema>
@@ -262,6 +275,11 @@ export const portfolioSchema = z.object({
   snapshot: portfolioSnapshotSchema.nullable(),
   /** The plan includes work, stats and block order. */
   showcase: z.boolean(),
+  /** Waiting for the owner: testimonials to review, new inquiries. */
+  pending: z.object({
+    testimonials: z.number().int(),
+    inquiries: z.number().int(),
+  }),
 })
 export type Portfolio = z.infer<typeof portfolioSchema>
 
@@ -283,5 +301,9 @@ export const publicPortfolioSchema = z.object({
   work: z.array(portfolioWorkSchema.omit({ position: true, projectId: true })),
   stats: portfolioStatsSchema.nullable(),
   leaf: portfolioLeafSchema.nullable(),
+  /** Approved testimonials (empty unless the block is shown). */
+  testimonials: z.array(publicTestimonialSchema),
+  /** The "Hire me" button. */
+  hire: z.object({ enabled: z.boolean(), intro: z.string().nullable() }),
 })
 export type PublicPortfolio = z.infer<typeof publicPortfolioSchema>

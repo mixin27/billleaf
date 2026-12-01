@@ -1,6 +1,12 @@
-import { workspaceSubscriptions } from "@workspace/db"
+import {
+  portfolioInquiries,
+  portfolioPages,
+  workspaceSubscriptions,
+} from "@workspace/db"
 import { eq } from "drizzle-orm"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+
+import { MailService } from "../../src/mail/mail.service.js"
 
 import { Client, startApp, type TestApp } from "./harness.js"
 
@@ -162,7 +168,14 @@ describe("portfolio", () => {
       ],
     })
     const pro = (await visit(`/v1/public/portfolio/${mine}`)).json()
-    expect(pro.blocks).toEqual(["leaf", "profile", "work", "stats"])
+    // Testimonials came later: appended, on.
+    expect(pro.blocks).toEqual([
+      "leaf",
+      "profile",
+      "work",
+      "stats",
+      "testimonials",
+    ])
     expect(pro.work[0]).toMatchObject({
       title: "Shop redesign",
       clientName: "Corner Shop",
@@ -193,5 +206,291 @@ describe("portfolio", () => {
       (await other.get(`/v1/portfolio/handle-check?handle=${mine}`)).body
         .available
     ).toBe(false)
+  })
+})
+
+describe("portfolio testimonials and hire me", () => {
+  /** A browser-like visitor (only the portal cookie), from its own IP. */
+  class Visitor {
+    cookie: string | null = null
+    constructor(
+      private readonly ip = `10.200.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`
+    ) {}
+    async request(method: string, url: string, body?: unknown) {
+      const res = await t.app.inject({
+        method: method as "GET",
+        url,
+        remoteAddress: this.ip,
+        headers: {
+          origin: "http://localhost:3000",
+          ...(body !== undefined ? { "content-type": "application/json" } : {}),
+          ...(this.cookie ? { cookie: this.cookie } : {}),
+        },
+        payload: body === undefined ? undefined : JSON.stringify(body),
+      })
+      const set = res.headers["set-cookie"]
+      const c = (Array.isArray(set) ? set[0] : set) as string | undefined
+      if (c) this.cookie = c.split(";")[0]!
+      let json: any
+      try {
+        json = res.body ? JSON.parse(res.body) : undefined
+      } catch {
+        json = res.body
+      }
+      return { status: res.statusCode, body: json }
+    }
+    get = (url: string) => this.request("GET", url)
+    post = (url: string, body: unknown = {}) => this.request("POST", url, body)
+    put = (url: string, body: unknown = {}) => this.request("PUT", url, body)
+  }
+
+  it("collects testimonials in the portal, shown once approved", async () => {
+    const mail = t.app.get(MailService)
+    const sent: any[] = []
+    const spy = vi
+      .spyOn(mail, "send")
+      .mockImplementation(async (m) => void sent.push(m))
+    try {
+      const owner = new Client(t)
+      await owner.signUp("Kind Owner")
+      const ws = await owner.createWorkspace("Kind Studio")
+      await t.db
+        .update(workspaceSubscriptions)
+        .set({ planKey: "pro" })
+        .where(eq(workspaceSubscriptions.workspaceId, ws.id))
+      const handle = `kind-${Date.now().toString(36)}`
+      await owner.put("/v1/portfolio", { handle })
+      await owner.post("/v1/portfolio/publish", { published: true })
+      const client = (
+        await owner.post("/v1/clients", {
+          name: "Corner Cafe",
+          email: "owner@cafe.test",
+        })
+      ).body
+      const invoice = (
+        await owner.post("/v1/invoices", {
+          clientId: client.id,
+          lines: [{ description: "Menu", quantity: 1, unitPrice: 20_000 }],
+        })
+      ).body
+      await owner.post(`/v1/invoices/${invoice.id}/issue`)
+
+      // The client signs in to the portal.
+      const base = `/v1/portal/${encodeURIComponent(ws.slug)}`
+      const visitor = new Visitor()
+      sent.length = 0
+      await visitor.post(`${base}/sign-in`, { email: "owner@cafe.test" })
+      const link = /https?:\/\/\S+?token=[\w-]+/.exec(sent[0].text)![0]
+      await visitor.post("/v1/portal/session", {
+        token: new URL(link).searchParams.get("token"),
+      })
+
+      // Not before an invoice is paid.
+      expect((await visitor.get(`${base}/testimonial`)).body).toMatchObject({
+        canWrite: false,
+        testimonial: null,
+        businessName: "Kind Studio",
+      })
+      const words = {
+        body: "They redid our whole menu in a week. Lovely to work with.",
+        authorName: "Mya",
+        authorRole: "Owner, Corner Cafe",
+        consent: true,
+      }
+      expect((await visitor.put(`${base}/testimonial`, words)).status).toBe(403)
+
+      await owner.post(`/v1/invoices/${invoice.id}/payments`, {
+        amount: 20_000,
+      })
+      // Consent is required.
+      expect(
+        (await visitor.put(`${base}/testimonial`, { ...words, consent: false }))
+          .status
+      ).toBe(422)
+      sent.length = 0
+      const saved = await visitor.put(`${base}/testimonial`, words)
+      expect(saved.status).toBe(200)
+      expect(saved.body.testimonial).toMatchObject({
+        status: "pending",
+        authorName: "Mya",
+      })
+      expect(sent.map((m) => m.subject)).toContain(
+        "Corner Cafe left a testimonial"
+      )
+
+      // Not public until approved.
+      const visit = () =>
+        new Visitor("198.51.100.1").get(`/v1/public/portfolio/${handle}`)
+      expect((await visit()).body.testimonials).toEqual([])
+      const mine = (await owner.get("/v1/portfolio")).body
+      expect(mine.pending).toEqual({ testimonials: 1, inquiries: 0 })
+      const list = (await owner.get("/v1/portfolio/testimonials")).body.items
+      expect(list[0]).toMatchObject({
+        clientName: "Corner Cafe",
+        status: "pending",
+      })
+      await owner.post(`/v1/portfolio/testimonials/${list[0].id}/approve`)
+      const page = await visit()
+      expect(page.body.testimonials).toEqual([
+        {
+          id: list[0].id,
+          body: words.body,
+          authorName: "Mya",
+          authorRole: "Owner, Corner Cafe",
+        },
+      ])
+      // Nothing about who agreed or from where.
+      const text = JSON.stringify(page.body)
+      expect(text).not.toContain("owner@cafe.test")
+      expect(text).not.toContain("ipAddress")
+
+      // Approved: locked for the client; it counts towards the leaf.
+      expect((await visitor.put(`${base}/testimonial`, words)).status).toBe(403)
+      const snap = (await owner.post("/v1/portfolio/refresh")).body.snapshot
+      expect(
+        snap.badges.find((b: { key: string }) => b.key === "kindWords")
+      ).toMatchObject({ tierName: "Bronze" })
+
+      // The client can ask for it to come down; the owner sees that.
+      expect(
+        (await visitor.post(`${base}/testimonial/remove`)).body.testimonial
+          .status
+      ).toBe("removal_requested")
+      expect((await visit()).body.testimonials).toEqual([])
+
+      // Free plans keep testimonials but don't show the block.
+      await owner.post(`/v1/portfolio/testimonials/${list[0].id}/approve`)
+      await t.db
+        .update(workspaceSubscriptions)
+        .set({ planKey: "free" })
+        .where(eq(workspaceSubscriptions.workspaceId, ws.id))
+      const free = (await visit()).body
+      expect(free.blocks).not.toContain("testimonials")
+      expect(free.testimonials).toEqual([])
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it("takes Hire me requests into an inbox, dropping spam quietly", async () => {
+    const mail = t.app.get(MailService)
+    const sent: any[] = []
+    const spy = vi
+      .spyOn(mail, "send")
+      .mockImplementation(async (m) => void sent.push(m))
+    try {
+      const owner = new Client(t)
+      await owner.signUp("Hire Owner")
+      const ws = await owner.createWorkspace("Hire Studio")
+      const handle = `hire-${Date.now().toString(36)}`
+      await owner.put("/v1/portfolio", { handle, hireIntro: "Booking March" })
+      const url = `/v1/public/portfolio/${handle}`
+
+      // Unpublished: no form.
+      expect((await new Visitor().get(`${url}/hire-token`)).status).toBe(404)
+      await owner.post("/v1/portfolio/publish", { published: true })
+      expect((await new Visitor().get(url)).body.hire).toEqual({
+        enabled: true,
+        intro: "Booking March",
+      })
+
+      // Throttle counters live in Redis across runs: fresh addresses each time.
+      const net = 1 + Math.floor(Math.random() * 250)
+      let ip = 0
+      const send = async (
+        extra: Record<string, unknown> = {},
+        ageMs = 5000
+      ) => {
+        const v = new Visitor(
+          `10.${net}.${Math.floor(Math.random() * 250)}.${++ip}`
+        )
+        const { token } = (await v.get(`${url}/hire-token`)).body
+        const now = Date.now
+        const at = Number(token.split(".")[0])
+        vi.spyOn(Date, "now").mockReturnValue(at + ageMs)
+        try {
+          return await v.post(`${url}/hire`, {
+            name: "Ko Aung",
+            email: "aung@example.test",
+            company: "Noodle House",
+            message: "We need a new menu board for two shops.",
+            budget: "medium",
+            token,
+            ...extra,
+          })
+        } finally {
+          Date.now = now
+          vi.restoreAllMocks()
+          vi.spyOn(mail, "send").mockImplementation(
+            async (m) => void sent.push(m)
+          )
+        }
+      }
+      const inbox = async () =>
+        (await owner.get("/v1/portfolio/inquiries")).body.items
+
+      sent.length = 0
+      // Too fast, a filled honeypot, a forged token: 202, but nothing kept.
+      expect((await send({}, 500)).status).toBe(202)
+      expect((await send({ website: "http://spam.test" })).status).toBe(202)
+      expect((await send({ token: "1.forged" })).status).toBe(202)
+      expect(await inbox()).toEqual([])
+      expect(sent).toEqual([])
+
+      // A real one: kept, and the owner hears (replies go to the sender).
+      expect((await send()).status).toBe(202)
+      const [inquiry] = await inbox()
+      expect(inquiry).toMatchObject({
+        name: "Ko Aung",
+        company: "Noodle House",
+        budget: "medium",
+        status: "new",
+      })
+      expect(sent[0]).toMatchObject({
+        subject: "Ko Aung wants to hire you",
+        replyTo: "aung@example.test",
+      })
+      expect((await owner.get("/v1/portfolio")).body.pending.inquiries).toBe(1)
+
+      // Converting makes a client that remembers where it came from.
+      const converted = (
+        await owner.post(`/v1/portfolio/inquiries/${inquiry.id}/convert`)
+      ).body
+      expect(converted.status).toBe("converted")
+      const client = (await owner.get(`/v1/clients/${converted.clientId}`)).body
+      expect(client).toMatchObject({
+        name: "Noodle House",
+        email: "aung@example.test",
+      })
+      expect(client.notes).toContain("Contact: Ko Aung")
+
+      // A full day: the rest are dropped.
+      await t.db.insert(portfolioInquiries).values(
+        Array.from({ length: 20 }, (_, i) => ({
+          workspaceId: ws.id,
+          name: `Bot ${i}`,
+          email: `bot${i}@example.test`,
+          message: "Spam spam spam spam",
+        }))
+      )
+      expect((await send({ name: "One too many" })).status).toBe(202)
+      expect(
+        (await inbox()).some((i: { name: string }) => i.name === "One too many")
+      ).toBe(false)
+
+      // Turned off: the form goes away.
+      await owner.put("/v1/portfolio", { hireEnabled: false })
+      expect((await new Visitor().get(`${url}/hire-token`)).status).toBe(404)
+      const page = (
+        await t.db
+          .select({ hire: portfolioPages.hireEnabled })
+          .from(portfolioPages)
+          .where(eq(portfolioPages.workspaceId, ws.id))
+      )[0]
+      expect(page?.hire).toBe(false)
+    } finally {
+      spy.mockRestore()
+      vi.restoreAllMocks()
+    }
   })
 })

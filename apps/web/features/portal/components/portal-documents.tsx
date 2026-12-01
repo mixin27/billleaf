@@ -25,6 +25,7 @@ import {
 import { PortalQuoteBadge } from "./portal-pages"
 import { HowToPay, PaymentProofForm } from "./portal-pay"
 import { ContractSigning, QuoteResponse } from "./portal-respond"
+import { PortalTestimonialCard } from "./portal-testimonial"
 
 function DocHeader({
   title,
@@ -183,7 +184,9 @@ export function PortalInvoiceView({ slug, id }: { slug: string; id: string }) {
           <HowToPay accounts={d.paymentAccounts} />
           <PaymentProofForm slug={slug} invoice={d} />
         </>
-      ) : null}
+      ) : (
+        <PortalTestimonialCard slug={slug} />
+      )}
       {d.receipts.length ? (
         <section className="flex flex-col gap-2">
           <h2 className="text-base font-semibold">Payments</h2>

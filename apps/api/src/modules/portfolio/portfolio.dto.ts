@@ -1,4 +1,12 @@
 import {
+  hireInquiryInputSchema,
+  hireTokenSchema,
+  portalTestimonialInputSchema,
+  portalTestimonialSchema,
+  portfolioInquiryListQuerySchema,
+  portfolioInquiryListSchema,
+  portfolioInquirySchema,
+  portfolioTestimonialListSchema,
   createPortfolioServiceSchema,
   createPortfolioWorkSchema,
   portfolioHandleCheckQuerySchema,
@@ -38,3 +46,21 @@ export class UpdatePortfolioWorkDto extends createZodDto(
   updatePortfolioWorkSchema
 ) {}
 export class PublicPortfolioDto extends createZodDto(publicPortfolioSchema) {}
+export class PortfolioTestimonialListDto extends createZodDto(
+  portfolioTestimonialListSchema
+) {}
+export class PortfolioInquiryDto extends createZodDto(portfolioInquirySchema) {}
+export class PortfolioInquiryListDto extends createZodDto(
+  portfolioInquiryListSchema
+) {}
+export class PortfolioInquiryListQueryDto extends createZodDto(
+  portfolioInquiryListQuerySchema
+) {}
+export class HireTokenDto extends createZodDto(hireTokenSchema) {}
+export class HireInquiryInputDto extends createZodDto(hireInquiryInputSchema) {}
+export class PortalTestimonialDto extends createZodDto(
+  portalTestimonialSchema
+) {}
+export class PortalTestimonialInputDto extends createZodDto(
+  portalTestimonialInputSchema
+) {}

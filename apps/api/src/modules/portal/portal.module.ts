@@ -6,6 +6,7 @@ import { ContractsModule } from "../contracts/contracts.module.js"
 import { InvoicesModule } from "../invoices/invoices.module.js"
 import { PaymentAccountsModule } from "../payment-accounts/payment-accounts.module.js"
 import { PaymentsModule } from "../payments/payments.module.js"
+import { PortfolioModule } from "../portfolio/portfolio.module.js"
 import { QuotesModule } from "../quotes/quotes.module.js"
 import { WorkspaceProfileModule } from "../workspace/workspace-profile.module.js"
 import { PortalController } from "./portal.controller.js"
@@ -23,6 +24,7 @@ import { PortalService } from "./portal.service.js"
     PaymentsModule,
     PaymentAccountsModule,
     WorkspaceProfileModule,
+    PortfolioModule,
   ],
   controllers: [PortalController],
   providers: [PortalRepository, PortalService, PortalGuard],

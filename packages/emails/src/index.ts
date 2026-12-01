@@ -568,3 +568,50 @@ export function timesheetReviewedEmail(p: {
     text: `${line}${note ? `\n\n${note}` : ""}\n\nOpen your timesheet: ${p.url}`,
   }
 }
+
+/** Tells the business a client wrote a testimonial for their public page. */
+export function testimonialReceivedEmail(p: {
+  to: string
+  clientName: string
+  authorName: string
+  body: string
+  url: string
+}): EmailMessage {
+  const line = `${p.authorName} (${p.clientName}) wrote a testimonial for your public page. It isn't shown until you approve it.`
+  return {
+    to: p.to,
+    subject: `${p.clientName} left a testimonial`,
+    html: layout(
+      "New testimonial",
+      `<p>${esc(line)}</p><p style="white-space:pre-line;border-left:3px solid #d0d7d4;padding-left:12px">${esc(p.body)}</p>`,
+      { label: "Review it", url: p.url }
+    ),
+    text: `${line}\n\n"${p.body}"\n\nReview it: ${p.url}`,
+  }
+}
+
+/** Tells the business someone asked to hire them; replies go to that person. */
+export function hireInquiryEmail(p: {
+  to: string
+  name: string
+  email: string
+  company: string | null
+  budget: string | null
+  message: string
+  url: string
+}): EmailMessage {
+  const who = p.company ? `${p.name} (${p.company})` : p.name
+  const line = `${who} asked to hire you through your public page.`
+  const budget = p.budget ? `<p>Size: ${esc(p.budget)}</p>` : ""
+  return {
+    to: p.to,
+    replyTo: p.email,
+    subject: `${p.name} wants to hire you`,
+    html: layout(
+      "Someone wants to hire you",
+      `<p>${esc(line)}</p><p style="white-space:pre-line;border-left:3px solid #d0d7d4;padding-left:12px">${esc(p.message)}</p>${budget}<p>Reply to this email to answer ${esc(p.name)} at ${esc(p.email)}.</p>`,
+      { label: "Open your inbox", url: p.url }
+    ),
+    text: `${line}\n\n${p.message}\n${p.budget ? `\nSize: ${p.budget}\n` : ""}\nReply to this email to answer ${p.name} at ${p.email}.\n\n${p.url}`,
+  }
+}
