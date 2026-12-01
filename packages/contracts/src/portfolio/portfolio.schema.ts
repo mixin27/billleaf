@@ -3,6 +3,7 @@ import { z } from "zod"
 import { optionalText } from "../common/locale.js"
 import { currencyCodeSchema } from "../common/money.js"
 import { publicTestimonialSchema } from "./feedback.schema.js"
+import { portfolioRecapSchema } from "./recap.schema.js"
 import {
   PORTFOLIO_BADGE_KEYS,
   PORTFOLIO_STAGES,
@@ -275,6 +276,8 @@ export const portfolioSchema = z.object({
   snapshot: portfolioSnapshotSchema.nullable(),
   /** The plan includes work, stats and block order. */
   showcase: z.boolean(),
+  /** The yearly recap, in season only (December and January). */
+  recap: portfolioRecapSchema.nullable(),
   /** Waiting for the owner: testimonials to review, new inquiries. */
   pending: z.object({
     testimonials: z.number().int(),
@@ -305,5 +308,7 @@ export const publicPortfolioSchema = z.object({
   testimonials: z.array(publicTestimonialSchema),
   /** The "Hire me" button. */
   hire: z.object({ enabled: z.boolean(), intro: z.string().nullable() }),
+  /** The yearly recap, in season only (December and January). */
+  recap: portfolioRecapSchema.nullable(),
 })
 export type PublicPortfolio = z.infer<typeof publicPortfolioSchema>

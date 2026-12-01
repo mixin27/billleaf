@@ -6,12 +6,24 @@ import {
   portfolioServices,
   portfolioSnapshots,
   portfolioTestimonials,
+  portfolioYearRecaps,
   portfolioWork,
   projects,
   timeEntries,
 } from "@workspace/db"
 import { longestMonthlyRun, type PortfolioActivity } from "@workspace/contracts"
-import { and, asc, count, eq, isNotNull, sql, sum } from "drizzle-orm"
+import {
+  and,
+  asc,
+  count,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  sql,
+  sum,
+} from "drizzle-orm"
 
 import { RequestContext } from "../../common/context/request-context.js"
 import { InjectDb, type Database } from "../../core/database/database.module.js"
@@ -35,6 +47,7 @@ export type WorkValues = Partial<
   >
 >
 export type SnapshotRow = typeof portfolioSnapshots.$inferSelect
+export type RecapRow = typeof portfolioYearRecaps.$inferSelect
 
 /**
  * Data access for the portfolio. Workspace-scoped, except the lookups a
@@ -258,13 +271,78 @@ export class PortfolioRepository {
     return row!
   }
 
+  // ── Yearly recap ────────────────────────────────────────────────────
+
+  async recap(year: number): Promise<RecapRow | null> {
+    const [row] = await this.db
+      .select()
+      .from(portfolioYearRecaps)
+      .where(
+        and(
+          eq(portfolioYearRecaps.workspaceId, this.ws),
+          eq(portfolioYearRecaps.year, year)
+        )
+      )
+    return row ?? null
+  }
+
+  /** Saves the recap's figures; keeps when it was emailed. */
+  async saveRecap(
+    values: Omit<RecapRow, "workspaceId" | "emailedAt">
+  ): Promise<RecapRow> {
+    const [row] = await this.db
+      .insert(portfolioYearRecaps)
+      .values({ ...values, workspaceId: this.ws })
+      .onConflictDoUpdate({
+        target: [portfolioYearRecaps.workspaceId, portfolioYearRecaps.year],
+        set: values,
+      })
+      .returning()
+    return row!
+  }
+
+  /** Claims the recap email for `year`: true only for the first caller. */
+  async claimRecapEmail(year: number): Promise<boolean> {
+    const rows = await this.db
+      .update(portfolioYearRecaps)
+      .set({ emailedAt: new Date() })
+      .where(
+        and(
+          eq(portfolioYearRecaps.workspaceId, this.ws),
+          eq(portfolioYearRecaps.year, year),
+          isNull(portfolioYearRecaps.emailedAt)
+        )
+      )
+      .returning({ year: portfolioYearRecaps.year })
+    return rows.length > 0
+  }
+
   /**
    * What happened in the workspace, as counts only: paid invoices and the
    * clients they're for, how many were paid by their due date, the months
    * they were paid in, and finished tracked time. "Paid" is the same test
    * as the invoice list (issued, paid and credited at least the total).
+   *
+   * With `from` and/or `to` (to exclusive), only what happened then: an
+   * invoice by the day it was paid in full, time by when it started, a
+   * testimonial by when it was approved. The recap and ranking count a
+   * calendar year this way.
    */
-  async activity(): Promise<PortfolioActivity> {
+  async activity(
+    range: { from?: Date; to?: Date } = {}
+  ): Promise<PortfolioActivity> {
+    const paidOn = sql`coalesce(p.last_paid, i.issue_date)`
+    const inRange = sql.join(
+      [
+        range.from
+          ? sql`and ${paidOn} >= ${range.from.toISOString().slice(0, 10)}::date`
+          : sql``,
+        range.to
+          ? sql`and ${paidOn} < ${range.to.toISOString().slice(0, 10)}::date`
+          : sql``,
+      ],
+      sql` `
+    )
     const paid = await this.db.execute<{
       paid_invoices: number
       paid_clients: number
@@ -290,6 +368,7 @@ export class PortfolioRepository {
         and i.status = 'issued'
         and i.total > 0
         and (i.amount_paid + i.amount_credited) >= i.total
+        ${inRange}
     `)
     const [time] = await this.db
       .select({ seconds: sum(timeEntries.durationSeconds) })
@@ -297,7 +376,9 @@ export class PortfolioRepository {
       .where(
         and(
           eq(timeEntries.workspaceId, this.ws),
-          isNotNull(timeEntries.durationSeconds)
+          isNotNull(timeEntries.durationSeconds),
+          range.from ? gte(timeEntries.startedAt, range.from) : undefined,
+          range.to ? lt(timeEntries.startedAt, range.to) : undefined
         )
       )
     const [approved] = await this.db
@@ -306,7 +387,11 @@ export class PortfolioRepository {
       .where(
         and(
           eq(portfolioTestimonials.workspaceId, this.ws),
-          eq(portfolioTestimonials.status, "approved")
+          eq(portfolioTestimonials.status, "approved"),
+          range.from
+            ? gte(portfolioTestimonials.approvedAt, range.from)
+            : undefined,
+          range.to ? lt(portfolioTestimonials.approvedAt, range.to) : undefined
         )
       )
     const [org] = await this.db

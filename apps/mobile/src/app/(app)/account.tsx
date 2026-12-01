@@ -230,6 +230,15 @@ function PortfolioSection({ canRead }: { canRead: boolean }) {
               accessibilityHint="Opens your public page in your browser"
               onPress={() => open(row.url)}
             />
+            {row.recap ? (
+              <ListItem
+                title={`Your ${row.recap.year} recap`}
+                subtitle={row.recap.subtitle}
+                leading={<IconTile icon="star" tone="primary" />}
+                accessibilityHint="Opens your year on Billleaf as an image you can share"
+                onPress={() => share(row.recap!.url)}
+              />
+            ) : null}
           </>
         ) : (
           <ListItem

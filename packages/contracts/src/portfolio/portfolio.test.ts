@@ -20,6 +20,7 @@ import {
   updatePortfolioServiceSchema,
   updatePortfolioWorkSchema,
 } from "./portfolio.schema.js"
+import { recapYear, yearRange } from "./recap.schema.js"
 
 const activity = (
   over: Partial<PortfolioActivity> = {}
@@ -256,6 +257,22 @@ describe("portfolio updates", () => {
     // Sent empty: cleared.
     expect(updatePortfolioSchema.parse({ tagline: "" })).toEqual({
       tagline: null,
+    })
+  })
+})
+
+describe("recap season", () => {
+  it("shows this year in December and last year in January", () => {
+    expect(recapYear(new Date("2026-12-01T00:00:00Z"))).toBe(2026)
+    expect(recapYear(new Date("2027-01-31T23:59:59Z"))).toBe(2026)
+    expect(recapYear(new Date("2027-02-01T00:00:00Z"))).toBeNull()
+    expect(recapYear(new Date("2026-11-30T23:59:59Z"))).toBeNull()
+  })
+
+  it("covers the calendar year in UTC", () => {
+    expect(yearRange(2026)).toEqual({
+      from: new Date("2026-01-01T00:00:00Z"),
+      to: new Date("2027-01-01T00:00:00Z"),
     })
   })
 })

@@ -17,6 +17,7 @@ import { publicLogoUrl, statLines, tierCount } from "../public"
 import { BadgeShelf } from "./badge-shelf"
 import { HireMeButton } from "./hire-dialog"
 import { PageBeacon } from "./page-beacon"
+import { RecapSection } from "./recap-section"
 import { LeafMedallion } from "./leaf-medallion"
 
 /**
@@ -41,6 +42,12 @@ export function PublicPortfolioPage({
         <PageBeacon handle={p.handle} />
         <Hero p={p} />
         {p.leaf ? <Shelf p={p} /> : null}
+        {p.recap ? (
+          <RecapSection
+            recap={p.recap}
+            imageUrl={`/p/${p.handle}/recap-image`}
+          />
+        ) : null}
 
         {p.blocks.map((key) => {
           switch (key) {

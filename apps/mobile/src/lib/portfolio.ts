@@ -8,6 +8,8 @@ export type PortfolioRow =
       url: string
       /** "Leaf · 3 badges" */
       subtitle: string
+      /** In season (December, January): the yearly recap image. */
+      recap: { year: number; url: string; subtitle: string } | null
     }
   | { kind: "setup"; subtitle: string }
 
@@ -41,5 +43,15 @@ export function portfolioRow(
     kind: "published",
     url,
     subtitle: [url.replace(/^https?:\/\//, ""), ...parts].join(" · "),
+    recap: p.recap
+      ? {
+          year: p.recap.year,
+          url: `${url}/recap-image`,
+          subtitle:
+            p.recap.endLevel > p.recap.startLevel
+              ? `${p.recap.startLevelName} to ${p.recap.endLevelName}`
+              : p.recap.endLevelName,
+        }
+      : null,
   }
 }

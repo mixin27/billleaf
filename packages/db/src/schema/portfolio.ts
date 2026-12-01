@@ -216,3 +216,30 @@ export const portfolioPageStats = pgTable(
   },
   (t) => [primaryKey({ columns: [t.workspaceId, t.day] })]
 )
+
+/**
+ * The yearly recap per workspace (Portfolio P3): computed daily in season
+ * (December and January), read by the public page, the share image and
+ * the 1 January email. Bands and tiers only.
+ */
+export const portfolioYearRecaps = pgTable(
+  "portfolio_year_recaps",
+  {
+    workspaceId: uuid()
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    year: integer().notNull(),
+    startLevel: integer().notNull(),
+    endLevel: integer().notNull(),
+    /** `[{ key, tier }]` reached during the year. */
+    tiers: jsonb().$type<{ key: string; tier: number }[]>().notNull(),
+    clientsBand: text(),
+    hoursBand: text(),
+    rankBand: text(),
+    category: text(),
+    computedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** When the 1 January email went out (sent once). */
+    emailedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.year] })]
+)

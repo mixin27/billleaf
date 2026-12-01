@@ -1,6 +1,6 @@
 import { InjectQueue, Processor, WorkerHost } from "@nestjs/bullmq"
 import { Logger, type OnApplicationBootstrap } from "@nestjs/common"
-import type { Queue } from "bullmq"
+import type { Job, Queue } from "bullmq"
 import { ClsService } from "nestjs-cls"
 
 import type { RequestContextStore } from "../common/context/request-context.js"
@@ -37,26 +37,56 @@ export class PortfolioProcessor
       { pattern: "20 3 * * *" },
       { name: "snapshots", opts: { attempts: 1 } }
     )
+    // Last year's recap, emailed to owners of published pages on 1 January.
+    await this.queue.upsertJobScheduler(
+      "portfolio-recap-email",
+      { pattern: "0 9 1 1 *", tz: "UTC" },
+      { name: "recap-email", opts: { attempts: 1 } }
+    )
   }
 
-  async process() {
+  async process(job: Job) {
+    if (job.name === "recap-email") return this.recapEmails()
+    return this.snapshots()
+  }
+
+  /** Every published page, each in its own workspace context. */
+  private async eachPublished(
+    label: string,
+    work: () => Promise<unknown>
+  ): Promise<{ published: number; done: number }> {
     const workspaces = await this.repo.publishedWorkspaces()
     let done = 0
     for (const workspaceId of workspaces) {
       await this.cls.run(async () => {
         this.cls.set("workspaceId", workspaceId)
         try {
-          await this.portfolio.computeSnapshot()
+          await work()
           done++
         } catch (err) {
-          this.logger.error({ err, workspaceId }, "Portfolio snapshot failed")
+          this.logger.error({ err, workspaceId }, `Portfolio ${label} failed`)
         }
       })
     }
+    return { published: workspaces.length, done }
+  }
+
+  private async recapEmails() {
+    const year = new Date().getUTCFullYear() - 1
+    return this.eachPublished("recap email", () =>
+      this.portfolio.emailRecap(year)
+    )
+  }
+
+  private async snapshots() {
+    // In season, computeSnapshot also refreshes the yearly recap.
+    const result = await this.eachPublished("snapshot", () =>
+      this.portfolio.computeSnapshot()
+    )
     // Page analytics keep about 13 months (ADR-0023).
     await this.stats.prune(
       new Date(Date.now() - 400 * 24 * 3600_000).toISOString().slice(0, 10)
     )
-    return { published: workspaces.length, done }
+    return result
   }
 }

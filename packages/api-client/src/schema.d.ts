@@ -7723,6 +7723,34 @@ export interface components {
         computedAt: string
       } | null
       showcase: boolean
+      recap: {
+        year: number
+        startLevel: number
+        startLevelName: string
+        startStage: number
+        endLevel: number
+        endLevelName: string
+        endStage: number
+        tiers: {
+          /** @enum {string} */
+          key:
+            | "clients"
+            | "hours"
+            | "invoices"
+            | "onTime"
+            | "streak"
+            | "years"
+            | "kindWords"
+          label: string
+          tier: number
+          /** @enum {string} */
+          tierName: "Bronze" | "Silver" | "Gold" | "Platinum" | "Diamond"
+        }[]
+        clientsBand: string | null
+        hoursBand: string | null
+        rankBand: string | null
+        category: string | null
+      } | null
       pending: {
         testimonials: number
         inquiries: number
