@@ -49,8 +49,8 @@ Written down so they can be picked up later without re-research.
 
 - **Large text on iOS.** Android was checked at the largest font size (2×) and fixed (2026-11-30). Still to do: 2× text size on the **iPhone** simulator (avoid the iPad simulator: it pushes the Mac's load to ~400) for Home, Time, Money, More, Account, the timer and the forms.
 - **iOS Live Activity setup (the user's job).** The timer Live Activity target lives in `apps/mobile/targets/timer-activity`, built by `@bacons/apple-targets`. Before it can run:
-  1. register the widget bundle id `com.billleaf.app.timeractivity` (and its App Group, if one is used) in the Apple developer account;
-  2. set `ios.appleTeamId` in `apps/mobile/app.json`;
+  1. ~~register the widget bundle id `com.billleaf.app.timeractivity`~~ done 2026-12-01 (no App Group needed), with App Store profiles for both targets (see the iOS signing section of `apps/mobile/README.md`);
+  2. ~~set `ios.appleTeamId` in `apps/mobile/app.json`~~ done;
   3. run a signed build and check the Live Activity on a real iPhone (start, tick, stop from the app and from the activity).
 
 ## On hold

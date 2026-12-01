@@ -17,6 +17,8 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+# EAS local credentials (holds the .p12 password; see README)
+credentials.json
 # Firebase config for push (see README)
 google-services.json
 GoogleService-Info.plist

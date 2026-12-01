@@ -30,13 +30,34 @@ BILLLEAF_UPLOAD_KEY_PASSWORD=…
 
 `plugins/with-release-signing.js` writes the `release` signing config into `android/app/build.gradle` on every `expo prebuild`; without the properties, release builds fall back to the debug key. Check a build with `$ANDROID_HOME/build-tools/<version>/apksigner verify --print-certs app-release.apk`. Keep the `.jks` and its password backed up (a password manager): an installed app only updates from an APK signed with the same key, and on Google Play (with Play App Signing on) a lost upload key has to be reset through Play Console support. EAS Build ignores all this and signs with the credentials EAS holds; to use the same key there, upload the `.jks` with `eas credentials`.
 
+## iOS App Store signing
+
+Made by hand in the Apple Developer portal (team `J3T5Q8M599`), so nobody has to sign in to Xcode. Everything lives outside the repo, in `~/billleaf-ios-signing/`; keep a copy of that folder and the `.p12` password in a password manager.
+
+| Portal item                             | Name                                                                         | For                                        |
+| --------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------ |
+| Apple Distribution certificate          | (from `distribution.csr`, made with openssl; private key `distribution.key`) | both targets, valid to Dec 2027            |
+| App ID `com.billleaf.app`               | Billleaf                                                                     | Push Notifications                         |
+| App ID `com.billleaf.app.timeractivity` | Billleaf Timer Activity                                                      | the Live Activity widget (no capabilities) |
+| App Store profile                       | Billleaf App Store                                                           | `com.billleaf.app`                         |
+| App Store profile                       | Billleaf Timer App Store                                                     | `com.billleaf.app.timeractivity`           |
+| APNs key (`.p8`)                        | Billleaf APNs                                                                | push (Sandbox & Production, team scoped)   |
+
+EAS production builds use these files (`eas.json` → `production.ios.credentialsSource: "local"`) through `apps/mobile/credentials.json`, which is gitignored; copy `credentials.example.json` and fill in the paths and the `.p12` password. The keys `Billleaf` and `TimerActivity` are the Xcode target names. To make the `.p12` from the certificate and key (it asks for an export password):
+
+```bash
+cd ~/billleaf-ios-signing && openssl pkcs12 -export -legacy -inkey distribution.key -in distribution.pem -name "Billleaf Distribution" -out distribution.p12
+```
+
+(`distribution.pem` is `distribution.cer` converted: `openssl x509 -inform DER -in distribution.cer -out distribution.pem`.) `-legacy` keeps the `.p12` readable by Apple's tools. The profiles expire in Dec 2027 with the certificate: renew both, then update `credentials.json`. Adding a capability to an App ID makes its profile invalid; regenerate and download it again.
+
 ## Push notifications setup
 
 Push delivery needs an Expo project and Apple and Google credentials. The app builds and runs without them; it just can't get a push token. One-time setup:
 
 1. **Expo project.** Create a free account at expo.dev, then from `apps/mobile` run `npx eas-cli@latest login` and `npx eas-cli@latest init`. That writes `extra.eas.projectId` (and `owner`) into `app.json`: commit it.
 2. **Android (FCM).** In the Firebase console, add an Android app with package `com.billleaf.app` and download `google-services.json` into `apps/mobile/` (it's gitignored). `app.config.js` adds it to the build when the file is there (on EAS Build, upload it as a file environment variable named `GOOGLE_SERVICES_JSON`). Then upload an FCM V1 service-account key to Expo: `npx eas-cli@latest credentials` → Android → Google Service Account → "Push Notifications (FCM V1)". Test on an emulator with a **Google Play** system image.
-3. **iOS (APNs).** Needs the Apple Developer Program. `npx eas-cli@latest credentials` → iOS → Push Notifications: let it create an APNs key, or upload one. Pushes reach a real iPhone; the simulator only gets them with `xcrun simctl push` (below).
+3. **iOS (APNs).** Needs the Apple Developer Program. Upload the `Billleaf APNs` key (see iOS App Store signing): `npx eas-cli@latest credentials` → iOS → Push Notifications → use an existing key, with its Key ID and the team ID. Pushes reach a real iPhone; the simulator only gets them with `xcrun simctl push` (below).
 4. **Server.** Set `PUSH_PROVIDER=expo` on the API worker, and `EXPO_ACCESS_TOKEN` if you turned on "enhanced push security" for the project. Locally `PUSH_PROVIDER=log` (the default) writes each push to the worker's log instead.
 
 After changing `app.json` or adding the Firebase file, run `npx expo prebuild --clean` and rebuild, then check the emulator got the new build (`expo run:android` can build and still fail to install). The emulator needs internet for Firebase: if the app says notifications are on but no token reaches the API, and `adb shell ping firebaseinstallations.googleapis.com` says "unknown host", start the emulator with `-dns-server 8.8.8.8`.
