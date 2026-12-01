@@ -1,4 +1,5 @@
 import {
+  organization,
   portfolioInquiries,
   portfolioPages,
   portfolioSnapshots,
@@ -817,5 +818,118 @@ describe("portfolio yearly recap", () => {
     } finally {
       spy.mockRestore()
     }
+  })
+})
+
+describe("portfolio ranking", () => {
+  /** Opted-in, published pages in `category` with these year points. */
+  const others = async (category: string, points: number[]) => {
+    const tag = Math.random().toString(36).slice(2, 8)
+    const orgs = await t.db
+      .insert(organization)
+      .values(
+        points.map((_, i) => ({
+          name: `Rival ${tag} ${i}`,
+          slug: `rival-${tag}-${i}`,
+        }))
+      )
+      .returning({ id: organization.id })
+    await t.db.insert(portfolioPages).values(
+      orgs.map((o, i) => ({
+        workspaceId: o.id,
+        handle: `rival-${tag}-${i}`,
+        published: true,
+        ranked: true,
+        category,
+        blocks: [{ key: "leaf", enabled: true }],
+      }))
+    )
+    await t.db.insert(portfolioSnapshots).values(
+      orgs.map((o, i) => ({
+        workspaceId: o.id,
+        points: points[i]!,
+        stage: 1,
+        yearPoints: points[i]!,
+        stats: { clients: null, hours: null, onTimeRate: null, since: 2026 },
+      }))
+    )
+    return orgs.map((o) => o.id)
+  }
+
+  it("shows a band only to opted-in pages, with enough members, in the top 25%", async () => {
+    // A category of its own, so other tests' pages don't count.
+    const category = "consulting"
+    await t.db
+      .update(portfolioPages)
+      .set({ ranked: false })
+      .where(eq(portfolioPages.category, category))
+
+    const owner = new Client(t)
+    await owner.signUp("Ranked Owner")
+    const ws = await owner.createWorkspace("Ranked Studio")
+    const handle = `ranked-${Date.now().toString(36)}`
+    await owner.put("/v1/portfolio", { handle })
+    // Joining needs a category.
+    const noCategory = await owner.put("/v1/portfolio", { ranked: true })
+    expect(noCategory.status).toBe(400)
+    expect(noCategory.body.code).toBe("portfolio_category_required")
+    await owner.put("/v1/portfolio", { category, ranked: true })
+    await owner.post("/v1/portfolio/publish", { published: true })
+    await t.db
+      .update(portfolioSnapshots)
+      .set({ yearPoints: 1000 })
+      .where(eq(portfolioSnapshots.workspaceId, ws.id))
+
+    const svc = t.app.get(PortfolioService)
+    const leaf = async () =>
+      (
+        await t.app.inject({
+          method: "GET",
+          url: `/v1/public/portfolio/${handle}`,
+        })
+      ).json().leaf
+
+    // 19 members (us and 18 others): not enough to rank anyone.
+    await others(
+      category,
+      Array.from({ length: 18 }, (_, i) => 100 + i)
+    )
+    await svc.rankAll()
+    expect((await leaf()).rank).toBeNull()
+
+    // 20: first of 20 is the top 5%.
+    const more = await others(category, [50])
+    await svc.rankAll()
+    expect((await leaf()).rank).toEqual({
+      band: "Top 5%",
+      category: "Consulting",
+      year: new Date().getUTCFullYear(),
+    })
+    // The last of 20 gets nothing (never "bottom").
+    const [last] = await t.db
+      .select({ band: portfolioSnapshots.rankBand })
+      .from(portfolioSnapshots)
+      .where(eq(portfolioSnapshots.workspaceId, more[0]!))
+    expect(last?.band).toBeNull()
+    // The owner's settings see the same rank; never the position or points
+    // on the public page.
+    const page = (
+      await t.app.inject({
+        method: "GET",
+        url: `/v1/public/portfolio/${handle}`,
+      })
+    ).body
+    expect(page).not.toContain("yearPoints")
+    expect(page).not.toContain("1000")
+
+    // Opting out takes it off at once and out of the next ranking.
+    await owner.put("/v1/portfolio", { ranked: false })
+    expect((await leaf()).rank).toBeNull()
+    await svc.rankAll()
+    const [mine] = await t.db
+      .select({ band: portfolioSnapshots.rankBand })
+      .from(portfolioSnapshots)
+      .where(eq(portfolioSnapshots.workspaceId, ws.id))
+    expect(mine?.band).toBeNull()
   })
 })

@@ -12,6 +12,10 @@ import {
   DEFAULT_PORTFOLIO_BLOCKS,
   hoursBand,
   LEVEL_FROM,
+  PORTFOLIO_CATEGORIES,
+  RANK_BANDS,
+  RANK_MIN_MEMBERS,
+  type PortfolioCategory,
   levelFor,
   nextGoal,
   nextTierOf,
@@ -81,6 +85,8 @@ const toSettings = (p: PageRow): PortfolioSettings => ({
   blocks: normalizeBlocks(p.blocks),
   hireEnabled: p.hireEnabled,
   hireIntro: p.hireIntro,
+  category: (p.category as PortfolioCategory | null) ?? null,
+  ranked: p.ranked,
 })
 
 /** Every known block once, in the saved order, new ones appended. */
@@ -116,7 +122,8 @@ const toWork = (r: WorkRow): PortfolioWork => ({
 })
 
 /** The leaf from a saved snapshot (P1's one-off badges read as tiers). */
-function toLeaf(s: SnapshotRow): PortfolioLeaf {
+/** The leaf from a saved snapshot (`category`: the page's, for the rank). */
+function toLeaf(s: SnapshotRow, category: string | null): PortfolioLeaf {
   const { level, stage, stageName, levelName, progress } = levelFor(s.points)
   return {
     stage,
@@ -133,6 +140,16 @@ function toLeaf(s: SnapshotRow): PortfolioLeaf {
       next: nextTierOf(t.key, t.tier),
     })),
     nextGoal: s.nextGoal,
+    // This year's rank only (ADR-0024); the ranking job keeps it current.
+    rank:
+      s.rankBand && s.rankYear === new Date().getUTCFullYear() && category
+        ? {
+            band: s.rankBand,
+            category:
+              PORTFOLIO_CATEGORIES[category as PortfolioCategory] ?? category,
+            year: s.rankYear,
+          }
+        : null,
   }
 }
 
@@ -159,12 +176,17 @@ function toRecap(r: RecapRow): PortfolioRecap {
     clientsBand: r.clientsBand,
     hoursBand: r.hoursBand,
     rankBand: r.rankBand,
-    category: r.category,
+    category: r.category
+      ? (PORTFOLIO_CATEGORIES[r.category as PortfolioCategory] ?? r.category)
+      : null,
   }
 }
 
-const toSnapshot = (s: SnapshotRow): PortfolioSnapshot => ({
-  ...toLeaf(s),
+const toSnapshot = (
+  s: SnapshotRow,
+  category: string | null
+): PortfolioSnapshot => ({
+  ...toLeaf(s, category),
   points: s.points,
   stats: s.stats,
   computedAt: s.computedAt.toISOString(),
@@ -230,7 +252,9 @@ export class PortfolioService {
       settings: toSettings(page),
       services: services.map(toService),
       work: work.map(toWork),
-      snapshot: snapshot ? toSnapshot(snapshot) : null,
+      snapshot: snapshot
+        ? toSnapshot(snapshot, page.ranked ? page.category : null)
+        : null,
       showcase,
       recap: await this.recapForNow(),
       pending: { testimonials: testimonials + removals, inquiries },
@@ -251,6 +275,14 @@ export class PortfolioService {
     if (input.languages) values.languages = input.languages
     if (input.hireEnabled !== undefined) values.hireEnabled = input.hireEnabled
     if (input.hireIntro !== undefined) values.hireIntro = input.hireIntro
+    if (input.category !== undefined) values.category = input.category
+    if (input.ranked !== undefined) values.ranked = input.ranked
+    // The ranking compares within a category: joining needs one.
+    if ((values.ranked ?? page.ranked) && !(values.category ?? page.category))
+      throw new BadRequestException({
+        message: "Pick what you do to join the ranking",
+        code: "portfolio_category_required",
+      })
     if (input.blocks) values.blocks = normalizeBlocks(input.blocks)
     try {
       if (Object.keys(values).length) await this.repo.updatePage(values)
@@ -417,6 +449,13 @@ export class PortfolioService {
     return saved
   }
 
+  // ── Ranking (ADR-0024) ──────────────────────────────────────────────
+
+  /** Ranks every category for this year (the daily job, after snapshots). */
+  rankAll(now = new Date()) {
+    return this.repo.rankAll(now.getUTCFullYear(), RANK_MIN_MEMBERS, RANK_BANDS)
+  }
+
   // ── Yearly recap ────────────────────────────────────────────────────
 
   /**
@@ -552,7 +591,9 @@ export class PortfolioService {
         return rest
       }),
       stats: shows("stats") ? snapshot.stats : null,
-      leaf: shows("leaf") ? toLeaf(snapshot) : null,
+      leaf: shows("leaf")
+        ? toLeaf(snapshot, page.ranked ? page.category : null)
+        : null,
       testimonials,
       hire: { enabled: page.hireEnabled, intro: page.hireIntro },
       recap: shows("leaf") ? await this.recapForNow() : null,

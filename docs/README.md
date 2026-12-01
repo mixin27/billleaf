@@ -82,6 +82,7 @@ Customer and developer help pages are **not** here: they live in `apps/docs/cont
 | [0021](adr/0021-public-portfolio-from-daily-snapshots.md) | Public portfolio served from daily snapshots, never live data           | Accepted |
 | [0022](adr/0022-portfolio-inbox-and-testimonials.md)      | Portfolio writes go to an inbox; testimonials need consent and approval | Accepted |
 | [0023](adr/0023-portfolio-analytics-and-turnstile.md)     | Cookie-free portfolio analytics; Turnstile that fails open              | Accepted |
+| [0024](adr/0024-portfolio-ranking-as-bands.md)            | Portfolio ranking: opt-in, per category, top bands only                 | Accepted |
 
 New ADR: copy [the template](adr/template.md).
 

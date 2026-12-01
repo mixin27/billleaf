@@ -118,6 +118,74 @@ export class PortfolioRepository {
     return row ?? null
   }
 
+  /**
+   * The opt-in ranking for `year` (ADR-0024), across workspaces: clears
+   * every band, then, per category with at least `minMembers` opted-in,
+   * published pages with points this year, ranks them by this year's
+   * points and saves each page's band (null below the last). The year's
+   * recaps get the same band. One transaction; counts only, never shown.
+   */
+  async rankAll(
+    year: number,
+    minMembers: number,
+    bands: readonly { share: number; label: string }[]
+  ): Promise<{ category: string; members: number }[]> {
+    const bandCase = sql.join(
+      bands.map(
+        (b) => sql`when r.pos::numeric / r.n <= ${b.share} then ${b.label}`
+      ),
+      sql` `
+    )
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql`
+        update ${portfolioSnapshots}
+        set rank_band = null, rank_year = null
+        where rank_year is not null or rank_band is not null
+      `)
+      const members = await tx.execute<{ category: string; members: number }>(
+        sql`
+          select p.category, count(*)::int as members
+          from ${portfolioPages} p
+          join ${portfolioSnapshots} s on s.workspace_id = p.workspace_id
+          where p.published and p.ranked and p.category is not null
+            and s.year_points > 0
+          group by p.category
+        `
+      )
+      for (const row of members.rows) {
+        if (row.members < minMembers) continue
+        await tx.execute(sql`
+          with members as (
+            select s.workspace_id, s.year_points
+            from ${portfolioPages} p
+            join ${portfolioSnapshots} s on s.workspace_id = p.workspace_id
+            where p.published and p.ranked and p.category = ${row.category}
+              and s.year_points > 0
+          ), r as (
+            select workspace_id,
+              rank() over (order by year_points desc) as pos,
+              count(*) over () as n
+            from members
+          )
+          update ${portfolioSnapshots} s
+          set rank_band = case ${bandCase} else null end,
+              rank_year = ${year}
+          from r
+          where s.workspace_id = r.workspace_id
+        `)
+      }
+      await tx.execute(sql`
+        update ${portfolioYearRecaps} y
+        set rank_band = case when s.rank_year = ${year} then s.rank_band end,
+            category = p.category
+        from ${portfolioSnapshots} s
+        join ${portfolioPages} p on p.workspace_id = s.workspace_id
+        where y.workspace_id = s.workspace_id and y.year = ${year}
+      `)
+      return members.rows
+    })
+  }
+
   /** Every published page's workspace (the daily job). */
   async publishedWorkspaces(): Promise<string[]> {
     const rows = await this.db
