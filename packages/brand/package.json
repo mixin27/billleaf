@@ -11,6 +11,7 @@
   },
   "exports": {
     "./logo": "./src/logo.tsx",
+    "./growing-leaf": "./src/growing-leaf.tsx",
     "./svg/*": "./src/svg/*",
     "./assets/*": "./assets/*"
   },
