@@ -10,7 +10,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run && node scripts/check-colours.mjs",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "eas-build-post-install": "pnpm --filter @workspace/contracts --filter @workspace/api-client build"
   },
   "dependencies": {
     "@better-auth/expo": "1.7.25",
