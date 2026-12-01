@@ -6,6 +6,8 @@ import {
 import { eq } from "drizzle-orm"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
+import zlib from "node:zlib"
+
 import { MailService } from "../../src/mail/mail.service.js"
 
 import { Client, startApp, type TestApp } from "./harness.js"
@@ -492,5 +494,67 @@ describe("portfolio testimonials and hire me", () => {
       spy.mockRestore()
       vi.restoreAllMocks()
     }
+  })
+})
+
+describe("portfolio logo", () => {
+  /** A tiny valid PNG (1x1). */
+  const png = (() => {
+    const chunk = (type: string, data: Buffer) => {
+      const td = Buffer.concat([Buffer.from(type), data])
+      const len = Buffer.alloc(4)
+      len.writeUInt32BE(data.length)
+      const crc = Buffer.alloc(4)
+      crc.writeUInt32BE(zlib.crc32(td) >>> 0)
+      return Buffer.concat([len, td, crc])
+    }
+    const ihdr = Buffer.alloc(13)
+    ihdr.writeUInt32BE(1, 0)
+    ihdr.writeUInt32BE(1, 4)
+    ihdr.set([8, 6, 0, 0, 0], 8)
+    return Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      chunk("IHDR", ihdr),
+      chunk("IDAT", zlib.deflateSync(Buffer.from([0, 0x40, 0x80, 0x40, 0xff]))),
+      chunk("IEND", Buffer.alloc(0)),
+    ])
+  })()
+
+  it("serves the logo so other origins (the web page, previews) can show it", async () => {
+    const owner = new Client(t)
+    await owner.signUp("Logo Owner")
+    const ws = await owner.createWorkspace("Logo Studio")
+    await t.db
+      .update(workspaceSubscriptions)
+      .set({ planKey: "pro" })
+      .where(eq(workspaceSubscriptions.workspaceId, ws.id))
+    const boundary = "----billleaf-test"
+    const upload = await t.app.inject({
+      method: "PUT",
+      url: "/v1/workspace/logo",
+      headers: {
+        ...owner.headers(),
+        "content-type": `multipart/form-data; boundary=${boundary}`,
+      },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="logo.png"\r\nContent-Type: image/png\r\n\r\n`
+        ),
+        png,
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    })
+    expect(upload.statusCode).toBe(200)
+    const handle = `logo-${Date.now().toString(36)}`
+    await owner.put("/v1/portfolio", { handle })
+    await owner.post("/v1/portfolio/publish", { published: true })
+
+    const res = await t.app.inject({
+      method: "GET",
+      url: `/v1/public/portfolio/${handle}/logo`,
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.headers["content-type"]).toBe("image/png")
+    expect(res.headers["cross-origin-resource-policy"]).toBe("cross-origin")
   })
 })

@@ -46,7 +46,12 @@ export class PublicPortfolioController {
     return this.portfolio.publicPage(handle)
   }
 
-  /** The business logo (stable URL, unlike the 15-minute presigned one). */
+  /**
+   * The business logo (stable URL, unlike the 15-minute presigned one).
+   * Shown on billleaf.com and in link previews, which are other origins:
+   * it overrides helmet's same-origin resource policy, or browsers refuse
+   * to draw it.
+   */
   @Get(":handle/logo")
   async logo(
     @Param("handle") handle: string,
@@ -57,6 +62,7 @@ export class PublicPortfolioController {
     void reply
       .header("content-type", logo.contentType)
       .header("cache-control", "public, max-age=86400")
+      .header("cross-origin-resource-policy", "cross-origin")
     return logo.body
   }
 
