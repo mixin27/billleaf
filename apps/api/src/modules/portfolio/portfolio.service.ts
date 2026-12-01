@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Inject,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -10,6 +11,7 @@ import {
   type CreatePortfolioWorkInput,
   DEFAULT_PORTFOLIO_BLOCKS,
   hoursBand,
+  LEVEL_FROM,
   levelFor,
   nextGoal,
   nextTierOf,
@@ -19,6 +21,7 @@ import {
   type PortfolioBlock,
   type PortfolioBlockKey,
   type PortfolioLeaf,
+  type PortfolioRecap,
   type PortfolioService as PortfolioServiceItem,
   type PortfolioSettings,
   type PortfolioSnapshot,
@@ -28,6 +31,8 @@ import {
   PORTFOLIO_TIERS,
   pointsFrom,
   type PublicPortfolio,
+  recapYear,
+  yearRange,
   SHOWCASE_BLOCKS,
   tiersFor,
   type UpdatePortfolioInput,
@@ -37,12 +42,17 @@ import {
 
 import { EntitlementsService } from "../../billing/entitlements.service.js"
 import { RequestContext } from "../../common/context/request-context.js"
+import { yearRecapEmail } from "@workspace/emails"
+
+import { ENV, type Env } from "../../core/config/env.js"
 import { AuditService } from "../../iam/audit/audit.service.js"
+import { MailService } from "../../mail/mail.service.js"
 import { sniffImage } from "../files/files.service.js"
 import { WorkspaceProfileService } from "../workspace/workspace-profile.service.js"
 import {
   type PageRow,
   PortfolioRepository,
+  type RecapRow,
   type ServiceRow,
   type SnapshotRow,
   type WorkRow,
@@ -126,6 +136,33 @@ function toLeaf(s: SnapshotRow): PortfolioLeaf {
   }
 }
 
+/** A saved recap as the page shows it. */
+function toRecap(r: RecapRow): PortfolioRecap {
+  const start = levelFor(LEVEL_FROM[r.startLevel - 1] ?? 0)
+  const end = levelFor(LEVEL_FROM[r.endLevel - 1] ?? 0)
+  return {
+    year: r.year,
+    startLevel: start.level,
+    startLevelName: start.levelName,
+    startStage: start.stage,
+    endLevel: end.level,
+    endLevelName: end.levelName,
+    endStage: end.stage,
+    tiers: normalizeTiers(
+      r.tiers.map((t) => ({ ...t, earnedAt: r.computedAt.toISOString() }))
+    ).map((t) => ({
+      key: t.key,
+      label: PORTFOLIO_BADGES[t.key].label,
+      tier: t.tier,
+      tierName: PORTFOLIO_TIERS[t.tier - 1]!,
+    })),
+    clientsBand: r.clientsBand,
+    hoursBand: r.hoursBand,
+    rankBand: r.rankBand,
+    category: r.category,
+  }
+}
+
 const toSnapshot = (s: SnapshotRow): PortfolioSnapshot => ({
   ...toLeaf(s),
   points: s.points,
@@ -147,7 +184,9 @@ export class PortfolioService {
     private readonly entitlements: EntitlementsService,
     private readonly profile: WorkspaceProfileService,
     private readonly audit: AuditService,
-    private readonly feedback: PortfolioFeedbackRepository
+    private readonly feedback: PortfolioFeedbackRepository,
+    private readonly mail: MailService,
+    @Inject(ENV) private readonly env: Env
   ) {}
 
   // ── Owner ───────────────────────────────────────────────────────────
@@ -193,6 +232,7 @@ export class PortfolioService {
       work: work.map(toWork),
       snapshot: snapshot ? toSnapshot(snapshot) : null,
       showcase,
+      recap: await this.recapForNow(),
       pending: { testimonials: testimonials + removals, inquiries },
     }
   }
@@ -342,9 +382,10 @@ export class PortfolioService {
    * and stat bands.
    */
   async computeSnapshot(now = new Date()): Promise<SnapshotRow> {
-    const [activity, previous] = await Promise.all([
+    const [activity, previous, thisYear] = await Promise.all([
       this.repo.activity(),
       this.repo.snapshot(),
+      this.repo.activity(yearRange(now.getUTCFullYear())),
     ])
     const points = pointsFrom(activity)
     const tiers = tiersFor(
@@ -352,14 +393,14 @@ export class PortfolioService {
       normalizeTiers(previous?.badges ?? []),
       now
     )
-    return this.repo.saveSnapshot({
+    const saved = await this.repo.saveSnapshot({
       points,
       stage: levelFor(points).stage,
       badges: tiers,
       nextGoal: nextGoal(activity, tiers, now),
-      // The recap's year points and the ranking's band come from their own
-      // jobs; keep what they saved.
-      yearPoints: previous?.yearPoints ?? 0,
+      // Points earned this calendar year (the recap and the ranking).
+      yearPoints: pointsFrom(thisYear),
+      // The ranking's band comes from its own job; keep what it saved.
       rankBand: previous?.rankBand ?? null,
       rankYear: previous?.rankYear ?? null,
       stats: {
@@ -370,6 +411,91 @@ export class PortfolioService {
       },
       computedAt: now,
     })
+    // December and January: the yearly recap follows the snapshot.
+    const season = recapYear(now)
+    if (season !== null) await this.computeRecap(season, now)
+    return saved
+  }
+
+  // ── Yearly recap ────────────────────────────────────────────────────
+
+  /**
+   * Works out and saves the recap for `year`: the leaf on 1 January and
+   * at the year's end (or now), the badge tiers reached that year, and
+   * the year's clients and hours as bands.
+   */
+  async computeRecap(year: number, now = new Date()): Promise<RecapRow> {
+    const range = yearRange(year)
+    // Up to the end of today (paid dates are days), at most the year's end.
+    const tomorrow = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
+    )
+    const end = tomorrow < range.to ? tomorrow : range.to
+    const [before, upToEnd, during, snapshot, page] = await Promise.all([
+      this.repo.activity({ to: range.from }),
+      this.repo.activity({ to: end }),
+      this.repo.activity(range),
+      this.repo.snapshot(),
+      this.page(),
+    ])
+    const tiers = normalizeTiers(snapshot?.badges ?? []).filter(
+      (t) => new Date(t.earnedAt).getUTCFullYear() === year
+    )
+    return this.repo.saveRecap({
+      year,
+      startLevel: levelFor(pointsFrom(before)).level,
+      endLevel: levelFor(pointsFrom(upToEnd)).level,
+      tiers: tiers.map((t) => ({ key: t.key, tier: t.tier })),
+      clientsBand: clientsBand(during.paidClients),
+      hoursBand: hoursBand(during.trackedSeconds),
+      rankBand: snapshot?.rankYear === year ? snapshot.rankBand : null,
+      category: page.category,
+      computedAt: now,
+    })
+  }
+
+  /** The recap shown in season (December, January), else null. */
+  async recapForNow(now = new Date()): Promise<PortfolioRecap | null> {
+    const year = recapYear(now)
+    if (year === null) return null
+    const row =
+      (await this.repo.recap(year)) ?? (await this.computeRecap(year, now))
+    return toRecap(row)
+  }
+
+  /**
+   * The 1 January email with last year's recap, once per workspace and
+   * year. Returns whether it was sent.
+   */
+  async emailRecap(year: number, now = new Date()): Promise<boolean> {
+    const page = await this.page()
+    if (!page.published || !page.handle) return false
+    const row = await this.computeRecap(year, now)
+    if (row.emailedAt) return false
+    if (!(await this.repo.claimRecapEmail(year))) return false
+    const recap = toRecap(row)
+    const profile = await this.profile.get()
+    const to = profile.email
+      ? [profile.email]
+      : await this.feedback.ownerEmails()
+    const pageUrl = `${this.env.WEB_URL}/p/${page.handle}`
+    const growth =
+      recap.endLevel > recap.startLevel
+        ? `Your leaf grew from ${recap.startLevelName} to ${recap.endLevelName}.`
+        : `Your leaf is at ${recap.endLevelName}.`
+    for (const address of to)
+      await this.mail.send(
+        yearRecapEmail({
+          to: address,
+          businessName: profile.name,
+          year,
+          growth,
+          tiers: recap.tiers.map((t) => `${t.label}: ${t.tierName}`),
+          pageUrl,
+          imageUrl: `${pageUrl}/recap-image`,
+        })
+      )
+    return true
   }
 
   // ── Public ──────────────────────────────────────────────────────────
@@ -429,6 +555,7 @@ export class PortfolioService {
       leaf: shows("leaf") ? toLeaf(snapshot) : null,
       testimonials,
       hire: { enabled: page.hireEnabled, intro: page.hireIntro },
+      recap: shows("leaf") ? await this.recapForNow() : null,
     }
   }
 

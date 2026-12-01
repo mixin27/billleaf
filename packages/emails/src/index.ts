@@ -615,3 +615,28 @@ export function hireInquiryEmail(p: {
     text: `${line}\n\n${p.message}\n${p.budget ? `\nSize: ${p.budget}\n` : ""}\nReply to this email to answer ${p.name} at ${p.email}.\n\n${p.url}`,
   }
 }
+
+/** The owner's year in review on 1 January, with the share image. */
+export function yearRecapEmail(p: {
+  to: string
+  businessName: string
+  year: number
+  growth: string
+  tiers: string[]
+  pageUrl: string
+  imageUrl: string
+}): EmailMessage {
+  const tiers = p.tiers.length
+    ? `<p>Badges you levelled up:</p><ul>${p.tiers.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
+    : ""
+  return {
+    to: p.to,
+    subject: `${p.businessName}'s ${p.year} on Billleaf`,
+    html: layout(
+      `Your ${p.year} on Billleaf`,
+      `<p>${esc(p.growth)}</p>${tiers}<p><img src="${esc(p.imageUrl)}" alt="${esc(`${p.businessName}'s ${p.year} on Billleaf`)}" width="360" style="max-width:100%;border-radius:12px"></p><p>Share it: the image is at <a href="${esc(p.imageUrl)}">${esc(p.imageUrl)}</a>, and it's on your page until the end of January.</p>`,
+      { label: "See your page", url: p.pageUrl }
+    ),
+    text: `Your ${p.year} on Billleaf\n\n${p.growth}\n${p.tiers.length ? `\nBadges you levelled up:\n${p.tiers.map((t) => `- ${t}`).join("\n")}\n` : ""}\nShare image: ${p.imageUrl}\nYour page: ${p.pageUrl}`,
+  }
+}

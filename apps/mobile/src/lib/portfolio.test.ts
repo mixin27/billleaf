@@ -57,6 +57,7 @@ const page = (
     computedAt: "2026-12-01T00:00:00.000Z",
   },
   showcase: false,
+  recap: null,
   pending: { testimonials: 0, inquiries },
 })
 
@@ -66,6 +67,7 @@ describe("portfolioRow", () => {
       kind: "published",
       url: "https://billleaf.com/p/folio",
       subtitle: "billleaf.com/p/folio · Sprout II · 3 of 35 tiers",
+      recap: null,
     })
   })
 
@@ -73,6 +75,34 @@ describe("portfolioRow", () => {
     expect(portfolioRow(page({}, 2), "https://billleaf.com")).toMatchObject({
       subtitle:
         "billleaf.com/p/folio · Sprout II · 3 of 35 tiers · 2 new inquiries",
+    })
+  })
+
+  it("offers the yearly recap in season", () => {
+    const p = page()
+    p.recap = {
+      year: 2026,
+      startLevel: 2,
+      startLevelName: "Seed II",
+      startStage: 1,
+      endLevel: 5,
+      endLevelName: "Sprout II",
+      endStage: 2,
+      tiers: [],
+      clientsBand: "1+",
+      hoursBand: null,
+      rankBand: null,
+      category: null,
+    }
+    expect(portfolioRow(p, "https://billleaf.com")).toMatchObject({
+      recap: {
+        year: 2026,
+        url: "https://billleaf.com/p/folio/recap-image",
+        subtitle: "Seed II to Sprout II",
+      },
+    })
+    expect(portfolioRow(page(), "https://billleaf.com")).toMatchObject({
+      recap: null,
     })
   })
 

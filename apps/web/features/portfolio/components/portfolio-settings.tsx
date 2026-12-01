@@ -133,6 +133,7 @@ export function PortfolioSettings() {
         name={profile.data?.name ?? ""}
         handle={p.settings.handle}
         published={p.settings.published}
+        recap={p.recap}
       />
     </div>
   )
@@ -550,12 +551,14 @@ function LeafSection({
   name,
   handle,
   published,
+  recap,
 }: {
   snapshot: PortfolioSnapshot | null
   canManage: boolean
   name: string
   handle: string | null
   published: boolean
+  recap: Portfolio["recap"]
 }) {
   const refresh = useRefreshPortfolio()
   const card = handle ? `${portfolioUrl(handle)}/opengraph-image` : null
@@ -642,6 +645,43 @@ function LeafSection({
                 render={<a href={card} download={`${handle}-card.png`} />}
               >
                 Download card
+              </Button>
+            </div>
+          </div>
+        ) : null}
+        {recap && published && handle ? (
+          <div className="flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`${portfolioUrl(handle)}/recap-image`}
+              alt={`${name}'s ${recap.year} on Billleaf`}
+              width={160}
+              height={200}
+              className="w-40 rounded-lg border"
+            />
+            <div className="flex flex-col gap-2 text-sm">
+              <p className="font-medium">Your {recap.year} recap</p>
+              <p className="text-muted-foreground">
+                On your page until the end of January, and in an email on 1
+                January. {recap.startLevelName} to {recap.endLevelName}
+                {recap.tiers.length
+                  ? `, ${recap.tiers.length} ${recap.tiers.length === 1 ? "badge" : "badges"} levelled up`
+                  : ""}
+                .
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="self-start"
+                nativeButton={false}
+                render={
+                  <a
+                    href={`${portfolioUrl(handle)}/recap-image`}
+                    download={`${handle}-${recap.year}.png`}
+                  />
+                }
+              >
+                Download recap
               </Button>
             </div>
           </div>

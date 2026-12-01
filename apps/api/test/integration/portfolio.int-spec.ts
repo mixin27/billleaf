@@ -1,6 +1,7 @@
 import {
   portfolioInquiries,
   portfolioPages,
+  portfolioSnapshots,
   workspaceSubscriptions,
 } from "@workspace/db"
 import { eq } from "drizzle-orm"
@@ -8,7 +9,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 import zlib from "node:zlib"
 
+import { ClsService } from "nestjs-cls"
+
 import { ENV, type Env } from "../../src/core/config/env.js"
+import { PortfolioService } from "../../src/modules/portfolio/portfolio.service.js"
 import { MailService } from "../../src/mail/mail.service.js"
 
 import { Client, startApp, type TestApp } from "./harness.js"
@@ -731,6 +735,87 @@ describe("portfolio analytics and Turnstile", () => {
       fetchSpy.mockRestore()
       mailSpy.mockRestore()
       vi.restoreAllMocks()
+    }
+  })
+})
+
+describe("portfolio yearly recap", () => {
+  it("sums up the year on the page in season and emails it once", async () => {
+    const mail = t.app.get(MailService)
+    const sent: any[] = []
+    const spy = vi
+      .spyOn(mail, "send")
+      .mockImplementation(async (m) => void sent.push(m))
+    try {
+      const owner = new Client(t)
+      await owner.signUp("Recap Owner")
+      const ws = await owner.createWorkspace("Recap Studio")
+      const handle = `recap-${Date.now().toString(36)}`
+      await owner.put("/v1/portfolio", { handle })
+      const client = (await owner.post("/v1/clients", { name: "Year Client" }))
+        .body
+      const invoice = (
+        await owner.post("/v1/invoices", {
+          clientId: client.id,
+          lines: [{ description: "Work", quantity: 1, unitPrice: 10_000 }],
+        })
+      ).body
+      await owner.post(`/v1/invoices/${invoice.id}/issue`)
+      await owner.post(`/v1/invoices/${invoice.id}/payments`, {
+        amount: 10_000,
+      })
+      await owner.post("/v1/portfolio/publish", { published: true })
+
+      // Paid this year: it counts towards this year's points.
+      const [snap] = await t.db
+        .select({ yearPoints: portfolioSnapshots.yearPoints })
+        .from(portfolioSnapshots)
+        .where(eq(portfolioSnapshots.workspaceId, ws.id))
+      expect(snap?.yearPoints).toBe(35)
+
+      const year = new Date().getUTCFullYear()
+      const cls = t.app.get(ClsService)
+      const svc = t.app.get(PortfolioService)
+      const inWorkspace = <T>(fn: () => Promise<T>) =>
+        cls.run(async () => {
+          cls.set("workspaceId", ws.id)
+          return fn()
+        })
+
+      // In season (December 1st onwards), the public page has the recap.
+      const dec = new Date(Date.UTC(year, 11, 15))
+      const recap = await inWorkspace(() => svc.recapForNow(dec))
+      expect(recap).toMatchObject({
+        year,
+        startLevel: 1,
+        startLevelName: "Seed I",
+        endLevelName: "Seed III",
+        clientsBand: "1+",
+        hoursBand: null,
+        rankBand: null,
+      })
+      expect(recap!.tiers.map((t) => `${t.key}:${t.tierName}`)).toEqual([
+        "clients:Bronze",
+        "invoices:Bronze",
+      ])
+      // Out of season, nothing.
+      expect(
+        await inWorkspace(() => svc.recapForNow(new Date(Date.UTC(year, 5, 1))))
+      ).toBeNull()
+
+      // On 1 January: one email per workspace and year.
+      sent.length = 0
+      const jan = new Date(Date.UTC(year + 1, 0, 1, 9))
+      expect(await inWorkspace(() => svc.emailRecap(year, jan))).toBe(true)
+      expect(await inWorkspace(() => svc.emailRecap(year, jan))).toBe(false)
+      expect(sent).toHaveLength(1)
+      expect(sent[0].subject).toBe(`Recap Studio's ${year} on Billleaf`)
+      expect(sent[0].text).toContain(`/p/${handle}/recap-image`)
+      // Never money in it.
+      expect(sent[0].text).not.toContain("10000")
+      expect(sent[0].text).not.toContain("100.00")
+    } finally {
+      spy.mockRestore()
     }
   })
 })
