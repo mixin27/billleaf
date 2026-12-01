@@ -1,0 +1,263 @@
+import { z } from "zod"
+
+import { optionalText } from "../common/locale.js"
+import { currencyCodeSchema } from "../common/money.js"
+import {
+  PORTFOLIO_BADGES,
+  PORTFOLIO_STAGES,
+  portfolioHandleSchema,
+} from "./portfolio.js"
+
+/** The blocks of the public page, in the order the owner picks. */
+export const portfolioBlockKeySchema = z.enum([
+  "profile",
+  "services",
+  "work",
+  "stats",
+  "leaf",
+])
+export type PortfolioBlockKey = z.infer<typeof portfolioBlockKeySchema>
+
+/** Blocks that need the plan's portfolioShowcase feature. */
+export const SHOWCASE_BLOCKS: readonly PortfolioBlockKey[] = ["work", "stats"]
+
+/** A new page's blocks: everything on, in this order. */
+export const DEFAULT_PORTFOLIO_BLOCKS: PortfolioBlock[] = [
+  { key: "profile", enabled: true },
+  { key: "services", enabled: true },
+  { key: "work", enabled: true },
+  { key: "stats", enabled: true },
+  { key: "leaf", enabled: true },
+]
+
+export const portfolioBlockSchema = z.object({
+  key: portfolioBlockKeySchema,
+  enabled: z.boolean(),
+})
+export type PortfolioBlock = z.infer<typeof portfolioBlockSchema>
+
+const blocksSchema = z
+  .array(portfolioBlockSchema)
+  .max(5)
+  .refine(
+    (b) => new Set(b.map((x) => x.key)).size === b.length,
+    "Each block once"
+  )
+
+const languages = z.array(z.string().trim().min(1).max(40)).max(10)
+
+const website = z
+  .url()
+  .max(300)
+  .nullish()
+  .transform((v) => v ?? null)
+
+// ── Settings (owner) ──────────────────────────────────────────────────────
+
+export const portfolioSettingsSchema = z.object({
+  handle: z.string().nullable(),
+  published: z.boolean(),
+  publishedAt: z.iso.datetime().nullable(),
+  tagline: z.string().nullable(),
+  about: z.string().nullable(),
+  location: z.string().nullable(),
+  languages: z.array(z.string()),
+  website: z.string().nullable(),
+  blocks: z.array(portfolioBlockSchema),
+})
+export type PortfolioSettings = z.infer<typeof portfolioSettingsSchema>
+
+export const updatePortfolioSchema = z.object({
+  handle: portfolioHandleSchema.optional(),
+  tagline: optionalText(120),
+  about: optionalText(600),
+  location: optionalText(100),
+  languages: languages.optional(),
+  website: website.optional(),
+  blocks: blocksSchema.optional(),
+})
+export type UpdatePortfolioInput = z.input<typeof updatePortfolioSchema>
+
+export const publishPortfolioSchema = z.object({ published: z.boolean() })
+
+export const portfolioHandleCheckQuerySchema = z.object({
+  handle: z.string().max(60),
+})
+export const portfolioHandleCheckSchema = z.object({
+  handle: z.string(),
+  available: z.boolean(),
+  /** Why not (taken, reserved, invalid). */
+  reason: z.string().nullable(),
+})
+
+// ── Services ──────────────────────────────────────────────────────────────
+
+export const portfolioServiceSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  /** "From" price in minor units, with its currency (both or neither). */
+  fromAmount: z.number().int().nullable(),
+  currency: z.string().nullable(),
+  position: z.number().int(),
+})
+export type PortfolioService = z.infer<typeof portfolioServiceSchema>
+
+const serviceFields = {
+  title: z.string().trim().min(1, "Required").max(80),
+  description: optionalText(300),
+  fromAmount: z
+    .number()
+    .int()
+    .positive()
+    .max(1_000_000_000_00)
+    .nullish()
+    .transform((v) => v ?? null),
+  currency: currencyCodeSchema.nullish().transform((v) => v ?? null),
+  position: z.number().int().min(0).max(1000).optional(),
+}
+const priceNeedsCurrency = (v: {
+  fromAmount?: number | null
+  currency?: string | null
+}) => !v.fromAmount || Boolean(v.currency)
+
+export const createPortfolioServiceSchema = z
+  .object(serviceFields)
+  .refine(priceNeedsCurrency, {
+    message: "Pick the price's currency",
+    path: ["currency"],
+  })
+export type CreatePortfolioServiceInput = z.input<
+  typeof createPortfolioServiceSchema
+>
+
+export const updatePortfolioServiceSchema = z
+  .object({
+    ...serviceFields,
+    title: serviceFields.title.optional(),
+  })
+  .refine(priceNeedsCurrency, {
+    message: "Pick the price's currency",
+    path: ["currency"],
+  })
+export type UpdatePortfolioServiceInput = z.input<
+  typeof updatePortfolioServiceSchema
+>
+
+// ── Selected work ─────────────────────────────────────────────────────────
+
+export const portfolioWorkSchema = z.object({
+  id: z.string(),
+  projectId: z.string().nullable(),
+  title: z.string(),
+  summary: z.string().nullable(),
+  tags: z.array(z.string()),
+  year: z.number().int().nullable(),
+  /** Shown publicly; set only with the client's OK. */
+  clientName: z.string().nullable(),
+  position: z.number().int(),
+})
+export type PortfolioWork = z.infer<typeof portfolioWorkSchema>
+
+const workFields = {
+  projectId: z
+    .uuid()
+    .nullish()
+    .transform((v) => v ?? null),
+  title: z.string().trim().min(1, "Required").max(100),
+  summary: optionalText(500),
+  tags: z.array(z.string().trim().min(1).max(30)).max(8).optional(),
+  year: z
+    .number()
+    .int()
+    .min(1970)
+    .max(2100)
+    .nullish()
+    .transform((v) => v ?? null),
+  clientName: optionalText(120),
+  position: z.number().int().min(0).max(1000).optional(),
+}
+
+export const createPortfolioWorkSchema = z.object(workFields)
+export type CreatePortfolioWorkInput = z.input<typeof createPortfolioWorkSchema>
+
+export const updatePortfolioWorkSchema = z.object({
+  ...workFields,
+  title: workFields.title.optional(),
+})
+export type UpdatePortfolioWorkInput = z.input<typeof updatePortfolioWorkSchema>
+
+// ── The leaf and stats (from the daily snapshot) ──────────────────────────
+
+export const portfolioStatsSchema = z.object({
+  /** "50+", or null when there's nothing to show yet. */
+  clients: z.string().nullable(),
+  hours: z.string().nullable(),
+  /** Rounded down to 5; null with fewer than 5 paid invoices. */
+  onTimeRate: z.number().int().nullable(),
+  /** Year the workspace started on Billleaf. */
+  since: z.number().int(),
+})
+export type PortfolioStats = z.infer<typeof portfolioStatsSchema>
+
+export const portfolioBadgeSchema = z.object({
+  key: z.enum(
+    Object.keys(PORTFOLIO_BADGES) as [
+      keyof typeof PORTFOLIO_BADGES,
+      ...(keyof typeof PORTFOLIO_BADGES)[],
+    ]
+  ),
+  label: z.string(),
+  earnedAt: z.iso.datetime(),
+})
+
+export const portfolioLeafSchema = z.object({
+  /** 1 (seed) to 5 (tree). */
+  stage: z.number().int().min(1).max(5),
+  stageName: z.enum(PORTFOLIO_STAGES),
+  /** Towards the next stage, 0 to 1. */
+  progress: z.number().min(0).max(1),
+  badges: z.array(portfolioBadgeSchema),
+})
+export type PortfolioLeaf = z.infer<typeof portfolioLeafSchema>
+
+export const portfolioSnapshotSchema = portfolioLeafSchema.extend({
+  /** Owner only (never on the public page). */
+  points: z.number().int(),
+  stats: portfolioStatsSchema,
+  computedAt: z.iso.datetime(),
+})
+export type PortfolioSnapshot = z.infer<typeof portfolioSnapshotSchema>
+
+// ── What the owner's settings screen loads ────────────────────────────────
+
+export const portfolioSchema = z.object({
+  settings: portfolioSettingsSchema,
+  services: z.array(portfolioServiceSchema),
+  work: z.array(portfolioWorkSchema),
+  snapshot: portfolioSnapshotSchema.nullable(),
+  /** The plan includes work, stats and block order. */
+  showcase: z.boolean(),
+})
+export type Portfolio = z.infer<typeof portfolioSchema>
+
+// ── The public page (only what may be shown) ──────────────────────────────
+
+export const publicPortfolioSchema = z.object({
+  handle: z.string(),
+  name: z.string(),
+  /** Path of the logo on the API (/v1/public/portfolio/<handle>/logo). */
+  logoPath: z.string().nullable(),
+  tagline: z.string().nullable(),
+  about: z.string().nullable(),
+  location: z.string().nullable(),
+  languages: z.array(z.string()),
+  website: z.string().nullable(),
+  /** Enabled, allowed blocks, in order. */
+  blocks: z.array(portfolioBlockKeySchema),
+  services: z.array(portfolioServiceSchema.omit({ position: true })),
+  work: z.array(portfolioWorkSchema.omit({ position: true, projectId: true })),
+  stats: portfolioStatsSchema.nullable(),
+  leaf: portfolioLeafSchema.nullable(),
+})
+export type PublicPortfolio = z.infer<typeof publicPortfolioSchema>

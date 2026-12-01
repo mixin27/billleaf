@@ -14,6 +14,8 @@ export const QUEUES = {
   webhooks: "webhooks",
   /** Push notifications to the mobile app, and their delivery receipts. */
   push: "push",
+  /** Daily public-portfolio snapshots (points, stage, badges, bands). */
+  portfolio: "portfolio",
 } as const
 
 /**
@@ -42,7 +44,8 @@ export const QUEUES = {
       { name: QUEUES.billing },
       { name: QUEUES.exports },
       { name: QUEUES.webhooks },
-      { name: QUEUES.push }
+      { name: QUEUES.push },
+      { name: QUEUES.portfolio }
     ),
   ],
   exports: [BullModule],

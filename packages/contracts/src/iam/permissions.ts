@@ -100,6 +100,10 @@ export const PERMISSION_CATALOG = {
     record: "Record payments and issue receipts",
     refund: "Refund or void payments",
   },
+  portfolio: {
+    read: "View the workspace's public portfolio settings",
+    manage: "Edit, publish and unpublish the public portfolio",
+  },
 } as const satisfies Record<string, Record<string, string>>
 
 type Catalog = typeof PERMISSION_CATALOG

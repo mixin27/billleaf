@@ -23,6 +23,7 @@ import { ProjectsModule } from "./modules/projects/projects.module.js"
 import { AdminModule } from "./admin/admin.module.js"
 import { PaymentAccountsModule } from "./modules/payment-accounts/payment-accounts.module.js"
 import { PortalModule } from "./modules/portal/portal.module.js"
+import { PortfolioModule } from "./modules/portfolio/portfolio.module.js"
 import { RatesModule } from "./modules/rates/rates.module.js"
 import { TimeModule } from "./modules/time/time.module.js"
 import { WebhooksModule } from "./modules/webhooks/webhooks.module.js"
@@ -72,6 +73,7 @@ import { WorkspaceProfileModule } from "./modules/workspace/workspace-profile.mo
     WebhooksModule,
     NotificationsModule,
     PortalModule,
+    PortfolioModule,
     PaymentAccountsModule,
     AdminModule,
     DashboardModule,

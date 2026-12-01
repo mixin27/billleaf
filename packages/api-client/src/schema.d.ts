@@ -2916,6 +2916,134 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/portfolio": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["PortfolioController_get_v1"]
+    put: operations["PortfolioController_update_v1"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portfolio/handle-check": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["PortfolioController_checkHandle_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portfolio/publish": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["PortfolioController_publish_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portfolio/refresh": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["PortfolioController_refresh_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portfolio/services": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["PortfolioController_createService_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portfolio/services/{id}": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete: operations["PortfolioController_deleteService_v1"]
+    options?: never
+    head?: never
+    patch: operations["PortfolioController_updateService_v1"]
+    trace?: never
+  }
+  "/v1/portfolio/work": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["PortfolioController_createWork_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portfolio/work/{id}": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete: operations["PortfolioController_deleteWork_v1"]
+    options?: never
+    head?: never
+    patch: operations["PortfolioController_updateWork_v1"]
+    trace?: never
+  }
   "/v1/admin/overview": {
     parameters: {
       query?: never
@@ -3501,6 +3629,8 @@ export interface components {
         | "payment.read"
         | "payment.record"
         | "payment.refund"
+        | "portfolio.read"
+        | "portfolio.manage"
       )[]
       plan: {
         /** @enum {string} */
@@ -3510,6 +3640,7 @@ export interface components {
           recurringInvoices: boolean
           timeTracking: boolean
           customRoles: boolean
+          portfolioShowcase: boolean
         }
       }
     }
@@ -3571,6 +3702,8 @@ export interface components {
         | "payment.read"
         | "payment.record"
         | "payment.refund"
+        | "portfolio.read"
+        | "portfolio.manage"
       resource: string
       action: string
       description: string
@@ -3639,6 +3772,8 @@ export interface components {
         | "payment.read"
         | "payment.record"
         | "payment.refund"
+        | "portfolio.read"
+        | "portfolio.manage"
       )[]
       /** Format: date-time */
       createdAt: string
@@ -3705,6 +3840,8 @@ export interface components {
         | "payment.read"
         | "payment.record"
         | "payment.refund"
+        | "portfolio.read"
+        | "portfolio.manage"
       )[]
     }
     UpdateRoleDto: {
@@ -3766,6 +3903,8 @@ export interface components {
         | "payment.read"
         | "payment.record"
         | "payment.refund"
+        | "portfolio.read"
+        | "portfolio.manage"
       )[]
     }
     MemberDto_Output: {
@@ -7319,6 +7458,145 @@ export interface components {
         /** @enum {string} */
         status: "completed" | "refunded" | "void"
       }[]
+    }
+    PortfolioDto_Output: {
+      settings: {
+        handle: string | null
+        published: boolean
+        /** Format: date-time */
+        publishedAt: string | null
+        tagline: string | null
+        about: string | null
+        location: string | null
+        languages: string[]
+        website: string | null
+        blocks: {
+          /** @enum {string} */
+          key: "profile" | "services" | "work" | "stats" | "leaf"
+          enabled: boolean
+        }[]
+      }
+      services: {
+        id: string
+        title: string
+        description: string | null
+        fromAmount: number | null
+        currency: string | null
+        position: number
+      }[]
+      work: {
+        id: string
+        projectId: string | null
+        title: string
+        summary: string | null
+        tags: string[]
+        year: number | null
+        clientName: string | null
+        position: number
+      }[]
+      snapshot: {
+        stage: number
+        /** @enum {string} */
+        stageName: "seed" | "sprout" | "leaf" | "branch" | "tree"
+        progress: number
+        badges: {
+          /** @enum {string} */
+          key:
+            | "firstPaidInvoice"
+            | "firstClient"
+            | "tenClients"
+            | "hundredHours"
+            | "thousandHours"
+            | "oneYear"
+          label: string
+          /** Format: date-time */
+          earnedAt: string
+        }[]
+        points: number
+        stats: {
+          clients: string | null
+          hours: string | null
+          onTimeRate: number | null
+          since: number
+        }
+        /** Format: date-time */
+        computedAt: string
+      } | null
+      showcase: boolean
+    }
+    UpdatePortfolioDto: {
+      handle?: string
+      tagline?: string | null
+      about?: string | null
+      location?: string | null
+      languages?: string[]
+      /** Format: uri */
+      website?: string | null
+      blocks?: {
+        /** @enum {string} */
+        key: "profile" | "services" | "work" | "stats" | "leaf"
+        enabled: boolean
+      }[]
+    }
+    PortfolioHandleCheckDto_Output: {
+      handle: string
+      available: boolean
+      reason: string | null
+    }
+    PublishPortfolioDto: {
+      published: boolean
+    }
+    CreatePortfolioServiceDto: {
+      title: string
+      description?: string | null
+      fromAmount?: number | null
+      currency?: string | null
+      position?: number
+    }
+    PortfolioServiceDto_Output: {
+      id: string
+      title: string
+      description: string | null
+      fromAmount: number | null
+      currency: string | null
+      position: number
+    }
+    UpdatePortfolioServiceDto: {
+      title?: string
+      description?: string | null
+      fromAmount?: number | null
+      currency?: string | null
+      position?: number
+    }
+    CreatePortfolioWorkDto: {
+      /** Format: uuid */
+      projectId?: string | null
+      title: string
+      summary?: string | null
+      tags?: string[]
+      year?: number | null
+      clientName?: string | null
+      position?: number
+    }
+    PortfolioWorkDto_Output: {
+      id: string
+      projectId: string | null
+      title: string
+      summary: string | null
+      tags: string[]
+      year: number | null
+      clientName: string | null
+      position: number
+    }
+    UpdatePortfolioWorkDto: {
+      /** Format: uuid */
+      projectId?: string | null
+      title?: string
+      summary?: string | null
+      tags?: string[]
+      year?: number | null
+      clientName?: string | null
+      position?: number
     }
     AdminOverviewDto_Output: {
       users: {
@@ -13371,6 +13649,245 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+    }
+  }
+  PortfolioController_get_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_update_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdatePortfolioDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_checkHandle_v1: {
+    parameters: {
+      query: {
+        handle: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioHandleCheckDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_publish_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PublishPortfolioDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_refresh_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_createService_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreatePortfolioServiceDto"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioServiceDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_deleteService_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  PortfolioController_updateService_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdatePortfolioServiceDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioServiceDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_createWork_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreatePortfolioWorkDto"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioWorkDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_deleteWork_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  PortfolioController_updateWork_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdatePortfolioWorkDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioWorkDto_Output"]
+        }
       }
     }
   }

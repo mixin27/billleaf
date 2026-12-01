@@ -73,6 +73,7 @@ export const meSchema = z.object({
       recurringInvoices: z.boolean(),
       timeTracking: z.boolean(),
       customRoles: z.boolean(),
+      portfolioShowcase: z.boolean(),
     }),
   }),
 })
