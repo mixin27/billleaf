@@ -35,6 +35,7 @@ import {
 } from "../api/queries"
 import { moved, OrderButtons } from "./order-buttons"
 import { tierCount } from "../public"
+import { AnalyticsSection } from "./analytics-section"
 import { BadgeShelf } from "./badge-shelf"
 import { HireSection, TestimonialsSection } from "./feedback-sections"
 import { LeafMedallion } from "./leaf-medallion"
@@ -84,6 +85,7 @@ export function PortfolioSettings() {
         </a>
       </p>
       <AddressSection portfolio={p} canManage={canManage} />
+      <AnalyticsSection published={p.settings.published} />
       <HireSection portfolio={p} canManage={canManage} />
       <ProfileSection
         key={JSON.stringify([

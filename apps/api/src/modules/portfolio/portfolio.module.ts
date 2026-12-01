@@ -9,6 +9,8 @@ import { WorkspaceProfileModule } from "../workspace/workspace-profile.module.js
 import { PortfolioController } from "./portfolio.controller.js"
 import { PortfolioRepository } from "./portfolio.repository.js"
 import { PortfolioService } from "./portfolio.service.js"
+import { PortfolioAnalyticsRepository } from "./portfolio-analytics.repository.js"
+import { PortfolioAnalyticsService } from "./portfolio-analytics.service.js"
 import { PortfolioFeedbackRepository } from "./portfolio-feedback.repository.js"
 import { PortfolioFeedbackService } from "./portfolio-feedback.service.js"
 import { PublicPortfolioController } from "./public-portfolio.controller.js"
@@ -28,7 +30,14 @@ import { PublicPortfolioController } from "./public-portfolio.controller.js"
     PortfolioService,
     PortfolioFeedbackRepository,
     PortfolioFeedbackService,
+    PortfolioAnalyticsRepository,
+    PortfolioAnalyticsService,
   ],
-  exports: [PortfolioService, PortfolioRepository, PortfolioFeedbackService],
+  exports: [
+    PortfolioService,
+    PortfolioRepository,
+    PortfolioFeedbackService,
+    PortfolioAnalyticsRepository,
+  ],
 })
 export class PortfolioModule {}

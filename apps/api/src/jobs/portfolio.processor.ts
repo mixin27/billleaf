@@ -6,12 +6,13 @@ import { ClsService } from "nestjs-cls"
 import type { RequestContextStore } from "../common/context/request-context.js"
 import { QUEUES } from "../core/queue/queue.module.js"
 import { PortfolioRepository } from "../modules/portfolio/portfolio.repository.js"
+import { PortfolioAnalyticsRepository } from "../modules/portfolio/portfolio-analytics.repository.js"
 import { PortfolioService } from "../modules/portfolio/portfolio.service.js"
 
 /**
  * Daily: recompute every published portfolio's snapshot (points, stage,
  * badges, stat bands), each in its own workspace context. The public page
- * reads only these snapshots (ADR-0021).
+ * reads only these snapshots (ADR-0021). Then prune old page analytics.
  */
 @Processor(QUEUES.portfolio, { concurrency: 1 })
 export class PortfolioProcessor
@@ -24,7 +25,8 @@ export class PortfolioProcessor
     @InjectQueue(QUEUES.portfolio) private readonly queue: Queue,
     private readonly cls: ClsService<RequestContextStore>,
     private readonly repo: PortfolioRepository,
-    private readonly portfolio: PortfolioService
+    private readonly portfolio: PortfolioService,
+    private readonly stats: PortfolioAnalyticsRepository
   ) {
     super()
   }
@@ -51,6 +53,10 @@ export class PortfolioProcessor
         }
       })
     }
+    // Page analytics keep about 13 months (ADR-0023).
+    await this.stats.prune(
+      new Date(Date.now() - 400 * 24 * 3600_000).toISOString().slice(0, 10)
+    )
     return { published: workspaces.length, done }
   }
 }

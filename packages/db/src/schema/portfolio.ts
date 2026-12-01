@@ -1,12 +1,14 @@
 import {
   bigint,
   boolean,
+  date,
   index,
   integer,
   jsonb,
   pgTable,
   text,
   timestamp,
+  primaryKey,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
@@ -46,6 +48,10 @@ export const portfolioPages = pgTable(
     /** The "Hire me" button and form. */
     hireEnabled: boolean().notNull().default(true),
     hireIntro: text(),
+    /** For the opt-in ranking (ADR-0024): design, development, … */
+    category: text(),
+    /** Opted in to the ranking. */
+    ranked: boolean().notNull().default(false),
     ...timestamps,
   },
   (t) => [uniqueIndex().on(t.handle)]
@@ -110,6 +116,11 @@ export const portfolioSnapshots = pgTable("portfolio_snapshots", {
     .default([]),
   /** "Clients served: Silver at 5 clients" (worked out from exact counts). */
   nextGoal: text(),
+  /** Points earned this calendar year (UTC), for the recap and ranking. */
+  yearPoints: integer().notNull().default(0),
+  /** "Top 10%" in the category this year, or null (ADR-0024). */
+  rankBand: text(),
+  rankYear: integer(),
   /** `{ clients, hours, onTimeRate, since }` (bands, never money). */
   stats: jsonb()
     .$type<{
@@ -185,4 +196,23 @@ export const portfolioInquiries = pgTable(
     ...timestamps,
   },
   (t) => [index().on(t.workspaceId, t.status, t.createdAt)]
+)
+
+/**
+ * Page analytics (ADR-0023): counts per day, nothing about who. Unique
+ * visitors are told apart by a salted hash kept in Redis for that day only.
+ */
+export const portfolioPageStats = pgTable(
+  "portfolio_page_stats",
+  {
+    workspaceId: uuid()
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    day: date({ mode: "string" }).notNull(),
+    views: integer().notNull().default(0),
+    visitors: integer().notNull().default(0),
+    hireOpens: integer().notNull().default(0),
+    hireRequests: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.day] })]
 )

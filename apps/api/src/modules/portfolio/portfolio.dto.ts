@@ -1,4 +1,7 @@
 import {
+  pageEventSchema,
+  portfolioAnalyticsQuerySchema,
+  portfolioAnalyticsSchema,
   hireInquiryInputSchema,
   hireTokenSchema,
   portalTestimonialInputSchema,
@@ -63,4 +66,11 @@ export class PortalTestimonialDto extends createZodDto(
 ) {}
 export class PortalTestimonialInputDto extends createZodDto(
   portalTestimonialInputSchema
+) {}
+export class PageEventDto extends createZodDto(pageEventSchema) {}
+export class PortfolioAnalyticsDto extends createZodDto(
+  portfolioAnalyticsSchema
+) {}
+export class PortfolioAnalyticsQueryDto extends createZodDto(
+  portfolioAnalyticsQuerySchema
 ) {}

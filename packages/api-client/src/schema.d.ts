@@ -2964,6 +2964,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/portfolio/analytics": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["PortfolioController_analytics_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/v1/portfolio/handle-check": {
     parameters: {
       query?: never
@@ -7710,6 +7726,22 @@ export interface components {
       pending: {
         testimonials: number
         inquiries: number
+      }
+    }
+    PortfolioAnalyticsDto_Output: {
+      days: {
+        /** Format: date */
+        day: string
+        views: number
+        visitors: number
+        hireOpens: number
+        hireRequests: number
+      }[]
+      totals: {
+        views: number
+        visitors: number
+        hireOpens: number
+        hireRequests: number
       }
     }
     UpdatePortfolioDto: {
@@ -13993,6 +14025,27 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["PortfolioDto_Output"]
+        }
+      }
+    }
+  }
+  PortfolioController_analytics_v1: {
+    parameters: {
+      query?: {
+        days?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortfolioAnalyticsDto_Output"]
         }
       }
     }

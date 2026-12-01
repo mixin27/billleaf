@@ -38,6 +38,9 @@ Work we've agreed to do later, with enough detail to pick up without re-research
 - **Portfolio P2:** tiered badges, 15 leaf levels, a redesigned page and collector share card, testimonials through the client portal, and a "Hire me" inbox ([ADR-0022](../adr/0022-portfolio-inbox-and-testimonials.md)).
 - **Public portfolio (P1):** a public page per business at `/p/<handle>`, with profile, services, selected work and stat bands (Pro), and a leaf that grows from seed to tree with badges. It is built from a daily snapshot, never live business data. It has a share card, and Share and Open on the phone's Account screen ([ADR-0021](../adr/0021-public-portfolio-from-daily-snapshots.md), [proposal](portfolio.md)).
 
+- **Google Safe Browsing:** the review of billleaf.com passed (2026-12-01); Chrome no longer warns about the site.
+- **Portfolio P3 (in progress):** page analytics and Turnstile on Hire me ([ADR-0023](../adr/0023-portfolio-analytics-and-turnstile.md)); the yearly recap and the opt-in ranking next.
+
 ## Next, in order
 
 1. **Push on iOS:** the APNs key is on EAS and TestFlight builds are signed (see `apps/mobile/README.md`). Still to do: check delivery on a real iPhone. Android delivery works.
@@ -62,7 +65,7 @@ Written down so they can be picked up later without re-research.
 
 ### Online payments
 
-When a provider serves the operating country (a Merchant of Record for subscriptions, or a local gateway such as KBZPay / 2C2P merchant APIs):
+When a provider serves the operating country (a Merchant of Record for subscriptions, or a local gateway such as KBZPay merchant APIs). As of 2026-12-01, 2C2P doesn't support Myanmar, so this stays parked until a provider does:
 
 - **Subscriptions:** another `BillingProvider` adapter next to `manual`. Both can coexist, since each subscription records its provider.
 - **Invoices:** payment links on invoices and in the portal. Webhooks record payments and issue receipts automatically.
