@@ -21,20 +21,33 @@ const page = (over: Partial<Portfolio["settings"]> = {}): Portfolio => ({
   snapshot: {
     stage: 2,
     stageName: "sprout",
+    level: 5,
+    levelName: "Sprout II",
     progress: 0.4,
     points: 80,
     badges: [
       {
-        key: "firstClient",
-        label: "First client",
+        key: "clients",
+        label: "Clients served",
+        tier: 2,
+        tierName: "Silver",
         earnedAt: "2026-12-01T00:00:00.000Z",
+        next: { tierName: "Gold", threshold: 10, label: "Gold at 10 clients" },
       },
       {
-        key: "firstPaidInvoice",
-        label: "First paid invoice",
+        key: "invoices",
+        label: "Paid invoices",
+        tier: 1,
+        tierName: "Bronze",
         earnedAt: "2026-12-01T00:00:00.000Z",
+        next: {
+          tierName: "Silver",
+          threshold: 10,
+          label: "Silver at 10 paid invoices",
+        },
       },
     ],
+    nextGoal: "Clients served: Gold at 10 clients",
     stats: { clients: "1+", hours: null, onTimeRate: null, since: 2026 },
     computedAt: "2026-12-01T00:00:00.000Z",
   },
@@ -42,11 +55,11 @@ const page = (over: Partial<Portfolio["settings"]> = {}): Portfolio => ({
 })
 
 describe("portfolioRow", () => {
-  it("links to a published page, with its stage and badges", () => {
+  it("links to a published page, with its level and tiers", () => {
     expect(portfolioRow(page(), "https://billleaf.com/")).toEqual({
       kind: "published",
       url: "https://billleaf.com/p/folio",
-      subtitle: "billleaf.com/p/folio · Sprout · 2 badges",
+      subtitle: "billleaf.com/p/folio · Sprout II · 3 of 35 tiers",
     })
   })
 

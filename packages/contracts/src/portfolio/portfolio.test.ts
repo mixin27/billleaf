@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  badgesFor,
   clientsBand,
   hoursBand,
+  levelFor,
+  longestMonthlyRun,
+  nextGoal,
+  nextTierOf,
+  normalizeTiers,
   onTimeRate,
   type PortfolioActivity,
   pointsFrom,
   portfolioHandleSchema,
-  progressToNext,
   stageFor,
+  tiersFor,
 } from "./portfolio.js"
 import {
   updatePortfolioSchema,
@@ -25,6 +29,8 @@ const activity = (
   onTimeInvoices: 0,
   trackedSeconds: 0,
   paidMonths: 0,
+  bestStreak: 0,
+  approvedTestimonials: 0,
   since: "2026-11-01T00:00:00.000Z",
   ...over,
 })
@@ -54,39 +60,156 @@ describe("points and stages", () => {
     expect(stageFor(99_999)).toBe(5)
   })
 
-  it("measures progress within the stage", () => {
-    expect(progressToNext(0)).toBe(0)
-    expect(progressToNext(25)).toBe(0.5)
-    expect(progressToNext(125)).toBe(0.5)
-    expect(progressToNext(5000)).toBe(1)
+  it("counts approved testimonials", () => {
+    expect(pointsFrom(activity({ approvedTestimonials: 2 }))).toBe(30)
   })
 })
 
-describe("badges", () => {
-  const now = new Date("2026-12-01T00:00:00.000Z")
-
-  it("awards milestones once and keeps them", () => {
-    const first = badgesFor(
-      activity({ paidClients: 1, paidInvoices: 1 }),
-      [],
-      now
-    )
-    expect(first.map((b) => b.key)).toEqual(["firstPaidInvoice", "firstClient"])
-    // Counts dropped later (a voided invoice): the badges stay, with their date.
-    const later = badgesFor(activity(), first, new Date("2027-01-01"))
-    expect(later).toEqual(first)
+describe("levels", () => {
+  it("splits each stage into three levels", () => {
+    expect(levelFor(0)).toMatchObject({
+      level: 1,
+      stage: 1,
+      levelName: "Seed I",
+    })
+    expect(levelFor(16).level).toBe(1)
+    expect(levelFor(17)).toMatchObject({ level: 2, levelName: "Seed II" })
+    expect(levelFor(50)).toMatchObject({
+      level: 4,
+      stage: 2,
+      levelName: "Sprout I",
+    })
+    expect(levelFor(466)).toMatchObject({ level: 9, levelName: "Leaf III" })
+    expect(levelFor(1500)).toMatchObject({
+      level: 13,
+      stage: 5,
+      levelName: "Tree I",
+    })
+    expect(levelFor(4000)).toMatchObject({
+      level: 15,
+      progress: 1,
+      levelName: "Tree III",
+    })
   })
 
-  it("counts hours and a year on Billleaf", () => {
-    const keys = badgesFor(
+  it("agrees with the stage and measures progress within the level", () => {
+    for (const p of [0, 49, 50, 199, 200, 599, 600, 1499, 1500, 9000])
+      expect(levelFor(p).stage).toBe(stageFor(p))
+    expect(levelFor(75).progress).toBe(0.5)
+  })
+})
+
+describe("badge tiers", () => {
+  const now = new Date("2026-12-01T00:00:00.000Z")
+
+  it("levels badges up at their thresholds", () => {
+    const tiers = tiersFor(
       activity({
-        trackedSeconds: 1200 * 3600,
-        since: "2025-11-01T00:00:00.000Z",
+        paidClients: 7,
+        paidInvoices: 12,
+        trackedSeconds: 150 * 3600,
       }),
       [],
       now
-    ).map((b) => b.key)
-    expect(keys).toEqual(["hundredHours", "thousandHours", "oneYear"])
+    )
+    expect(tiers.map((t) => [t.key, t.tier])).toEqual([
+      ["clients", 2],
+      ["hours", 2],
+      ["invoices", 2],
+    ])
+  })
+
+  it("keeps the highest tier ever reached, with its date", () => {
+    const first = tiersFor(activity({ paidClients: 10 }), [], now)
+    const later = tiersFor(
+      activity({ paidClients: 4 }),
+      first,
+      new Date("2027-01-01")
+    )
+    expect(later).toEqual(first)
+    const up = tiersFor(
+      activity({ paidClients: 25 }),
+      first,
+      new Date("2027-02-01")
+    )
+    expect(up[0]).toEqual({
+      key: "clients",
+      tier: 4,
+      earnedAt: "2027-02-01T00:00:00.000Z",
+    })
+  })
+
+  it("needs five paid invoices before on-time counts", () => {
+    const few = tiersFor(
+      activity({ paidInvoices: 4, onTimeInvoices: 4 }),
+      [],
+      now
+    )
+    expect(few.find((t) => t.key === "onTime")).toBeUndefined()
+    const many = tiersFor(
+      activity({ paidInvoices: 20, onTimeInvoices: 19 }),
+      [],
+      now
+    )
+    expect(many.find((t) => t.key === "onTime")?.tier).toBe(4)
+  })
+
+  it("counts years, the streak and kind words", () => {
+    const tiers = tiersFor(
+      activity({
+        since: "2023-11-01T00:00:00.000Z",
+        bestStreak: 12,
+        approvedTestimonials: 3,
+      }),
+      [],
+      now
+    )
+    expect(Object.fromEntries(tiers.map((t) => [t.key, t.tier]))).toEqual({
+      streak: 3,
+      years: 3,
+      kindWords: 2,
+    })
+  })
+
+  it("names the next tier and the closest goal", () => {
+    expect(nextTierOf("clients", 1)?.label).toBe("Silver at 5 clients")
+    expect(nextTierOf("onTime", 0)?.label).toBe("Bronze at 75% paid on time")
+    expect(nextTierOf("hours", 3)?.label).toBe("Platinum at 1,000 hours")
+    expect(nextTierOf("clients", 5)).toBeNull()
+    const a = activity({ paidClients: 4, trackedSeconds: 20 * 3600 })
+    // 4 of 5 clients is closer than 20 of 100 hours.
+    expect(nextGoal(a, tiersFor(a, [], now), now)).toBe(
+      "Clients served: Silver at 5 clients"
+    )
+  })
+
+  it("turns P1's badges into tiers", () => {
+    expect(
+      normalizeTiers([
+        { key: "firstClient", earnedAt: "2026-11-01T00:00:00.000Z" },
+        { key: "tenClients", earnedAt: "2026-11-20T00:00:00.000Z" },
+        { key: "thousandHours", earnedAt: "2026-11-21T00:00:00.000Z" },
+        { key: "gone", earnedAt: "2026-11-21T00:00:00.000Z" },
+        { key: "years", tier: 1, earnedAt: "2026-11-22T00:00:00.000Z" },
+      ])
+    ).toEqual([
+      { key: "clients", tier: 3, earnedAt: "2026-11-20T00:00:00.000Z" },
+      { key: "hours", tier: 4, earnedAt: "2026-11-21T00:00:00.000Z" },
+      { key: "years", tier: 1, earnedAt: "2026-11-22T00:00:00.000Z" },
+    ])
+  })
+})
+
+describe("monthly streak", () => {
+  it("finds the longest run of consecutive months", () => {
+    expect(longestMonthlyRun([])).toBe(0)
+    expect(longestMonthlyRun(["2026-03"])).toBe(1)
+    expect(
+      longestMonthlyRun(["2026-01", "2025-11", "2025-12", "2026-03", "2026-01"])
+    ).toBe(3)
+    expect(
+      longestMonthlyRun(["2025-12", "2026-01", "2026-02", "2026-02"])
+    ).toBe(3)
   })
 })
 

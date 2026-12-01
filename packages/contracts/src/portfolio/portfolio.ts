@@ -30,6 +30,8 @@ export const PORTFOLIO_POINTS = {
   per10Hours: 1,
   /** Each month with a paid invoice. */
   activeMonth: 10,
+  /** Each testimonial the owner approved. */
+  testimonial: 15,
 } as const
 
 /** What the snapshot job counts (only things that happened). */
@@ -44,6 +46,10 @@ export type PortfolioActivity = {
   trackedSeconds: number
   /** Months with at least one invoice paid in full. */
   paidMonths: number
+  /** The longest run of consecutive months with a paid invoice. */
+  bestStreak: number
+  /** Testimonials the owner approved. */
+  approvedTestimonials: number
   /** When the workspace was created (ISO). */
   since: string
 }
@@ -54,7 +60,8 @@ export function pointsFrom(a: PortfolioActivity): number {
     a.paidClients * PORTFOLIO_POINTS.client +
     a.paidInvoices * PORTFOLIO_POINTS.paidInvoice +
     Math.floor(hours / 10) * PORTFOLIO_POINTS.per10Hours +
-    a.paidMonths * PORTFOLIO_POINTS.activeMonth
+    a.paidMonths * PORTFOLIO_POINTS.activeMonth +
+    a.approvedTestimonials * PORTFOLIO_POINTS.testimonial
   )
 }
 
@@ -67,59 +74,257 @@ export function stageFor(points: number): number {
   return stage
 }
 
-/** How far towards the next stage, 0 to 1 (1 once it's a tree). */
-export function progressToNext(points: number): number {
-  const stage = stageFor(points)
-  if (stage >= STAGE_FROM.length) return 1
-  const from = STAGE_FROM[stage - 1]!
-  const to = STAGE_FROM[stage]!
-  return Math.max(0, Math.min(1, (points - from) / (to - from)))
+/**
+ * Points needed for each of the 15 leaf levels: three per stage (Sprout I,
+ * II, III), so progress shows more often. Each stage's first level starts
+ * at its STAGE_FROM.
+ */
+export const LEVEL_FROM = [
+  0, 17, 34, 50, 100, 150, 200, 333, 466, 600, 900, 1200, 1500, 2500, 4000,
+] as const
+
+export type PortfolioLevel = {
+  /** 1 to 15. */
+  level: number
+  /** 1 (seed) to 5 (tree). */
+  stage: number
+  stageName: PortfolioStageName
+  /** "Sprout II". */
+  levelName: string
+  /** Towards the next level, 0 to 1 (1 at the top). */
+  progress: number
 }
 
-/** Milestones: earned once and kept. */
+const ROMAN = ["I", "II", "III"] as const
+
+export function levelFor(points: number): PortfolioLevel {
+  let i = 0
+  LEVEL_FROM.forEach((from, j) => {
+    if (points >= from) i = j
+  })
+  const stage = Math.floor(i / 3) + 1
+  const stageName = PORTFOLIO_STAGES[stage - 1]!
+  const next = LEVEL_FROM[i + 1]
+  const progress =
+    next === undefined
+      ? 1
+      : Math.max(
+          0,
+          Math.min(1, (points - LEVEL_FROM[i]!) / (next - LEVEL_FROM[i]!))
+        )
+  return {
+    level: i + 1,
+    stage,
+    stageName,
+    levelName: `${stageName[0]!.toUpperCase()}${stageName.slice(1)} ${ROMAN[i % 3]}`,
+    progress,
+  }
+}
+
+/** Badge tiers, lowest first. Each tier changes the badge's shape. */
+export const PORTFOLIO_TIERS = [
+  "Bronze",
+  "Silver",
+  "Gold",
+  "Platinum",
+  "Diamond",
+] as const
+export type PortfolioTierName = (typeof PORTFOLIO_TIERS)[number]
+
+const years = (a: PortfolioActivity, now: Date) =>
+  Math.floor((now.getTime() - Date.parse(a.since)) / (365.25 * 24 * 3600_000))
+
+/**
+ * The badges: each levels up through five tiers at these thresholds
+ * (rounded numbers, so a tier never reveals an exact count).
+ */
 export const PORTFOLIO_BADGES = {
-  firstPaidInvoice: "First paid invoice",
-  firstClient: "First client",
-  tenClients: "10 clients",
-  hundredHours: "100 hours",
-  thousandHours: "1,000 hours",
-  oneYear: "One year on Billleaf",
-} as const
+  clients: {
+    label: "Clients served",
+    unit: "clients",
+    thresholds: [1, 5, 10, 25, 50],
+    value: (a: PortfolioActivity) => a.paidClients,
+  },
+  hours: {
+    label: "Hours tracked",
+    unit: "hours",
+    thresholds: [10, 100, 500, 1000, 5000],
+    value: (a: PortfolioActivity) => a.trackedSeconds / 3600,
+  },
+  invoices: {
+    label: "Paid invoices",
+    unit: "paid invoices",
+    thresholds: [1, 10, 50, 100, 500],
+    value: (a: PortfolioActivity) => a.paidInvoices,
+  },
+  onTime: {
+    label: "Paid on time",
+    unit: "% paid on time",
+    thresholds: [75, 85, 90, 95, 98],
+    value: (a: PortfolioActivity) =>
+      onTimeRate(a.paidInvoices, a.onTimeInvoices) ?? 0,
+  },
+  streak: {
+    label: "Monthly streak",
+    unit: "months in a row",
+    thresholds: [3, 6, 12, 24, 36],
+    value: (a: PortfolioActivity) => a.bestStreak,
+  },
+  years: {
+    label: "Years on Billleaf",
+    unit: "years",
+    thresholds: [1, 2, 3, 5, 10],
+    value: (a: PortfolioActivity, now: Date) => years(a, now),
+  },
+  kindWords: {
+    label: "Kind words",
+    unit: "testimonials",
+    thresholds: [1, 3, 10, 25, 50],
+    value: (a: PortfolioActivity) => a.approvedTestimonials,
+  },
+} as const satisfies Record<
+  string,
+  {
+    label: string
+    unit: string
+    thresholds: readonly [number, number, number, number, number]
+    value: (a: PortfolioActivity, now: Date) => number
+  }
+>
 export type PortfolioBadgeKey = keyof typeof PORTFOLIO_BADGES
+export const PORTFOLIO_BADGE_KEYS = Object.keys(
+  PORTFOLIO_BADGES
+) as PortfolioBadgeKey[]
 
-export type EarnedBadge = { key: PortfolioBadgeKey; earnedAt: string }
+/** A badge at a tier (1 Bronze to 5 Diamond), and when it got there. */
+export type EarnedTier = {
+  key: PortfolioBadgeKey
+  tier: number
+  earnedAt: string
+}
 
-const earned: Record<
-  PortfolioBadgeKey,
-  (a: PortfolioActivity, now: Date) => boolean
-> = {
-  firstPaidInvoice: (a) => a.paidInvoices >= 1,
-  firstClient: (a) => a.paidClients >= 1,
-  tenClients: (a) => a.paidClients >= 10,
-  hundredHours: (a) => a.trackedSeconds >= 100 * 3600,
-  thousandHours: (a) => a.trackedSeconds >= 1000 * 3600,
-  oneYear: (a, now) =>
-    now.getTime() - Date.parse(a.since) >= 365 * 24 * 3600_000,
+/** "Silver at 5 clients"; null at Diamond. */
+export function nextTierOf(key: PortfolioBadgeKey, tier: number) {
+  if (tier >= PORTFOLIO_TIERS.length) return null
+  const b = PORTFOLIO_BADGES[key]
+  const threshold = b.thresholds[tier]!
+  const tierName = PORTFOLIO_TIERS[tier]!
+  const amount =
+    key === "onTime"
+      ? `${threshold}${b.unit}`
+      : `${threshold.toLocaleString("en-US")} ${b.unit}`
+  return { tierName, threshold, label: `${tierName} at ${amount}` }
+}
+
+/** P1's one-off badges, as the tier each one proves. */
+const LEGACY: Record<string, [PortfolioBadgeKey, number]> = {
+  firstPaidInvoice: ["invoices", 1],
+  firstClient: ["clients", 1],
+  tenClients: ["clients", 3],
+  hundredHours: ["hours", 2],
+  thousandHours: ["hours", 4],
+  oneYear: ["years", 1],
 }
 
 /**
- * The badges earned so far: the ones already earned (kept even if counts
- * drop later) plus any new ones, dated `now`. In the order of
- * PORTFOLIO_BADGES.
+ * Saved badges in either shape (P1's `{ key, earnedAt }` or tiers), as
+ * tiers: the highest per badge, in PORTFOLIO_BADGES order.
  */
-export function badgesFor(
+export function normalizeTiers(
+  saved: readonly { key: string; tier?: number; earnedAt: string }[]
+): EarnedTier[] {
+  const best = new Map<PortfolioBadgeKey, EarnedTier>()
+  for (const s of saved) {
+    const [key, tier] =
+      s.key in PORTFOLIO_BADGES && s.tier
+        ? [s.key as PortfolioBadgeKey, s.tier]
+        : (LEGACY[s.key] ?? [null, 0])
+    if (!key || tier < 1) continue
+    const had = best.get(key)
+    if (!had || tier > had.tier)
+      best.set(key, { key, tier: Math.min(tier, 5), earnedAt: s.earnedAt })
+  }
+  return PORTFOLIO_BADGE_KEYS.flatMap((k) => {
+    const t = best.get(k)
+    return t ? [t] : []
+  })
+}
+
+/** The tier `value` reaches for a badge (0: none yet). */
+function tierFor(key: PortfolioBadgeKey, value: number): number {
+  let tier = 0
+  PORTFOLIO_BADGES[key].thresholds.forEach((t, i) => {
+    if (value >= t) tier = i + 1
+  })
+  return tier
+}
+
+/**
+ * Each badge's tier: the highest ever reached (kept even if counts drop
+ * later), dated when it was reached. In PORTFOLIO_BADGES order; badges
+ * not started yet are left out.
+ */
+export function tiersFor(
   a: PortfolioActivity,
-  previous: readonly EarnedBadge[],
+  previous: readonly EarnedTier[],
   now: Date
-): EarnedBadge[] {
-  const had = new Map(previous.map((b) => [b.key, b.earnedAt]))
-  return (Object.keys(PORTFOLIO_BADGES) as PortfolioBadgeKey[]).flatMap(
-    (key) => {
-      const at = had.get(key)
-      if (at) return [{ key, earnedAt: at }]
-      return earned[key](a, now) ? [{ key, earnedAt: now.toISOString() }] : []
-    }
-  )
+): EarnedTier[] {
+  const had = new Map(previous.map((t) => [t.key, t]))
+  return PORTFOLIO_BADGE_KEYS.flatMap((key) => {
+    const reached = tierFor(key, PORTFOLIO_BADGES[key].value(a, now))
+    const before = had.get(key)
+    if (before && before.tier >= reached) return [before]
+    return reached > 0
+      ? [{ key, tier: reached, earnedAt: now.toISOString() }]
+      : []
+  })
+}
+
+/**
+ * The goal to show next: the badge closest (by share of the way) to its
+ * next tier. Null once everything is Diamond.
+ */
+export function nextGoal(
+  a: PortfolioActivity,
+  tiers: readonly EarnedTier[],
+  now: Date
+): string | null {
+  const at = new Map(tiers.map((t) => [t.key, t.tier]))
+  let best: { label: string; share: number } | null = null
+  for (const key of PORTFOLIO_BADGE_KEYS) {
+    const tier = at.get(key) ?? 0
+    const next = nextTierOf(key, tier)
+    if (!next) continue
+    const share = PORTFOLIO_BADGES[key].value(a, now) / next.threshold
+    if (!best || share > best.share)
+      best = {
+        label: `${PORTFOLIO_BADGES[key].label}: ${next.label}`,
+        share,
+      }
+  }
+  return best?.label ?? null
+}
+
+/**
+ * The longest run of consecutive months in `months` ("YYYY-MM", any
+ * order, duplicates fine).
+ */
+export function longestMonthlyRun(months: readonly string[]): number {
+  const idx = [
+    ...new Set(
+      months.map((m) => {
+        const [y, mo] = m.split("-").map(Number)
+        return y! * 12 + (mo! - 1)
+      })
+    ),
+  ].sort((x, y) => x - y)
+  let best = 0
+  let run = 0
+  idx.forEach((v, i) => {
+    run = i > 0 && v === idx[i - 1]! + 1 ? run + 1 : 1
+    best = Math.max(best, run)
+  })
+  return best
 }
 
 const band = (value: number, steps: readonly number[]) => {
