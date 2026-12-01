@@ -1,4 +1,10 @@
-import { GrowingLeaf } from "@workspace/brand/growing-leaf"
+import {
+  Globe02Icon,
+  LanguageSkillIcon,
+  Location01Icon,
+  SparklesIcon,
+} from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { LogoMark } from "@workspace/brand/logo"
 import type { PublicPortfolio } from "@workspace/contracts"
 import { Badge } from "@workspace/ui/components/badge"
@@ -6,48 +12,36 @@ import Link from "next/link"
 
 import { money } from "@/lib/format"
 
-import { publicLogoUrl, statLines } from "../public"
+import { publicLogoUrl, statLines, tierCount } from "../public"
+import { BadgeShelf } from "./badge-shelf"
+import { LeafMedallion } from "./leaf-medallion"
 
 /**
  * billleaf.com/p/<handle>: a business's public page, built only from what
- * the API allows (blocks already filtered and ordered). Server-rendered.
+ * the API allows (blocks already filtered and ordered). The leaf and its
+ * badges lead: a medallion in the hero and the badge shelf right under it,
+ * then the owner's blocks in their order. Server-rendered; only the shelf
+ * runs in the browser (its celebrations).
  */
 export function PublicPortfolioPage({
   portfolio: p,
 }: {
   portfolio: PublicPortfolio
 }) {
-  const logo = publicLogoUrl(p)
   return (
-    <div className="min-h-svh bg-background">
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-10 px-4 py-12 sm:py-16">
-        <header className="flex items-start gap-4">
-          {logo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={logo}
-              alt=""
-              width={64}
-              height={64}
-              className="size-16 shrink-0 rounded-xl border bg-white object-contain"
-            />
-          ) : null}
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-              {p.name}
-            </h1>
-            {p.tagline ? (
-              <p className="mt-1 text-base text-muted-foreground">
-                {p.tagline}
-              </p>
-            ) : null}
-          </div>
-        </header>
+    <div className="relative min-h-svh bg-background">
+      <div
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-72 bg-emerald-50 dark:bg-emerald-950/40"
+      />
+      <main className="relative mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-10 sm:py-14">
+        <Hero p={p} />
+        {p.leaf ? <Shelf p={p} /> : null}
 
         {p.blocks.map((key) => {
           switch (key) {
             case "profile":
-              return <ProfileBlock key={key} p={p} />
+              return p.about ? <AboutBlock key={key} about={p.about} /> : null
             case "services":
               return p.services.length ? (
                 <ServicesBlock key={key} p={p} />
@@ -56,8 +50,9 @@ export function PublicPortfolioPage({
               return p.work.length ? <WorkBlock key={key} p={p} /> : null
             case "stats":
               return p.stats ? <StatsBlock key={key} p={p} /> : null
-            case "leaf":
-              return p.leaf ? <LeafBlock key={key} p={p} /> : null
+            default:
+              // The leaf leads the page (hero and shelf), whatever its place.
+              return null
           }
         })}
 
@@ -75,6 +70,109 @@ export function PublicPortfolioPage({
   )
 }
 
+function Hero({ p }: { p: PublicPortfolio }) {
+  const logo = publicLogoUrl(p)
+  const facts = [
+    p.location ? { icon: Location01Icon, text: p.location } : null,
+    p.languages.length
+      ? { icon: LanguageSkillIcon, text: p.languages.join(", ") }
+      : null,
+  ].filter((f) => f !== null)
+  return (
+    <header className="grid items-center gap-6 rounded-3xl border bg-card p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:p-8">
+      {p.leaf ? (
+        <LeafMedallion
+          stage={p.leaf.stage}
+          level={p.leaf.level}
+          levelName={p.leaf.levelName}
+          progress={p.leaf.progress}
+          size={200}
+          className="mx-auto"
+        />
+      ) : null}
+      <div className="flex min-w-0 flex-col gap-3 text-center sm:text-left">
+        {p.leaf ? (
+          <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+            {p.leaf.levelName} · level {p.leaf.level} of 15
+          </p>
+        ) : null}
+        <div className="flex items-center justify-center gap-3 sm:justify-start">
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={logo}
+              alt=""
+              width={48}
+              height={48}
+              className="size-12 shrink-0 rounded-xl border bg-white object-contain"
+            />
+          ) : null}
+          <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            {p.name}
+          </h1>
+        </div>
+        {p.tagline ? (
+          <p className="text-lg text-muted-foreground">{p.tagline}</p>
+        ) : null}
+        {facts.length || p.website ? (
+          <ul className="flex flex-wrap justify-center gap-2 text-sm sm:justify-start">
+            {facts.map((f) => (
+              <li
+                key={f.text}
+                className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1"
+              >
+                <HugeiconsIcon icon={f.icon} size={14} aria-hidden />
+                {f.text}
+              </li>
+            ))}
+            {p.website ? (
+              <li>
+                <a
+                  href={p.website}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 hover:bg-muted/70"
+                >
+                  <HugeiconsIcon icon={Globe02Icon} size={14} aria-hidden />
+                  {p.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                </a>
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+        {p.leaf?.nextGoal ? (
+          <p className="inline-flex items-center justify-center gap-1.5 text-sm text-muted-foreground sm:justify-start">
+            <HugeiconsIcon
+              icon={SparklesIcon}
+              size={16}
+              className="shrink-0 text-amber-500"
+              aria-hidden
+            />
+            Next goal · {p.leaf.nextGoal}
+          </p>
+        ) : null}
+      </div>
+    </header>
+  )
+}
+
+function Shelf({ p }: { p: PublicPortfolio }) {
+  const leaf = p.leaf!
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="badges-title">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="badges-title" className="text-lg font-semibold">
+          Badges
+        </h2>
+        <span className="text-sm text-muted-foreground">
+          {tierCount(leaf.badges)}
+        </span>
+      </div>
+      <BadgeShelf badges={leaf.badges} scope={p.handle} />
+    </section>
+  )
+}
+
 function Section({
   title,
   children,
@@ -84,44 +182,16 @@ function Section({
 }) {
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-        {title}
-      </h2>
+      <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>
   )
 }
 
-function ProfileBlock({ p }: { p: PublicPortfolio }) {
-  const facts = [
-    p.location,
-    p.languages.length ? p.languages.join(", ") : null,
-  ].filter(Boolean)
-  if (!p.about && !facts.length && !p.website) return null
+function AboutBlock({ about }: { about: string }) {
   return (
     <Section title="About">
-      {p.about ? (
-        <p className="text-base leading-relaxed whitespace-pre-line">
-          {p.about}
-        </p>
-      ) : null}
-      {facts.length || p.website ? (
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          {facts.map((f) => (
-            <span key={f}>{f}</span>
-          ))}
-          {p.website ? (
-            <a
-              href={p.website}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              className="underline underline-offset-2 hover:text-foreground"
-            >
-              {p.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-            </a>
-          ) : null}
-        </p>
-      ) : null}
+      <p className="text-base leading-relaxed whitespace-pre-line">{about}</p>
     </Section>
   )
 }
@@ -131,7 +201,10 @@ function ServicesBlock({ p }: { p: PublicPortfolio }) {
     <Section title="Services">
       <ul className="grid gap-3 sm:grid-cols-2">
         {p.services.map((s) => (
-          <li key={s.id} className="rounded-xl border p-4">
+          <li
+            key={s.id}
+            className="rounded-2xl border border-t-4 border-t-emerald-500 bg-card p-5 transition-transform motion-safe:hover:-translate-y-0.5"
+          >
             <p className="font-medium">{s.title}</p>
             {s.description ? (
               <p className="mt-1 text-sm text-muted-foreground">
@@ -139,7 +212,7 @@ function ServicesBlock({ p }: { p: PublicPortfolio }) {
               </p>
             ) : null}
             {s.fromAmount && s.currency ? (
-              <p className="mt-2 text-sm">
+              <p className="mt-3 text-sm font-medium">
                 From {money(s.fromAmount, s.currency)}
               </p>
             ) : null}
@@ -153,9 +226,12 @@ function ServicesBlock({ p }: { p: PublicPortfolio }) {
 function WorkBlock({ p }: { p: PublicPortfolio }) {
   return (
     <Section title="Selected work">
-      <ul className="flex flex-col gap-3">
+      <ul className="grid gap-3">
         {p.work.map((w) => (
-          <li key={w.id} className="rounded-xl border p-4">
+          <li
+            key={w.id}
+            className="rounded-2xl border bg-card p-5 transition-transform motion-safe:hover:-translate-y-0.5"
+          >
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <p className="font-medium">{w.title}</p>
               {w.year ? (
@@ -193,46 +269,15 @@ function StatsBlock({ p }: { p: PublicPortfolio }) {
     <Section title="At a glance">
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {statLines(p.stats!).map((s) => (
-          <div key={s.label} className="rounded-xl border p-4">
+          <div key={s.label} className="rounded-2xl bg-muted p-4">
             <dt className="sr-only">{s.label}</dt>
-            <dd className="text-xl font-semibold tabular-nums">{s.value}</dd>
+            <dd className="text-2xl font-semibold tabular-nums">{s.value}</dd>
             <dd className="text-xs text-muted-foreground" aria-hidden>
               {s.label}
             </dd>
           </div>
         ))}
       </dl>
-    </Section>
-  )
-}
-
-function LeafBlock({ p }: { p: PublicPortfolio }) {
-  const leaf = p.leaf!
-  return (
-    <Section title="Growing with Billleaf">
-      <div className="flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center">
-        <GrowingLeaf stage={leaf.stage} size={96} className="shrink-0" />
-        <div className="flex min-w-0 flex-col gap-3">
-          <p className="text-sm">
-            <span className="font-medium">{leaf.levelName}</span>
-            <span className="text-muted-foreground">
-              {" "}
-              · level {leaf.level} of 15
-            </span>
-          </p>
-          {leaf.badges.length ? (
-            <ul className="flex flex-wrap gap-1.5" aria-label="Badges">
-              {leaf.badges.map((b) => (
-                <li key={b.key}>
-                  <Badge variant="outline">
-                    {b.label} · {b.tierName}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      </div>
     </Section>
   )
 }

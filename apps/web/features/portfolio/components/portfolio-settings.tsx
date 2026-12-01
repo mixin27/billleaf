@@ -1,6 +1,5 @@
 "use client"
 
-import { GrowingLeaf } from "@workspace/brand/growing-leaf"
 import {
   type Portfolio,
   type PortfolioBlock,
@@ -35,7 +34,11 @@ import {
   useUpdatePortfolio,
 } from "../api/queries"
 import { moved, OrderButtons } from "./order-buttons"
+import { tierCount } from "../public"
+import { BadgeShelf } from "./badge-shelf"
+import { LeafMedallion } from "./leaf-medallion"
 import { ServicesEditor } from "./services-editor"
+import { ShareCard } from "./share-card"
 import { WorkEditor } from "./work-editor"
 
 export const BLOCK_LABELS: Record<PortfolioBlockKey, string> = {
@@ -118,7 +121,13 @@ export function PortfolioSettings() {
         portfolio={p}
         canManage={canManage}
       />
-      <LeafSection snapshot={p.snapshot} canManage={canManage} />
+      <LeafSection
+        snapshot={p.snapshot}
+        canManage={canManage}
+        name={profile.data?.name ?? ""}
+        handle={p.settings.handle}
+        published={p.settings.published}
+      />
     </div>
   )
 }
@@ -532,96 +541,105 @@ function BlocksSection({
 function LeafSection({
   snapshot,
   canManage,
+  name,
+  handle,
+  published,
 }: {
   snapshot: PortfolioSnapshot | null
   canManage: boolean
+  name: string
+  handle: string | null
+  published: boolean
 }) {
   const refresh = useRefreshPortfolio()
+  const card = handle ? `${portfolioUrl(handle)}/opengraph-image` : null
   return (
     <FormSection
       title="Your leaf"
       description="Grows as you get paid, win clients and track time. Updated every day."
     >
-      <div className="flex flex-col gap-4 sm:col-span-2 sm:flex-row sm:items-center">
-        <GrowingLeaf
-          stage={snapshot?.stage ?? 1}
-          size={112}
-          className="shrink-0 rounded-xl border bg-muted/30"
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+      <div className="flex flex-col gap-6 sm:col-span-2">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           {snapshot ? (
-            <>
-              <p className="text-sm">
-                <span className="font-medium">{snapshot.levelName}</span>
-                <span className="text-muted-foreground">
-                  {" "}
-                  · level {snapshot.level} of 15
-                </span>
-              </p>
-              {snapshot.level < 15 ? (
-                <div>
-                  <div
-                    className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted"
-                    role="progressbar"
-                    aria-label="Towards the next level"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round(snapshot.progress * 100)}
-                  >
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${snapshot.progress * 100}%` }}
-                    />
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Towards the next level
-                    {snapshot.nextGoal
-                      ? ` · next goal: ${snapshot.nextGoal}`
-                      : ""}
-                  </p>
-                </div>
-              ) : null}
-              {snapshot.badges.length ? (
-                <ul className="flex flex-wrap gap-1.5" aria-label="Badges">
-                  {snapshot.badges.map((b) => (
-                    <li key={b.key}>
-                      <Badge variant="outline" title={b.next?.label}>
-                        {b.label} · {b.tierName}
-                      </Badge>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  No badges yet. Your first paid invoice earns one.
-                </p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Last updated {new Date(snapshot.computedAt).toLocaleString()}
-              </p>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Your leaf appears when you publish, or refresh it now.
-            </p>
-          )}
-          {canManage ? (
-            <Button
-              size="sm"
-              variant="outline"
-              className="self-start"
-              disabled={refresh.isPending}
-              onClick={() =>
-                refresh.mutate(undefined, {
-                  onSuccess: () => toast.success("Leaf updated"),
-                  onError: (e) => toast.error(errorMessage(e)),
-                })
-              }
-            >
-              {refresh.isPending ? "Updating…" : "Refresh now"}
-            </Button>
+            <LeafMedallion
+              stage={snapshot.stage}
+              level={snapshot.level}
+              levelName={snapshot.levelName}
+              progress={snapshot.progress}
+              size={168}
+            />
           ) : null}
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            {snapshot ? (
+              <>
+                <p className="text-sm">
+                  <span className="font-medium">{snapshot.levelName}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · level {snapshot.level} of 15 ·{" "}
+                    {tierCount(snapshot.badges)}
+                  </span>
+                </p>
+                {snapshot.nextGoal ? (
+                  <p className="text-sm text-muted-foreground">
+                    Next goal: {snapshot.nextGoal}
+                  </p>
+                ) : null}
+                <p className="text-xs text-muted-foreground">
+                  Last updated {new Date(snapshot.computedAt).toLocaleString()}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Your leaf appears when you publish, or refresh it now.
+              </p>
+            )}
+            {canManage ? (
+              <Button
+                size="sm"
+                variant="outline"
+                className="self-start"
+                disabled={refresh.isPending}
+                onClick={() =>
+                  refresh.mutate(undefined, {
+                    onSuccess: () => toast.success("Leaf updated"),
+                    onError: (e) => toast.error(errorMessage(e)),
+                  })
+                }
+              >
+                {refresh.isPending ? "Updating…" : "Refresh now"}
+              </Button>
+            ) : null}
+          </div>
         </div>
+        {snapshot ? (
+          <BadgeShelf
+            badges={snapshot.badges}
+            scope={`settings:${handle ?? ""}`}
+            size={52}
+          />
+        ) : null}
+        {snapshot && published && card ? (
+          <div className="flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center">
+            <ShareCard leaf={snapshot} name={name} />
+            <div className="flex flex-col gap-2 text-sm">
+              <p className="font-medium">Your share card</p>
+              <p className="text-muted-foreground">
+                Links to your page show this card. Its frame gets rarer as your
+                leaf grows, from Common to Legendary.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="self-start"
+                nativeButton={false}
+                render={<a href={card} download={`${handle}-card.png`} />}
+              >
+                Download card
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </div>
     </FormSection>
   )
