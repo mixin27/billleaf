@@ -11,6 +11,11 @@ import {
   progressToNext,
   stageFor,
 } from "./portfolio.js"
+import {
+  updatePortfolioSchema,
+  updatePortfolioServiceSchema,
+  updatePortfolioWorkSchema,
+} from "./portfolio.schema.js"
 
 const activity = (
   over: Partial<PortfolioActivity> = {}
@@ -109,5 +114,23 @@ describe("handles", () => {
     expect(portfolioHandleSchema.safeParse("-studio").success).toBe(false)
     expect(portfolioHandleSchema.safeParse("my_studio").success).toBe(false)
     expect(portfolioHandleSchema.safeParse("admin").success).toBe(false)
+  })
+})
+
+describe("portfolio updates", () => {
+  it("leave out fields that weren't sent, so they aren't cleared", () => {
+    expect(
+      updatePortfolioSchema.parse({ blocks: [{ key: "leaf", enabled: true }] })
+    ).toEqual({ blocks: [{ key: "leaf", enabled: true }] })
+    expect(updatePortfolioServiceSchema.parse({ position: 2 })).toEqual({
+      position: 2,
+    })
+    expect(updatePortfolioWorkSchema.parse({ position: 1 })).toEqual({
+      position: 1,
+    })
+    // Sent empty: cleared.
+    expect(updatePortfolioSchema.parse({ tagline: "" })).toEqual({
+      tagline: null,
+    })
   })
 })
