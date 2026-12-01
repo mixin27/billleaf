@@ -104,15 +104,30 @@ describe("portfolio", () => {
       published: true,
     })
     expect(published.status).toBe(200)
-    // 1 client (20) + 1 paid invoice (5) + 1 month (10) = 35: still a seed.
+    // 1 client (20) + 1 paid invoice (5) + 1 month (10) = 35: still a
+    // seed, at its third level.
     expect(published.body.snapshot).toMatchObject({
       points: 35,
       stage: 1,
       stageName: "seed",
+      level: 3,
+      levelName: "Seed III",
     })
     expect(
-      published.body.snapshot.badges.map((b: { key: string }) => b.key)
-    ).toEqual(["firstPaidInvoice", "firstClient"])
+      published.body.snapshot.badges.map(
+        (b: { key: string; tierName: string }) => [b.key, b.tierName]
+      )
+    ).toEqual([
+      ["clients", "Bronze"],
+      ["invoices", "Bronze"],
+    ])
+    expect(published.body.snapshot.badges[0].next.label).toBe(
+      "Silver at 5 clients"
+    )
+    // 1 of 3 months is closer than 1 of 5 clients.
+    expect(published.body.snapshot.nextGoal).toBe(
+      "Monthly streak: Bronze at 3 months in a row"
+    )
 
     // Free: profile, services and the leaf; no work or stats.
     const page = await visit(`/v1/public/portfolio/${mine}`)
@@ -124,7 +139,8 @@ describe("portfolio", () => {
     expect(free.services[0]).toMatchObject({ title: "Website" })
     expect(free.work).toEqual([])
     expect(free.stats).toBeNull()
-    expect(free.leaf).toMatchObject({ stage: 1 })
+    expect(free.leaf).toMatchObject({ stage: 1, levelName: "Seed III" })
+    expect(free.leaf.badges).toHaveLength(2)
     // Never business data: no points, invoice ids or totals.
     const text = page.body
     expect(text).not.toContain(invoice.id)

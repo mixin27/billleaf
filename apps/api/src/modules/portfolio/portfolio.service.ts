@@ -5,13 +5,15 @@ import {
   NotFoundException,
 } from "@nestjs/common"
 import {
-  badgesFor,
   clientsBand,
   type CreatePortfolioServiceInput,
   type CreatePortfolioWorkInput,
   DEFAULT_PORTFOLIO_BLOCKS,
-  type EarnedBadge,
   hoursBand,
+  levelFor,
+  nextGoal,
+  nextTierOf,
+  normalizeTiers,
   onTimeRate,
   type Portfolio,
   type PortfolioBlock,
@@ -23,12 +25,11 @@ import {
   type PortfolioWork,
   portfolioHandleSchema,
   PORTFOLIO_BADGES,
-  PORTFOLIO_STAGES,
+  PORTFOLIO_TIERS,
   pointsFrom,
-  progressToNext,
   type PublicPortfolio,
   SHOWCASE_BLOCKS,
-  stageFor,
+  tiersFor,
   type UpdatePortfolioInput,
   type UpdatePortfolioServiceInput,
   type UpdatePortfolioWorkInput,
@@ -101,19 +102,24 @@ const toWork = (r: WorkRow): PortfolioWork => ({
   position: r.position,
 })
 
+/** The leaf from a saved snapshot (P1's one-off badges read as tiers). */
 function toLeaf(s: SnapshotRow): PortfolioLeaf {
-  const stage = Math.min(5, Math.max(1, s.stage))
+  const { level, stage, stageName, levelName, progress } = levelFor(s.points)
   return {
     stage,
-    stageName: PORTFOLIO_STAGES[stage - 1]!,
-    progress: progressToNext(s.points),
-    badges: (s.badges as EarnedBadge[])
-      .filter((b) => b.key in PORTFOLIO_BADGES)
-      .map((b) => ({
-        key: b.key,
-        label: PORTFOLIO_BADGES[b.key],
-        earnedAt: b.earnedAt,
-      })),
+    stageName,
+    level,
+    levelName,
+    progress,
+    badges: normalizeTiers(s.badges).map((t) => ({
+      key: t.key,
+      label: PORTFOLIO_BADGES[t.key].label,
+      tier: t.tier,
+      tierName: PORTFOLIO_TIERS[t.tier - 1]!,
+      earnedAt: t.earnedAt,
+      next: nextTierOf(t.key, t.tier),
+    })),
+    nextGoal: s.nextGoal,
   }
 }
 
@@ -319,21 +325,26 @@ export class PortfolioService {
 
   // ── Snapshot (daily job, publish, refresh) ──────────────────────────
 
-  /** Counts → points, stage, badges (kept once earned) and stat bands. */
+  /**
+   * Counts → points, stage, badge tiers (kept once reached), the next goal
+   * and stat bands.
+   */
   async computeSnapshot(now = new Date()): Promise<SnapshotRow> {
     const [activity, previous] = await Promise.all([
       this.repo.activity(),
       this.repo.snapshot(),
     ])
     const points = pointsFrom(activity)
+    const tiers = tiersFor(
+      activity,
+      normalizeTiers(previous?.badges ?? []),
+      now
+    )
     return this.repo.saveSnapshot({
       points,
-      stage: stageFor(points),
-      badges: badgesFor(
-        activity,
-        (previous?.badges ?? []) as EarnedBadge[],
-        now
-      ),
+      stage: levelFor(points).stage,
+      badges: tiers,
+      nextGoal: nextGoal(activity, tiers, now),
       stats: {
         clients: clientsBand(activity.paidClients),
         hours: hoursBand(activity.trackedSeconds),

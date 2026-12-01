@@ -1,4 +1,4 @@
-import type { Portfolio } from "@workspace/contracts"
+import { PORTFOLIO_BADGE_KEYS, type Portfolio } from "@workspace/contracts"
 
 /** What the Account screen's portfolio row says and links to. */
 export type PortfolioRow =
@@ -27,12 +27,11 @@ export function portfolioRow(
       subtitle: "A public page for your business. Set it up on the web.",
     }
   const leaf = p.snapshot
-  const badges = leaf?.badges.length ?? 0
+  // Tiers earned across all badges (each badge has 5).
+  const tiers = leaf?.badges.reduce((n, b) => n + b.tier, 0) ?? 0
   const parts = [
-    leaf
-      ? `${leaf.stageName[0]!.toUpperCase()}${leaf.stageName.slice(1)}`
-      : null,
-    badges ? `${badges} badge${badges === 1 ? "" : "s"}` : null,
+    leaf?.levelName ?? null,
+    tiers ? `${tiers} of ${PORTFOLIO_BADGE_KEYS.length * 5} tiers` : null,
   ].filter(Boolean)
   const url = `${webUrl.replace(/\/$/, "")}/p/${handle}`
   return {

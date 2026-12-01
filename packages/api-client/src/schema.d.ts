@@ -7498,20 +7498,33 @@ export interface components {
         stage: number
         /** @enum {string} */
         stageName: "seed" | "sprout" | "leaf" | "branch" | "tree"
+        level: number
+        levelName: string
         progress: number
         badges: {
           /** @enum {string} */
           key:
-            | "firstPaidInvoice"
-            | "firstClient"
-            | "tenClients"
-            | "hundredHours"
-            | "thousandHours"
-            | "oneYear"
+            | "clients"
+            | "hours"
+            | "invoices"
+            | "onTime"
+            | "streak"
+            | "years"
+            | "kindWords"
           label: string
+          tier: number
+          /** @enum {string} */
+          tierName: "Bronze" | "Silver" | "Gold" | "Platinum" | "Diamond"
           /** Format: date-time */
           earnedAt: string
+          next: {
+            /** @enum {string} */
+            tierName: "Bronze" | "Silver" | "Gold" | "Platinum" | "Diamond"
+            threshold: number
+            label: string
+          } | null
         }[]
+        nextGoal: string | null
         points: number
         stats: {
           clients: string | null

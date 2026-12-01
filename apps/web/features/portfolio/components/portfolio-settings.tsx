@@ -552,20 +552,18 @@ function LeafSection({
           {snapshot ? (
             <>
               <p className="text-sm">
-                <span className="font-medium capitalize">
-                  {snapshot.stageName}
-                </span>
+                <span className="font-medium">{snapshot.levelName}</span>
                 <span className="text-muted-foreground">
                   {" "}
-                  · stage {snapshot.stage} of 5
+                  · level {snapshot.level} of 15
                 </span>
               </p>
-              {snapshot.stage < 5 ? (
+              {snapshot.level < 15 ? (
                 <div>
                   <div
                     className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted"
                     role="progressbar"
-                    aria-label="Towards the next stage"
+                    aria-label="Towards the next level"
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(snapshot.progress * 100)}
@@ -576,7 +574,10 @@ function LeafSection({
                     />
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Towards the next stage
+                    Towards the next level
+                    {snapshot.nextGoal
+                      ? ` · next goal: ${snapshot.nextGoal}`
+                      : ""}
                   </p>
                 </div>
               ) : null}
@@ -584,7 +585,9 @@ function LeafSection({
                 <ul className="flex flex-wrap gap-1.5" aria-label="Badges">
                   {snapshot.badges.map((b) => (
                     <li key={b.key}>
-                      <Badge variant="outline">{b.label}</Badge>
+                      <Badge variant="outline" title={b.next?.label}>
+                        {b.label} · {b.tierName}
+                      </Badge>
                     </li>
                   ))}
                 </ul>

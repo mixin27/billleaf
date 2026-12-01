@@ -9,7 +9,7 @@ import {
   projects,
   timeEntries,
 } from "@workspace/db"
-import type { PortfolioActivity } from "@workspace/contracts"
+import { longestMonthlyRun, type PortfolioActivity } from "@workspace/contracts"
 import { and, asc, count, eq, isNotNull, sql, sum } from "drizzle-orm"
 
 import { RequestContext } from "../../common/context/request-context.js"
@@ -269,6 +269,7 @@ export class PortfolioRepository {
       paid_clients: number
       on_time: number
       paid_months: number
+      months: string[] | null
     }>(sql`
       select
         count(*)::int as paid_invoices,
@@ -276,7 +277,8 @@ export class PortfolioRepository {
         count(*) filter (
           where i.due_date is null or p.last_paid <= i.due_date
         )::int as on_time,
-        count(distinct to_char(coalesce(p.last_paid, i.issue_date), 'YYYY-MM'))::int as paid_months
+        count(distinct to_char(coalesce(p.last_paid, i.issue_date), 'YYYY-MM'))::int as paid_months,
+        array_agg(distinct to_char(coalesce(p.last_paid, i.issue_date), 'YYYY-MM')) as months
       from ${invoices} i
       left join lateral (
         select max(pay.paid_on) as last_paid
@@ -307,6 +309,9 @@ export class PortfolioRepository {
       paidClients: row?.paid_clients ?? 0,
       onTimeInvoices: row?.on_time ?? 0,
       paidMonths: row?.paid_months ?? 0,
+      bestStreak: longestMonthlyRun(row?.months ?? []),
+      // Testimonials arrive with P2's portal flow.
+      approvedTestimonials: 0,
       trackedSeconds: Number(time?.seconds ?? 0),
       since: (org?.createdAt ?? new Date()).toISOString(),
     }

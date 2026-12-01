@@ -214,17 +214,19 @@ function LeafBlock({ p }: { p: PublicPortfolio }) {
         <GrowingLeaf stage={leaf.stage} size={96} className="shrink-0" />
         <div className="flex min-w-0 flex-col gap-3">
           <p className="text-sm">
-            <span className="font-medium capitalize">{leaf.stageName}</span>
+            <span className="font-medium">{leaf.levelName}</span>
             <span className="text-muted-foreground">
               {" "}
-              · stage {leaf.stage} of 5
+              · level {leaf.level} of 15
             </span>
           </p>
           {leaf.badges.length ? (
             <ul className="flex flex-wrap gap-1.5" aria-label="Badges">
               {leaf.badges.map((b) => (
                 <li key={b.key}>
-                  <Badge variant="outline">{b.label}</Badge>
+                  <Badge variant="outline">
+                    {b.label} · {b.tierName}
+                  </Badge>
                 </li>
               ))}
             </ul>

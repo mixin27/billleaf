@@ -95,11 +95,16 @@ export const portfolioSnapshots = pgTable("portfolio_snapshots", {
     .references(() => organization.id, { onDelete: "cascade" }),
   points: integer().notNull(),
   stage: integer().notNull(),
-  /** `[{ key, earnedAt }]`, kept once earned. */
+  /**
+   * `[{ key, tier, earnedAt }]`, each badge's highest tier, kept once
+   * reached. P1 saved `[{ key, earnedAt }]`; normalizeTiers reads both.
+   */
   badges: jsonb()
-    .$type<{ key: string; earnedAt: string }[]>()
+    .$type<{ key: string; tier?: number; earnedAt: string }[]>()
     .notNull()
     .default([]),
+  /** "Clients served: Silver at 5 clients" (worked out from exact counts). */
+  nextGoal: text(),
   /** `{ clients, hours, onTimeRate, since }` (bands, never money). */
   stats: jsonb()
     .$type<{

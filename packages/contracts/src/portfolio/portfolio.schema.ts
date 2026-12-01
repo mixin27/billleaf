@@ -3,8 +3,10 @@ import { z } from "zod"
 import { optionalText } from "../common/locale.js"
 import { currencyCodeSchema } from "../common/money.js"
 import {
-  PORTFOLIO_BADGES,
+  PORTFOLIO_BADGE_KEYS,
   PORTFOLIO_STAGES,
+  PORTFOLIO_TIERS,
+  type PortfolioBadgeKey,
   portfolioHandleSchema,
 } from "./portfolio.js"
 
@@ -206,22 +208,40 @@ export type PortfolioStats = z.infer<typeof portfolioStatsSchema>
 
 export const portfolioBadgeSchema = z.object({
   key: z.enum(
-    Object.keys(PORTFOLIO_BADGES) as [
-      keyof typeof PORTFOLIO_BADGES,
-      ...(keyof typeof PORTFOLIO_BADGES)[],
-    ]
+    PORTFOLIO_BADGE_KEYS as [PortfolioBadgeKey, ...PortfolioBadgeKey[]]
   ),
+  /** "Clients served". */
   label: z.string(),
+  /** 1 (Bronze) to 5 (Diamond). */
+  tier: z.number().int().min(1).max(5),
+  tierName: z.enum(PORTFOLIO_TIERS),
+  /** When this tier was reached. */
   earnedAt: z.iso.datetime(),
+  /** What the next tier needs ("Silver at 5 clients"); null at Diamond. */
+  next: z
+    .object({
+      tierName: z.enum(PORTFOLIO_TIERS),
+      threshold: z.number(),
+      label: z.string(),
+    })
+    .nullable(),
 })
+export type PortfolioBadge = z.infer<typeof portfolioBadgeSchema>
 
 export const portfolioLeafSchema = z.object({
   /** 1 (seed) to 5 (tree). */
   stage: z.number().int().min(1).max(5),
   stageName: z.enum(PORTFOLIO_STAGES),
-  /** Towards the next stage, 0 to 1. */
+  /** 1 to 15, three per stage. */
+  level: z.number().int().min(1).max(15),
+  /** "Sprout II". */
+  levelName: z.string(),
+  /** Towards the next level, 0 to 1. */
   progress: z.number().min(0).max(1),
+  /** Badges started so far, each at its tier. */
   badges: z.array(portfolioBadgeSchema),
+  /** The closest next tier ("Hours tracked: Silver at 100 hours"). */
+  nextGoal: z.string().nullable(),
 })
 export type PortfolioLeaf = z.infer<typeof portfolioLeafSchema>
 
