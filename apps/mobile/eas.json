@@ -14,6 +14,10 @@
     },
     "production": {
       "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.billleaf.com",
+        "EXPO_PUBLIC_WEB_URL": "https://billleaf.com"
+      },
       "ios": { "credentialsSource": "local" }
     }
   },

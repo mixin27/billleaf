@@ -43,7 +43,7 @@ Made by hand in the Apple Developer portal (team `J3T5Q8M599`), so nobody has to
 | App Store profile                       | Billleaf Timer App Store                                                     | `com.billleaf.app.timeractivity`           |
 | APNs key (`.p8`)                        | Billleaf APNs                                                                | push (Sandbox & Production, team scoped)   |
 
-EAS production builds use these files (`eas.json` → `production.ios.credentialsSource: "local"`) through `apps/mobile/credentials.json`, which is gitignored; copy `credentials.example.json` and fill in the paths and the `.p12` password. The keys `Billleaf` and `TimerActivity` are the Xcode target names. To make the `.p12` from the certificate and key (it asks for an export password):
+EAS production builds use these files (`eas.json` → `production.ios.credentialsSource: "local"`) through `apps/mobile/credentials.json`, which is gitignored; copy `credentials.example.json` and fill in the paths and the `.p12` password. The keys `Billleaf` and `TimerActivity` are the Xcode target names. EAS uploads only files git tracks, so the gitignored `.env` never reaches the build server: the production profile sets `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_WEB_URL` itself. To make the `.p12` from the certificate and key (it asks for an export password):
 
 ```bash
 cd ~/billleaf-ios-signing && openssl pkcs12 -export -legacy -inkey distribution.key -in distribution.pem -name "Billleaf Distribution" -out distribution.p12
