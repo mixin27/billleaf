@@ -51,6 +51,20 @@ cd ~/billleaf-ios-signing && openssl pkcs12 -export -legacy -inkey distribution.
 
 (`distribution.pem` is `distribution.cer` converted: `openssl x509 -inform DER -in distribution.cer -out distribution.pem`.) `-legacy` keeps the `.p12` readable by Apple's tools. The profiles expire in Dec 2027 with the certificate: renew both, then update `credentials.json`. Adding a capability to an App ID makes its profile invalid; regenerate and download it again.
 
+### Submitting to App Store Connect
+
+`eas submit` uploads with an App Store Connect API key (team key `Billleaf EAS Submit`, App Manager), so no Apple ID login is needed. The submit profile in `eas.json` names the app (`ascAppId` 6841449930), the key id and issuer, and reads the key from `apps/mobile/asc-api-key.p8`, which is gitignored: copy the `.p8` there from `~/billleaf-ios-signing/`. Then, from `apps/mobile`:
+
+```bash
+npx eas-cli@latest build -p ios --profile production
+```
+
+```bash
+npx eas-cli@latest submit -p ios --profile production --latest
+```
+
+The build lands in TestFlight once Apple finishes processing (5 to 30 minutes), in the internal group "Team (Expo)" that EAS made.
+
 ## Push notifications setup
 
 Push delivery needs an Expo project and Apple and Google credentials. The app builds and runs without them; it just can't get a push token. One-time setup:
