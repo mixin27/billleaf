@@ -142,24 +142,28 @@ export const PORTFOLIO_BADGES = {
   clients: {
     label: "Clients served",
     unit: "clients",
+    one: "client",
     thresholds: [1, 5, 10, 25, 50],
     value: (a: PortfolioActivity) => a.paidClients,
   },
   hours: {
     label: "Hours tracked",
     unit: "hours",
+    one: "hour",
     thresholds: [10, 100, 500, 1000, 5000],
     value: (a: PortfolioActivity) => a.trackedSeconds / 3600,
   },
   invoices: {
     label: "Paid invoices",
     unit: "paid invoices",
+    one: "paid invoice",
     thresholds: [1, 10, 50, 100, 500],
     value: (a: PortfolioActivity) => a.paidInvoices,
   },
   onTime: {
     label: "Paid on time",
     unit: "% paid on time",
+    one: "% paid on time",
     thresholds: [75, 85, 90, 95, 98],
     value: (a: PortfolioActivity) =>
       onTimeRate(a.paidInvoices, a.onTimeInvoices) ?? 0,
@@ -167,18 +171,21 @@ export const PORTFOLIO_BADGES = {
   streak: {
     label: "Monthly streak",
     unit: "months in a row",
+    one: "month in a row",
     thresholds: [3, 6, 12, 24, 36],
     value: (a: PortfolioActivity) => a.bestStreak,
   },
   years: {
     label: "Years on Billleaf",
     unit: "years",
+    one: "year",
     thresholds: [1, 2, 3, 5, 10],
     value: (a: PortfolioActivity, now: Date) => years(a, now),
   },
   kindWords: {
     label: "Kind words",
     unit: "testimonials",
+    one: "testimonial",
     thresholds: [1, 3, 10, 25, 50],
     value: (a: PortfolioActivity) => a.approvedTestimonials,
   },
@@ -187,6 +194,8 @@ export const PORTFOLIO_BADGES = {
   {
     label: string
     unit: string
+    /** The unit for exactly one ("1 client"). */
+    one: string
     thresholds: readonly [number, number, number, number, number]
     value: (a: PortfolioActivity, now: Date) => number
   }
@@ -212,7 +221,7 @@ export function nextTierOf(key: PortfolioBadgeKey, tier: number) {
   const amount =
     key === "onTime"
       ? `${threshold}${b.unit}`
-      : `${threshold.toLocaleString("en-US")} ${b.unit}`
+      : `${threshold.toLocaleString("en-US")} ${threshold === 1 ? b.one : b.unit}`
   return { tierName, threshold, label: `${tierName} at ${amount}` }
 }
 

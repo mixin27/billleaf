@@ -1,0 +1,189 @@
+/* The portfolio's motion: the medallion's ring and leaf, badges popping in,
+   and the flip and burst when a badge reaches a new tier. All of it stops
+   for visitors who ask for reduced motion. */
+
+@keyframes ring {
+  from {
+    stroke-dashoffset: var(--ring-from);
+  }
+  to {
+    stroke-dashoffset: var(--ring-to);
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0) rotate(-20deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.12) rotate(6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+
+@keyframes flip {
+  0% {
+    transform: rotateY(0);
+  }
+  45%,
+  55% {
+    transform: rotateY(90deg) scale(0.9);
+  }
+  100% {
+    transform: rotateY(0) scale(1);
+  }
+}
+
+@keyframes burst {
+  from {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.3);
+    opacity: 0;
+  }
+}
+
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-10deg);
+  }
+  75% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes sparkle {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.ring {
+  animation: ring 1.4s ease-out both;
+}
+
+.leaf {
+  animation: float 3s ease-in-out infinite;
+}
+
+.leaf :global(svg) > g {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sway 4s ease-in-out infinite;
+}
+
+.pop {
+  animation: pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.earned:hover .shape {
+  animation: wobble 0.5s ease-in-out;
+}
+
+.shape {
+  transform-style: preserve-3d;
+}
+
+.flip {
+  animation: flip 0.7s ease-in-out;
+}
+
+.dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3px 0 0 -3px;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: burst 0.7s ease-out forwards;
+}
+
+.sparkle {
+  animation: sparkle 2.2s ease-in-out infinite;
+}
+
+/* The share card: tilts toward the pointer, with a light passing over. */
+@keyframes shine {
+  from {
+    transform: translateX(-160%) rotate(20deg);
+  }
+  to {
+    transform: translateX(260%) rotate(20deg);
+  }
+}
+
+.tilt {
+  transition: transform 0.15s ease-out;
+  transform-style: preserve-3d;
+}
+
+.shine {
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 28%;
+  height: 140%;
+  background: #ffffff;
+  opacity: 0.18;
+  pointer-events: none;
+  animation: shine 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring,
+  .leaf,
+  .leaf :global(svg) > g,
+  .pop,
+  .earned:hover .shape,
+  .flip,
+  .dot,
+  .sparkle,
+  .shine {
+    animation: none !important;
+  }
+  .dot,
+  .shine {
+    display: none;
+  }
+  .tilt {
+    transition: none;
+    transform: none !important;
+  }
+}

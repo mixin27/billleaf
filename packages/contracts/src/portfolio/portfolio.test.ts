@@ -176,6 +176,8 @@ describe("badge tiers", () => {
     expect(nextTierOf("onTime", 0)?.label).toBe("Bronze at 75% paid on time")
     expect(nextTierOf("hours", 3)?.label).toBe("Platinum at 1,000 hours")
     expect(nextTierOf("clients", 5)).toBeNull()
+    expect(nextTierOf("kindWords", 0)?.label).toBe("Bronze at 1 testimonial")
+    expect(nextTierOf("years", 0)?.label).toBe("Bronze at 1 year")
     const a = activity({ paidClients: 4, trackedSeconds: 20 * 3600 })
     // 4 of 5 clients is closer than 20 of 100 hours.
     expect(nextGoal(a, tiersFor(a, [], now), now)).toBe(

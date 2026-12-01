@@ -171,7 +171,8 @@ export function GrowingLeaf({
         strokeWidth={4}
         strokeLinecap="round"
       />
-      {shapes(s)}
+      {/* A plain group to animate (its children carry SVG transforms). */}
+      <g>{shapes(s)}</g>
     </svg>
   )
 }

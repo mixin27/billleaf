@@ -1,5 +1,6 @@
 export { PortfolioSettings } from "./components/portfolio-settings"
 export {
+  CARD_RARITY,
   fetchPublicPortfolio,
   PUBLIC_PORTFOLIO_REVALIDATE,
   publicLogoUrl,

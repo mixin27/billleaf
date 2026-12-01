@@ -12,6 +12,7 @@
   "exports": {
     "./logo": "./src/logo.tsx",
     "./growing-leaf": "./src/growing-leaf.tsx",
+    "./tier-badge": "./src/tier-badge.tsx",
     "./svg/*": "./src/svg/*",
     "./assets/*": "./assets/*"
   },
