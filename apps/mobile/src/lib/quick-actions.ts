@@ -12,6 +12,7 @@ export type QuickActionKey =
   | "clients"
   | "approvals"
   | "quotes"
+  | "newQuote"
 
 export type QuickAction = {
   key: QuickActionKey
@@ -43,6 +44,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
   { key: "newInvoice", label: "New invoice", icon: "plus", tone: "primary" },
   { key: "clients", label: "Clients", icon: "people", tone: "neutral" },
   { key: "quotes", label: "Quotes", icon: "quote", tone: "neutral" },
+  { key: "newQuote", label: "New quote", icon: "plus", tone: "neutral" },
   { key: "approvals", label: "Approvals", icon: "checklist", tone: "neutral" },
 ]
 
@@ -70,6 +72,8 @@ export function canUse(key: QuickActionKey, me: NavMe | undefined): boolean {
       return has("invoice.create")
     case "quotes":
       return has("quote.read")
+    case "newQuote":
+      return has("quote.create")
     case "clients":
       return has("client.read") || has("project.read")
     case "approvals":
