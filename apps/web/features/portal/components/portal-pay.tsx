@@ -1,9 +1,12 @@
 "use client"
 
 import {
+  CRYPTO_NETWORKS,
   fromMinorUnits,
+  isCryptoTxHash,
   type PortalInvoice,
   type PortalPaymentAccount,
+  stablecoinHint,
   toMinorUnits,
 } from "@workspace/contracts"
 import { Badge } from "@workspace/ui/components/badge"
@@ -38,7 +41,14 @@ const MAX_BYTES = 2 * 1024 * 1024
 const NONE = "__none__"
 
 /** Ways to pay this invoice: account details (copyable) and QR codes. */
-export function HowToPay({ accounts }: { accounts: PortalPaymentAccount[] }) {
+export function HowToPay({
+  accounts,
+  currency,
+}: {
+  accounts: PortalPaymentAccount[]
+  /** The amount's currency, for a crypto wallet's "send the equivalent". */
+  currency?: string
+}) {
   const [qr, setQr] = React.useState<PortalPaymentAccount | null>(null)
   if (accounts.length === 0) return null
   return (
@@ -73,12 +83,15 @@ export function HowToPay({ accounts }: { accounts: PortalPaymentAccount[] }) {
               ) : null}
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{a.label}</p>
+                {a.kind === "crypto" && a.asset ? (
+                  <CryptoDetails account={a} currency={currency} />
+                ) : null}
                 {a.accountName ? (
                   <p className="text-muted-foreground">{a.accountName}</p>
                 ) : null}
                 {a.accountNumber ? (
                   <div className="mt-1 flex items-center gap-2">
-                    <span className="font-mono tabular-nums">
+                    <span className="font-mono break-all tabular-nums">
                       {a.accountNumber}
                     </span>
                     <Button
@@ -125,6 +138,37 @@ export function HowToPay({ accounts }: { accounts: PortalPaymentAccount[] }) {
   )
 }
 
+/** What to send and on which network; sending on another one loses it. */
+function CryptoDetails({
+  account: a,
+  currency,
+}: {
+  account: PortalPaymentAccount
+  currency?: string
+}) {
+  const network = a.network ? CRYPTO_NETWORKS[a.network].label : null
+  const hint = currency ? stablecoinHint(a.asset, currency) : null
+  return (
+    <div className="text-muted-foreground">
+      <p>
+        Send the equivalent{currency ? ` of the amount due (${currency})` : ""}{" "}
+        in <span className="font-medium text-foreground">{a.asset}</span>
+        {network ? (
+          <>
+            {" "}
+            on <span className="font-medium text-foreground">{network}</span>
+          </>
+        ) : null}
+        .{hint ? ` ${hint}.` : ""}
+      </p>
+      <p className="text-xs">
+        Use this network only, and keep the transaction hash (TxID) to tell us
+        below.
+      </p>
+    </div>
+  )
+}
+
 const STATUS: Record<
   PortalInvoice["paymentProofs"][number]["status"],
   { label: string; variant: "secondary" | "default" | "destructive" }
@@ -153,6 +197,9 @@ export function PaymentProofForm({
   const [file, setFile] = React.useState<File | null>(null)
   const input = React.useRef<HTMLInputElement>(null)
   const pending = invoice.paymentProofs.filter((p) => p.status === "pending")
+  const chosenCrypto = invoice.paymentAccounts.find(
+    (a) => a.id === account && a.kind === "crypto"
+  )
   // Everything due is already waiting for review: nothing more to report.
   const covered =
     pending.reduce((sum, p) => sum + p.amount, 0) >= invoice.amountDue
@@ -288,13 +335,29 @@ export function PaymentProofForm({
               </Field>
             ) : null}
             <Field
-              label="Transaction ID"
+              label={
+                chosenCrypto ? "Transaction hash (TxID)" : "Transaction ID"
+              }
               htmlFor="pp-ref"
-              hint="Optional, from your banking or wallet app"
+              hint={
+                chosenCrypto
+                  ? "Required: copy it from your wallet after sending"
+                  : "Optional, from your banking or wallet app"
+              }
+              error={
+                chosenCrypto?.network &&
+                reference.trim() &&
+                !isCryptoTxHash(chosenCrypto.network, reference)
+                  ? `That doesn't look like a ${CRYPTO_NETWORKS[chosenCrypto.network].label} transaction hash`
+                  : undefined
+              }
             >
               <Input
                 id="pp-ref"
                 maxLength={120}
+                required={Boolean(chosenCrypto)}
+                className={chosenCrypto ? "font-mono" : undefined}
+                spellCheck={chosenCrypto ? false : undefined}
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
               />

@@ -19,8 +19,8 @@ import { payments } from "./payments.js"
 
 /**
  * How a workspace gets paid (shown on invoices, in emails and in the client
- * portal): a bank account, a mobile wallet (KBZPay, WavePay, AYA Pay…), or
- * free-form instructions, with an optional QR image.
+ * portal): a bank account, a mobile wallet (KBZPay, WavePay, AYA Pay…), a
+ * crypto wallet, or free-form instructions, with an optional QR image.
  */
 export const paymentAccounts = pgTable(
   "payment_accounts",
@@ -29,11 +29,18 @@ export const paymentAccounts = pgTable(
     workspaceId: uuid()
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
-    kind: text({ enum: ["bank", "mobile_wallet", "other"] }).notNull(),
-    /** e.g. "KBZ Bank", "KBZPay". */
+    kind: text({
+      enum: ["bank", "mobile_wallet", "crypto", "other"],
+    }).notNull(),
+    /** e.g. "KBZ Bank", "KBZPay", "USDT (TRC20)". */
     label: text().notNull(),
     accountName: text(),
+    /** A crypto wallet's address. */
     accountNumber: text(),
+    /** Crypto wallets (ADR-0027): the coin, e.g. USDT. */
+    asset: text(),
+    /** Crypto wallets: tron | ethereum | bsc | polygon | solana | bitcoin | other. */
+    network: text(),
     instructions: text(),
     qrFileId: uuid().references(() => files.id, { onDelete: "set null" }),
     /** ISO codes this account accepts; empty = any currency. */

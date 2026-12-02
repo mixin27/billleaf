@@ -144,7 +144,7 @@ export class InvoicesService {
     return Promise.all(
       rows.map(async (r) => ({
         label: r.label,
-        lines: paymentAccountLines(r),
+        lines: paymentAccountLines(r, invoice.currency),
         qr: withQr ? await this.paymentAccounts.qrImage(r) : null,
       }))
     )

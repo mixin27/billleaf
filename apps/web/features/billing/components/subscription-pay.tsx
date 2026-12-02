@@ -2,6 +2,8 @@
 
 import {
   type BillingInterval,
+  CRYPTO_NETWORKS,
+  isCryptoTxHash,
   type PaidPlanKey,
   PLANS,
 } from "@workspace/contracts"
@@ -95,6 +97,9 @@ export function SubscriptionPay() {
   const usable = accounts.filter(
     (a) =>
       !currency || a.currencies.length === 0 || a.currencies.includes(currency)
+  )
+  const chosenCrypto = usable.find(
+    (a) => a.id === account && a.kind === "crypto"
   )
   const header = (
     <PageHeader
@@ -240,7 +245,7 @@ export function SubscriptionPay() {
         </CardContent>
       </Card>
 
-      <HowToPay accounts={usable} />
+      <HowToPay accounts={usable} currency={currency ?? undefined} />
 
       <Card className="border-primary/40">
         <CardContent>
@@ -309,10 +314,24 @@ export function SubscriptionPay() {
                 </Select>
               </Field>
             ) : null}
-            <Field label="Transaction ID" htmlFor="pay-ref">
+            <Field
+              label={
+                chosenCrypto ? "Transaction hash (TxID)" : "Transaction ID"
+              }
+              htmlFor="pay-ref"
+              hint={chosenCrypto ? "Required for crypto payments." : undefined}
+              error={
+                chosenCrypto?.network &&
+                reference.trim() &&
+                !isCryptoTxHash(chosenCrypto.network, reference)
+                  ? `That doesn't look like a ${CRYPTO_NETWORKS[chosenCrypto.network].label} transaction hash`
+                  : undefined
+              }
+            >
               <Input
                 id="pay-ref"
                 maxLength={120}
+                required={Boolean(chosenCrypto)}
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
               />

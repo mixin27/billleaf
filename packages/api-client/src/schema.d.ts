@@ -4320,11 +4320,22 @@ export interface components {
       accounts: {
         id: string
         /** @enum {string} */
-        kind: "bank" | "mobile_wallet" | "other"
+        kind: "bank" | "mobile_wallet" | "crypto" | "other"
         label: string
         accountName: string | null
         accountNumber: string | null
         instructions: string | null
+        asset: string | null
+        /** @enum {string|null} */
+        network:
+          | "tron"
+          | "ethereum"
+          | "bsc"
+          | "polygon"
+          | "solana"
+          | "bitcoin"
+          | "other"
+          | null
         qrUrl: string | null
         currencies: string[]
         position: number
@@ -4863,11 +4874,22 @@ export interface components {
       items: {
         id: string
         /** @enum {string} */
-        kind: "bank" | "mobile_wallet" | "other"
+        kind: "bank" | "mobile_wallet" | "crypto" | "other"
         label: string
         accountName: string | null
         accountNumber: string | null
         instructions: string | null
+        asset: string | null
+        /** @enum {string|null} */
+        network:
+          | "tron"
+          | "ethereum"
+          | "bsc"
+          | "polygon"
+          | "solana"
+          | "bitcoin"
+          | "other"
+          | null
         qrUrl: string | null
         currencies: string[]
         position: number
@@ -4876,10 +4898,21 @@ export interface components {
     }
     CreatePaymentAccountDto: {
       /** @enum {string} */
-      kind: "bank" | "mobile_wallet" | "other"
+      kind: "bank" | "mobile_wallet" | "crypto" | "other"
       label: string
       accountName?: string | null
       accountNumber?: string | null
+      asset?: string | null
+      /** @enum {string|null} */
+      network?:
+        | "tron"
+        | "ethereum"
+        | "bsc"
+        | "polygon"
+        | "solana"
+        | "bitcoin"
+        | "other"
+        | null
       instructions?: string | null
       currencies?: string[]
       active?: boolean
@@ -4887,11 +4920,22 @@ export interface components {
     PaymentAccountDto_Output: {
       id: string
       /** @enum {string} */
-      kind: "bank" | "mobile_wallet" | "other"
+      kind: "bank" | "mobile_wallet" | "crypto" | "other"
       label: string
       accountName: string | null
       accountNumber: string | null
       instructions: string | null
+      asset: string | null
+      /** @enum {string|null} */
+      network:
+        | "tron"
+        | "ethereum"
+        | "bsc"
+        | "polygon"
+        | "solana"
+        | "bitcoin"
+        | "other"
+        | null
       qrUrl: string | null
       currencies: string[]
       position: number
@@ -4902,10 +4946,21 @@ export interface components {
     }
     UpdatePaymentAccountDto: {
       /** @enum {string} */
-      kind?: "bank" | "mobile_wallet" | "other"
+      kind?: "bank" | "mobile_wallet" | "crypto" | "other"
       label?: string
       accountName?: string | null
       accountNumber?: string | null
+      asset?: string | null
+      /** @enum {string|null} */
+      network?:
+        | "tron"
+        | "ethereum"
+        | "bsc"
+        | "polygon"
+        | "solana"
+        | "bitcoin"
+        | "other"
+        | null
       instructions?: string | null
       currencies?: string[]
       active?: boolean
@@ -5316,6 +5371,7 @@ export interface components {
           | "cash"
           | "cheque"
           | "online"
+          | "crypto"
           | "other"
         reference: string | null
         notes: string | null
@@ -5356,6 +5412,7 @@ export interface components {
         | "cash"
         | "cheque"
         | "online"
+        | "crypto"
         | "other"
       reference: string | null
       notes: string | null
@@ -5389,6 +5446,7 @@ export interface components {
         | "cash"
         | "cheque"
         | "online"
+        | "crypto"
         | "other"
       reference?: string | null
       notes?: string | null
@@ -5418,7 +5476,17 @@ export interface components {
         paymentAccountId: string | null
         paymentAccountLabel: string | null
         /** @enum {string|null} */
-        paymentAccountKind: "bank" | "mobile_wallet" | "other" | null
+        paymentAccountKind: "bank" | "mobile_wallet" | "crypto" | "other" | null
+        /** @enum {string|null} */
+        paymentAccountNetwork:
+          | "tron"
+          | "ethereum"
+          | "bsc"
+          | "polygon"
+          | "solana"
+          | "bitcoin"
+          | "other"
+          | null
         reference: string | null
         note: string | null
         hasFile: boolean
@@ -5450,7 +5518,17 @@ export interface components {
       paymentAccountId: string | null
       paymentAccountLabel: string | null
       /** @enum {string|null} */
-      paymentAccountKind: "bank" | "mobile_wallet" | "other" | null
+      paymentAccountKind: "bank" | "mobile_wallet" | "crypto" | "other" | null
+      /** @enum {string|null} */
+      paymentAccountNetwork:
+        | "tron"
+        | "ethereum"
+        | "bsc"
+        | "polygon"
+        | "solana"
+        | "bitcoin"
+        | "other"
+        | null
       reference: string | null
       note: string | null
       hasFile: boolean
@@ -5477,6 +5555,7 @@ export interface components {
         | "cash"
         | "cheque"
         | "online"
+        | "crypto"
         | "other"
       reference?: string | null
       /** @default true */
@@ -7893,6 +7972,7 @@ export interface components {
           | "cash"
           | "cheque"
           | "online"
+          | "crypto"
           | "other"
         /** @enum {string} */
         status: "completed" | "refunded" | "void"
@@ -7900,11 +7980,22 @@ export interface components {
       paymentAccounts: {
         id: string
         /** @enum {string} */
-        kind: "bank" | "mobile_wallet" | "other"
+        kind: "bank" | "mobile_wallet" | "crypto" | "other"
         label: string
         accountName: string | null
         accountNumber: string | null
         instructions: string | null
+        asset: string | null
+        /** @enum {string|null} */
+        network:
+          | "tron"
+          | "ethereum"
+          | "bsc"
+          | "polygon"
+          | "solana"
+          | "bitcoin"
+          | "other"
+          | null
         qrUrl: string | null
       }[]
       paymentProofs: {
@@ -8001,6 +8092,7 @@ export interface components {
           | "cash"
           | "cheque"
           | "online"
+          | "crypto"
           | "other"
         /** @enum {string} */
         status: "completed" | "refunded" | "void"
@@ -8602,11 +8694,22 @@ export interface components {
       items: {
         id: string
         /** @enum {string} */
-        kind: "bank" | "mobile_wallet" | "other"
+        kind: "bank" | "mobile_wallet" | "crypto" | "other"
         label: string
         accountName: string | null
         accountNumber: string | null
         instructions: string | null
+        asset: string | null
+        /** @enum {string|null} */
+        network:
+          | "tron"
+          | "ethereum"
+          | "bsc"
+          | "polygon"
+          | "solana"
+          | "bitcoin"
+          | "other"
+          | null
         qrUrl: string | null
         currencies: string[]
         position: number
@@ -8615,10 +8718,21 @@ export interface components {
     }
     CreatePlatformPaymentAccountDto: {
       /** @enum {string} */
-      kind: "bank" | "mobile_wallet" | "other"
+      kind: "bank" | "mobile_wallet" | "crypto" | "other"
       label: string
       accountName?: string | null
       accountNumber?: string | null
+      asset?: string | null
+      /** @enum {string|null} */
+      network?:
+        | "tron"
+        | "ethereum"
+        | "bsc"
+        | "polygon"
+        | "solana"
+        | "bitcoin"
+        | "other"
+        | null
       instructions?: string | null
       currencies?: string[]
       active?: boolean
@@ -8626,11 +8740,22 @@ export interface components {
     PlatformPaymentAccountDto_Output: {
       id: string
       /** @enum {string} */
-      kind: "bank" | "mobile_wallet" | "other"
+      kind: "bank" | "mobile_wallet" | "crypto" | "other"
       label: string
       accountName: string | null
       accountNumber: string | null
       instructions: string | null
+      asset: string | null
+      /** @enum {string|null} */
+      network:
+        | "tron"
+        | "ethereum"
+        | "bsc"
+        | "polygon"
+        | "solana"
+        | "bitcoin"
+        | "other"
+        | null
       qrUrl: string | null
       currencies: string[]
       position: number
@@ -8641,10 +8766,21 @@ export interface components {
     }
     UpdatePlatformPaymentAccountDto: {
       /** @enum {string} */
-      kind?: "bank" | "mobile_wallet" | "other"
+      kind?: "bank" | "mobile_wallet" | "crypto" | "other"
       label?: string
       accountName?: string | null
       accountNumber?: string | null
+      asset?: string | null
+      /** @enum {string|null} */
+      network?:
+        | "tron"
+        | "ethereum"
+        | "bsc"
+        | "polygon"
+        | "solana"
+        | "bitcoin"
+        | "other"
+        | null
       instructions?: string | null
       currencies?: string[]
       active?: boolean
@@ -8811,6 +8947,7 @@ export interface components {
             | "cash"
             | "cheque"
             | "online"
+            | "crypto"
             | "other"
         }[]
       } | null

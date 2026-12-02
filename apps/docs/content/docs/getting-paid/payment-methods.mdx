@@ -1,12 +1,13 @@
 ---
 title: Payment methods
-description: Tell clients how to pay you — bank accounts, wallets and QR codes.
+description: Tell clients how to pay you — bank accounts, wallets, crypto and QR codes.
 ---
 
 In **Settings → Payment methods**, add the ways clients can pay you:
 
 - **Bank account** — bank name, account name and number.
 - **Mobile wallet** — for example KBZPay, WavePay or AYA Pay, with the number and name.
+- **Crypto wallet** — a coin (for example USDT or USDC), its network (TRON TRC20, Ethereum ERC20, BNB Smart Chain BEP20, Polygon, Solana, Bitcoin or another) and your wallet address. See [Crypto payments](#crypto-payments).
 - **Other** — anything else, with your own instructions.
 
 Upload a **QR code** image for a method if you have one, and choose which currencies it's for (leave empty for all). Use **Move up** and **Move down** to set the order.
@@ -16,5 +17,14 @@ Active methods that match an invoice's currency appear:
 - in a **How to pay** section on the invoice PDF,
 - in the invoice email,
 - on the invoice in the client portal, where clients can copy numbers and enlarge QR codes.
+
+## Crypto payments
+
+Invoices stay in your usual currency. A crypto wallet tells the client to **send the equivalent** of the amount due in your coin, on your network, for example "Send the equivalent of the amount due (USD) in USDT on TRON (TRC20)". For a stablecoin paying a USD invoice it adds **1 USDT ≈ 1 USD**. Set the wallet's **Currencies** to the invoice currencies you'll take it for (usually USD).
+
+- **The address is checked** against the network when you save it, so a TRON wallet needs a TRON address. Double-check it anyway: coins sent to a wrong address can't be recovered.
+- **Clients must give the transaction hash** (TxID) when they tell you they've paid to a crypto wallet, and it's checked against the network's format. You get a link to look it up on a block explorer (Tronscan, Etherscan, BscScan, Polygonscan, Solscan or mempool.space) before you confirm. Confirmed payments are recorded as **Crypto**.
+- **Billleaf never holds or moves crypto**, and doesn't check the blockchain for you: you confirm each payment yourself, as with bank transfers.
+- **Check the rules where you work:** some countries restrict crypto payments; Myanmar's central bank, for one. Only add a crypto wallet if accepting it is allowed for you.
 
 If none of your active methods take an invoice's currency, for example a USD invoice when your only methods are MMK wallets, the client sees no payment details anywhere. The invoice page warns you (**Your client won't see how to pay this invoice**) on drafts and on issued invoices that are still owed, and so does the send dialog and the invoice screen in the mobile app. Add a method for that currency, or one with no currencies set, and the warning goes away.

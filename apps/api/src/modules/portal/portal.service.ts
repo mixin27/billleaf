@@ -337,6 +337,8 @@ export class PortalService {
         accountName: a.accountName,
         accountNumber: a.accountNumber,
         instructions: a.instructions,
+        asset: a.asset,
+        network: a.network,
         qrUrl: a.qrUrl,
       })),
       paymentProofs: proofs,

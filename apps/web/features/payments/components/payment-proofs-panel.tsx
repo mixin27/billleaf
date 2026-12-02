@@ -2,6 +2,7 @@
 
 import {
   fromMinorUnits,
+  cryptoExplorerUrl,
   PAYMENT_METHOD_FOR_ACCOUNT,
   PAYMENT_METHOD_LABELS,
   type PaymentMethod,
@@ -194,7 +195,7 @@ function ProofRow({
             ) : null,
             p.clientName,
             p.paymentAccountLabel,
-            p.reference ? `Ref. ${p.reference}` : null,
+            p.reference ? <ProofReference key="ref" proof={p} /> : null,
           ]
             .filter(Boolean)
             .flatMap((x, i) => (i ? [" · ", x] : [x]))}
@@ -427,5 +428,32 @@ function RejectDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/**
+ * The payer's reference; a crypto payment's transaction hash links to a
+ * block explorer so it can be checked before confirming (ADR-0027).
+ */
+function ProofReference({ proof: p }: { proof: PaymentProof }) {
+  const url =
+    p.paymentAccountKind === "crypto" && p.paymentAccountNetwork && p.reference
+      ? cryptoExplorerUrl(p.paymentAccountNetwork, p.reference)
+      : null
+  if (!url) return <>Ref. {p.reference}</>
+  const short =
+    p.reference!.length > 18
+      ? `${p.reference!.slice(0, 8)}…${p.reference!.slice(-6)}`
+      : p.reference
+  return (
+    <a
+      className="underline"
+      href={url}
+      target="_blank"
+      rel="noreferrer"
+      title={p.reference ?? undefined}
+    >
+      Tx {short} (check on the explorer)
+    </a>
   )
 }

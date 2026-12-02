@@ -42,10 +42,13 @@ export const platformPrices = pgTable(
 /** Billleaf's own bank accounts / wallets, shown on the pay page. */
 export const platformPaymentAccounts = pgTable("platform_payment_accounts", {
   id: id(),
-  kind: text({ enum: ["bank", "mobile_wallet", "other"] }).notNull(),
+  kind: text({ enum: ["bank", "mobile_wallet", "crypto", "other"] }).notNull(),
   label: text().notNull(),
   accountName: text(),
   accountNumber: text(),
+  /** Crypto wallets (ADR-0027): the coin and network. */
+  asset: text(),
+  network: text(),
   instructions: text(),
   /** Object storage key of the QR image (`_platform/…`), not in `files`. */
   qrKey: text(),

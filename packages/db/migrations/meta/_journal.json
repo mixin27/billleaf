@@ -309,6 +309,13 @@
       "when": 1796214914010,
       "tag": "0043_supreme_ghost_rider",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796216320357,
+      "tag": "0044_long_rage",
+      "breakpoints": true
     }
   ]
 }
