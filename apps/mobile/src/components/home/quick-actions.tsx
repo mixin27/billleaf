@@ -85,6 +85,8 @@ export function QuickActions() {
         return router.push("/work")
       case "approvals":
         return router.push("/approvals")
+      case "invoiceTime":
+        return router.push("/invoice-time")
     }
   }
 

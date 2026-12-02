@@ -13,6 +13,7 @@ export type QuickActionKey =
   | "approvals"
   | "quotes"
   | "newQuote"
+  | "invoiceTime"
 
 export type QuickAction = {
   key: QuickActionKey
@@ -29,6 +30,7 @@ export type QuickAction = {
     | "checklist"
     | "quote"
     | "plus"
+    | "hourglass"
   tone: "in" | "out" | "primary" | "info" | "neutral"
 }
 
@@ -46,6 +48,12 @@ export const QUICK_ACTIONS: QuickAction[] = [
   { key: "quotes", label: "Quotes", icon: "quote", tone: "neutral" },
   { key: "newQuote", label: "New quote", icon: "plus", tone: "neutral" },
   { key: "approvals", label: "Approvals", icon: "checklist", tone: "neutral" },
+  {
+    key: "invoiceTime",
+    label: "Invoice time",
+    icon: "hourglass",
+    tone: "info",
+  },
 ]
 
 /** At most this many tiles show. */
@@ -78,6 +86,12 @@ export function canUse(key: QuickActionKey, me: NavMe | undefined): boolean {
       return has("client.read") || has("project.read")
     case "approvals":
       return has("time.approve")
+    case "invoiceTime":
+      return (
+        Boolean(me?.plan.features.timeTracking) &&
+        has("invoice.create") &&
+        has("time.read")
+      )
   }
 }
 

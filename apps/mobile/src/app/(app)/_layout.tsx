@@ -193,6 +193,14 @@ export default function AppLayout() {
             options={{ ...pushed, title: "Invoice", headerBackTitle: "Back" }}
           />
           <Stack.Screen
+            name="invoice-time"
+            options={{
+              ...pushed,
+              title: "Invoice time",
+              headerBackTitle: "Back",
+            }}
+          />
+          <Stack.Screen
             name="quote-edit"
             options={{ ...pushed, title: "Quote", headerBackTitle: "Back" }}
           />

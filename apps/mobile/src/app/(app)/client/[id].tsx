@@ -223,6 +223,21 @@ export default function ClientScreen() {
                 ) : null}
               </View>
             ) : null}
+            {can("invoice.create") && can("time.read") ? (
+              <Button
+                title="Invoice tracked time"
+                icon="hourglass"
+                variant="tonal"
+                size="sm"
+                accessibilityLabel={`Invoice tracked time for ${c.name}`}
+                onPress={() =>
+                  router.push({
+                    pathname: "/invoice-time",
+                    params: { clientId: c.id },
+                  })
+                }
+              />
+            ) : null}
 
             {can("invoice.read") && invoices.error && !invoices.unpaid ? (
               <ErrorState

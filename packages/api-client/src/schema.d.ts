@@ -2292,6 +2292,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/invoices/from-time/preview": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["TimeController_previewInvoiceFromTime_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/v1/time/timesheet": {
     parameters: {
       query?: never
@@ -6942,6 +6958,39 @@ export interface components {
       /** Format: uuid */
       projectId: string
       entryIds?: string[]
+      /** Format: date */
+      from?: string
+      /** Format: date */
+      to?: string
+    }
+    InvoiceFromTimePreviewDto_Output: {
+      projectId: string
+      clientId: string
+      currency: string
+      entries: {
+        id: string
+        /** Format: date */
+        entryDate: string
+        description: string | null
+        taskTitle: string | null
+        memberName: string | null
+        durationSeconds: number
+        billedSeconds: number
+        rate: number | null
+        amount: number | null
+        selected: boolean
+      }[]
+      lines: {
+        description: string
+        quantity: number
+        unitPrice: number
+        taxRateBps: number
+      }[]
+      subtotal: number
+      taxTotal: number
+      total: number
+      seconds: number
+      unapprovedSeconds: number
     }
     TimesheetDto_Output: {
       /** Format: date */
@@ -13059,6 +13108,29 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["InvoiceDto_Output"]
+        }
+      }
+    }
+  }
+  TimeController_previewInvoiceFromTime_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InvoiceFromTimeDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["InvoiceFromTimePreviewDto_Output"]
         }
       }
     }

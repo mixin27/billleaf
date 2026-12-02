@@ -10,7 +10,11 @@ import {
   type BulkUpdateTimeEntriesInput,
   type CreateTagInput,
   type CreateTimeEntryInput,
+  documentTotals,
   type Invoice,
+  type InvoiceFromTimeInput,
+  type InvoiceFromTimePreview,
+  lineAmounts,
   type ProjectTimeSummary,
   type SetTimesheetCellInput,
   type Timesheet,
@@ -803,31 +807,11 @@ export class TimeService {
    * line per task at the project's hourly rate. Entries are claimed
    * atomically; if another request claimed some first, the draft is removed.
    */
-  async invoiceFromTime(
-    projectId: string,
-    entryIds?: string[]
-  ): Promise<Invoice> {
-    if (!this.can("invoice.create") || !this.can("time.read")) {
-      throw new ForbiddenException(
-        "Invoicing time needs invoice.create and time.read"
-      )
-    }
-    const project = await this.projects.get(projectId)
-    if (!project.clientId)
+  async invoiceFromTime(input: InvoiceFromTimeInput): Promise<Invoice> {
+    const p = await this.priceTime(input)
+    if (p.chosen.length === 0)
       throw new BadRequestException(
-        "Internal projects have no client to invoice"
-      )
-    if (project.billing !== "hourly") {
-      throw new BadRequestException({
-        message: "Only hourly projects can invoice tracked time",
-        code: "no_hourly_rate",
-      })
-    }
-    const approved = await this.approvals.invoiceableCondition()
-    const entries = await this.repo.unbilled(projectId, entryIds, approved)
-    if (entries.length === 0)
-      throw new BadRequestException(
-        approved
+        p.gated
           ? {
               message:
                 "No approved, unbilled time to invoice. Time is invoiceable once its week's timesheet is approved.",
@@ -838,14 +822,122 @@ export class TimeService {
               code: "no_unbilled_time",
             }
       )
+    if (p.chosen.some((e) => e.rate === null)) throw noRate()
+    if (p.groups.length === 0)
+      throw new BadRequestException({
+        message:
+          "This time rounds down to nothing. Change the rounding in Settings → General, or add more time.",
+        code: "rounds_to_zero",
+      })
+    const { project } = p
+    const invoice = await this.invoices.create({
+      clientId: project.clientId!,
+      title: `${project.name} — time`,
+      currency: project.currency,
+      lines: p.lines,
+    })
+    const claimed = await this.repo.markInvoiced(
+      p.chosen.map((e) => e.id),
+      invoice.id
+    )
+    if (claimed !== p.chosen.length) {
+      await this.invoices.remove(invoice.id) // releases any claimed entries (FK set null)
+      throw new ConflictException({
+        message: "Some of this time was just invoiced elsewhere. Try again.",
+        code: "time_already_invoiced",
+      })
+    }
+    for (const g of p.groups)
+      await this.repo.setBilledRate(g.entryIds, invoice.id, g.rate)
+    await this.audit.record("time.invoiced", {
+      resourceType: "invoice",
+      resourceId: invoice.id,
+      metadata: { projectId: project.id, entries: p.chosen.length },
+    })
+    return this.invoices.get(invoice.id)
+  }
 
-    // Price each entry: task → project → member → workspace default rate.
-    const [book, tasks] = await Promise.all([
+  /**
+   * What invoiceFromTime would create, without saving: the unbilled entries
+   * in the range with their amounts, and the lines and totals for the ones
+   * picked. Nothing to invoice is an empty preview, not an error.
+   */
+  async previewInvoiceFromTime(
+    input: InvoiceFromTimeInput
+  ): Promise<InvoiceFromTimePreview> {
+    const p = await this.priceTime(input)
+    if (p.chosen.some((e) => e.rate === null)) throw noRate()
+    const totals = documentTotals(p.lines)
+    const picked = new Set(p.chosen.map((e) => e.id))
+    return {
+      projectId: p.project.id,
+      clientId: p.project.clientId!,
+      currency: p.project.currency,
+      entries: p.candidates.map((e) => ({
+        id: e.id,
+        entryDate: e.entryDate,
+        description: e.description ?? null,
+        taskTitle: e.taskTitle ?? null,
+        memberName: e.memberName ?? null,
+        durationSeconds: e.durationSeconds ?? 0,
+        billedSeconds: e.billedSeconds,
+        rate: e.rate,
+        amount:
+          e.rate === null
+            ? null
+            : lineAmounts({
+                quantity: secondsToHours(e.billedSeconds),
+                unitPrice: e.rate,
+                taxRateBps: 0,
+              }).amount,
+        selected: picked.has(e.id),
+      })),
+      lines: p.lines,
+      subtotal: totals.subtotal,
+      taxTotal: totals.taxTotal,
+      total: totals.total,
+      seconds: p.groups.reduce((n, g) => n + g.seconds, 0),
+      unapprovedSeconds: await this.repo.unapprovedSeconds(
+        p.project.id,
+        p.gated,
+        input
+      ),
+    }
+  }
+
+  /**
+   * The shared part of invoicing time: checks, the unbilled entries in the
+   * range (`candidates`), the picked ones (`chosen`: `entryIds` within the
+   * range, or all), each priced task → project → member → workspace rate
+   * and rounded by the workspace rule, grouped into lines.
+   */
+  private async priceTime(input: InvoiceFromTimeInput) {
+    if (!this.can("invoice.create") || !this.can("time.read")) {
+      throw new ForbiddenException(
+        "Invoicing time needs invoice.create and time.read"
+      )
+    }
+    const project = await this.projects.get(input.projectId)
+    if (!project.clientId)
+      throw new BadRequestException(
+        "Internal projects have no client to invoice"
+      )
+    if (project.billing !== "hourly") {
+      throw new BadRequestException({
+        message: "Only hourly projects can invoice tracked time",
+        code: "no_hourly_rate",
+      })
+    }
+    const gated = await this.approvals.invoiceableCondition()
+    const [entries, book, tasks, profile, rule] = await Promise.all([
+      this.repo.unbilled(project.id, undefined, gated, input),
       this.rates.book(),
-      this.projects.listTasks(projectId),
+      this.projects.listTasks(project.id),
+      this.profile.get(),
+      this.approvals.rounding(),
     ])
     const taskRate = new Map(tasks.map((t) => [t.id, t.hourlyRate]))
-    const priced = entries.map((e) => ({
+    const candidates = entries.map((e) => ({
       ...e,
       rate: book.rate({
         billing: project.billing,
@@ -854,62 +946,28 @@ export class TimeService {
         taskRate: e.taskId ? taskRate.get(e.taskId) : null,
         memberId: e.memberId,
       }),
+      // Each entry rounds on its own (workspace rule).
+      billedSeconds: roundSeconds(e.durationSeconds ?? 0, rule),
     }))
-    if (priced.some((e) => e.rate === null)) {
-      throw new BadRequestException({
-        message:
-          "Some of this time has no hourly rate. Set one on the project, its tasks, the members or the workspace (Settings → Rates).",
-        code: "no_hourly_rate",
-      })
-    }
-
-    const profile = await this.profile.get()
-    // Each entry rounds on its own (workspace rule); zero-length lines drop.
-    const rule = await this.approvals.rounding()
-    const groups = groupLines(
-      (priced as (TimeEntryWithRefs & { rate: number })[]).map((e) => ({
-        ...e,
-        durationSeconds: roundSeconds(e.durationSeconds ?? 0, rule),
-      })),
-      project.name
-    ).filter((g) => g.seconds > 0)
-    if (groups.length === 0)
-      throw new BadRequestException({
-        message:
-          "This time rounds down to nothing. Change the rounding in Settings → General, or add more time.",
-        code: "rounds_to_zero",
-      })
+    const ids = input.entryIds ? new Set(input.entryIds) : null
+    const chosen = ids ? candidates.filter((e) => ids.has(e.id)) : candidates
+    const groups = chosen.some((e) => e.rate === null)
+      ? []
+      : groupLines(
+          chosen.map((e) => ({
+            ...e,
+            rate: e.rate!,
+            durationSeconds: e.billedSeconds,
+          })),
+          project.name
+        ).filter((g) => g.seconds > 0) // zero-length lines drop
     const lines = groups.map((g) => ({
       description: g.description,
       quantity: Math.max(0.01, secondsToHours(g.seconds)),
       unitPrice: g.rate,
       taxRateBps: profile.defaultTaxRateBps,
     }))
-    const invoice = await this.invoices.create({
-      clientId: project.clientId,
-      title: `${project.name} — time`,
-      currency: project.currency,
-      lines,
-    })
-    const claimed = await this.repo.markInvoiced(
-      entries.map((e) => e.id),
-      invoice.id
-    )
-    if (claimed !== entries.length) {
-      await this.invoices.remove(invoice.id) // releases any claimed entries (FK set null)
-      throw new ConflictException({
-        message: "Some of this time was just invoiced elsewhere. Try again.",
-        code: "time_already_invoiced",
-      })
-    }
-    for (const g of groups)
-      await this.repo.setBilledRate(g.entryIds, invoice.id, g.rate)
-    await this.audit.record("time.invoiced", {
-      resourceType: "invoice",
-      resourceId: invoice.id,
-      metadata: { projectId, entries: entries.length },
-    })
-    return this.invoices.get(invoice.id)
+    return { project, gated, candidates, chosen, groups, lines }
   }
 
   private async resolveSpan(input: {
@@ -1093,5 +1151,13 @@ function assertUnchanged(
   throw new ConflictException({
     message: "This entry was changed on another device",
     code: "time_entry_changed",
+  })
+}
+
+function noRate() {
+  return new BadRequestException({
+    message:
+      "Some of this time has no hourly rate. Set one on the project, its tasks, the members or the workspace (Settings → Rates).",
+    code: "no_hourly_rate",
   })
 }

@@ -1109,11 +1109,55 @@ describe("time tracking", () => {
     expect(summary.unbilledAmount).toBe(
       Math.round((Math.round(summary.unbilledSeconds / 36) / 100) * 10_000)
     )
+    // Preview: every unbilled entry to pick from, and the lines and totals
+    // for the picked ones, without saving.
+    const preview = await owner.post("/v1/invoices/from-time/preview", {
+      projectId: project.id,
+    })
+    expect(preview.status).toBe(200)
+    expect(preview.body.entries).toHaveLength(ownerList.items.length)
+    expect(
+      preview.body.entries.every((e: { selected: boolean }) => e.selected)
+    ).toBe(true)
+    const justDesign = (
+      await owner.post("/v1/invoices/from-time/preview", {
+        projectId: project.id,
+        entryIds: [design.body.id],
+      })
+    ).body
+    expect(justDesign.entries).toHaveLength(ownerList.items.length)
+    expect(
+      justDesign.entries.filter((e: { selected: boolean }) => e.selected)
+    ).toHaveLength(1)
+    expect(justDesign.lines).toHaveLength(1)
+    expect(justDesign.total).toBeLessThan(preview.body.total)
+    const outOfRange = (
+      await owner.post("/v1/invoices/from-time/preview", {
+        projectId: project.id,
+        from: "2000-01-01",
+        to: "2000-01-31",
+      })
+    ).body
+    expect(outOfRange.entries).toHaveLength(0)
+    expect(outOfRange.total).toBe(0)
+    expect(
+      (
+        await owner.post("/v1/invoices/from-time", {
+          projectId: project.id,
+          from: "2000-01-01",
+          to: "2000-01-31",
+        })
+      ).body.code
+    ).toBe("no_unbilled_time")
+
     const invoice = await owner.post("/v1/invoices/from-time", {
       projectId: project.id,
     })
     expect(invoice.status).toBe(201)
     expect(invoice.body.status).toBe("draft")
+    // What the preview showed is what was created.
+    expect(invoice.body.total).toBe(preview.body.total)
+    expect(invoice.body.lines).toHaveLength(preview.body.lines.length)
     const designLine = invoice.body.lines.find((l: { description: string }) =>
       l.description.startsWith("Design")
     )
