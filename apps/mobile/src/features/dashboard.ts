@@ -1,7 +1,8 @@
-import { useQueries, useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query"
 import type { Cashbook } from "@workspace/contracts"
 
 import { api, unwrap } from "@/lib/api"
+import { MAX_WALLET_BOOKS } from "@/lib/home-wallet"
 import { useWorkspaceStore } from "@/stores/workspace-store"
 
 /** GET /v1/dashboard (sections are null without permission), same key as web. */
@@ -46,39 +47,34 @@ export function useMyTimeSummary(
 }
 
 /**
- * This month's cash in and out across your books, per currency (one report
- * per book; the ten most recently used).
+ * Each book's cash in, cash out and closing balance for a range (one
+ * report per book, at most MAX_WALLET_BOOKS), by book id.
  */
-export function useBooksMonth(
-  books: Cashbook[] | undefined,
-  today: string | undefined
+export function useBooksPeriod(
+  books: Cashbook[],
+  range: { from: string; to: string } | undefined
 ) {
   const ws = useWorkspaceStore((s) => s.workspace?.id)
-  const from = today ? `${today.slice(0, 7)}-01` : undefined
-  const list = (books ?? []).slice(0, 10)
+  const list = books.slice(0, MAX_WALLET_BOOKS)
   const results = useQueries({
     queries: list.map((b) => ({
-      queryKey: ["cashbooks", ws, "book", b.id, "report", { from, to: today }],
-      enabled: Boolean(ws && from && today),
+      queryKey: ["cashbooks", ws, "book", b.id, "report", range],
+      enabled: Boolean(ws && range),
+      placeholderData: keepPreviousData,
       queryFn: () =>
         unwrap(
           api.GET("/v1/cashbooks/{bookId}/report", {
-            params: { path: { bookId: b.id }, query: { from, to: today } },
+            params: { path: { bookId: b.id }, query: range },
           })
         ),
     })),
   })
-  const byCurrency = new Map<string, { totalIn: number; totalOut: number }>()
+  const byBook = new Map<
+    string,
+    { totalIn: number; totalOut: number; closingBalance: number }
+  >()
   results.forEach((r, i) => {
-    if (!r.data) return
-    const c = list[i]!.currency
-    const cur = byCurrency.get(c) ?? { totalIn: 0, totalOut: 0 }
-    cur.totalIn += r.data.totalIn
-    cur.totalOut += r.data.totalOut
-    byCurrency.set(c, cur)
+    if (r.data) byBook.set(list[i]!.id, r.data)
   })
-  return {
-    byCurrency,
-    loading: results.some((r) => r.isPending && r.fetchStatus !== "idle"),
-  }
+  return { byBook, capped: books.length > list.length }
 }

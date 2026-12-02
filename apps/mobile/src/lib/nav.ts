@@ -129,6 +129,7 @@ export const SHEET_ROUTES = [
   "cashbook-transfer",
   "workspaces",
   "home-actions",
+  "home-books",
   "expense",
   "sync",
 ] as const

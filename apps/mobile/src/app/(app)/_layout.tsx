@@ -164,6 +164,7 @@ export default function AppLayout() {
           />
           <Stack.Screen name="cashbook-entry" options={sheet} />
           <Stack.Screen name="home-actions" options={sheet} />
+          <Stack.Screen name="home-books" options={sheet} />
           <Stack.Screen name="sync" options={sheet} />
           <Stack.Screen name="expense/[id]" options={sheet} />
           <Stack.Screen
