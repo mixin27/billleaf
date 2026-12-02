@@ -39,6 +39,11 @@
     "time-favorites-create",
     "time-favorites-reorder",
     "time-favorites-start",
-    "time-favorites-remove"
+    "time-favorites-remove",
+    "time-shares-list",
+    "time-shares-create",
+    "time-shares-update",
+    "time-shares-remove",
+    "time-shares-revoke"
   ]
 }
