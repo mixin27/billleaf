@@ -78,6 +78,8 @@ export function QuickActions() {
       case "quotes":
         useSalesPane.getState().setPane("quotes")
         return router.push("/sales")
+      case "newQuote":
+        return router.push("/quote-edit")
       case "clients":
         useWorkPane.getState().setPane("clients")
         return router.push("/work")

@@ -10,22 +10,25 @@ import type { DocumentDraft } from "@/stores/document-draft"
 
 import { normalizeAmount } from "./amount"
 
+/** The create/update body for an invoice or a quote. */
+export type DocumentBody = {
+  clientId: string
+  currency: string
+  title: string | null
+  issueDate?: string
+  dueDate?: string
+  validUntil?: string
+  notes: string | null
+  terms: string | null
+  lines: LineItemInput[]
+  discount: Discount | null
+}
+
 /** What the editor sends, or what stops it (shown on the form). */
 export type DocumentPayload =
   | {
       ok: true
-      body: {
-        clientId: string
-        currency: string
-        title: string | null
-        issueDate?: string
-        dueDate?: string
-        validUntil?: string
-        notes: string | null
-        terms: string | null
-        lines: LineItemInput[]
-        discount: Discount | null
-      }
+      body: DocumentBody
       totals: ReturnType<typeof documentTotals>
     }
   | { ok: false; problem: string }

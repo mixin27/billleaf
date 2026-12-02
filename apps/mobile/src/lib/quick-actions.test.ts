@@ -46,6 +46,12 @@ describe("quickActionsFor", () => {
     ).toEqual(["invoices", "newInvoice"])
   })
 
+  it("offers a new quote to those who can create one", () => {
+    expect(
+      keys(quickActionsFor(me(["quote.read", "quote.create"]), null))
+    ).toEqual(["quotes", "newQuote"])
+  })
+
   it("needs the plan for time actions", () => {
     expect(canUse("timer", me(["time.track"], false))).toBe(false)
   })
