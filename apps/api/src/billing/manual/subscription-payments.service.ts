@@ -33,6 +33,7 @@ import {
 import { and, asc, count, desc, eq } from "drizzle-orm"
 
 import { RequestContext } from "../../common/context/request-context.js"
+import { cryptoReference } from "../../modules/payment-accounts/crypto-reference.js"
 import { ENV, type Env } from "../../core/config/env.js"
 import { InjectDb, type Database } from "../../core/database/database.module.js"
 import { AuditService } from "../../iam/audit/audit.service.js"
@@ -145,6 +146,8 @@ export class SubscriptionPaymentsService {
       : null
     if (account && !account.active)
       throw new BadRequestException("That payment method isn't available")
+    if (account)
+      input = { ...input, reference: cryptoReference(account, input.reference) }
     if (input.paidOn > new Date().toISOString().slice(0, 10))
       throw new BadRequestException("The payment date can't be in the future")
 

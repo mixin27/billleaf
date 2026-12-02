@@ -181,7 +181,7 @@ export function PortalInvoiceView({ slug, id }: { slug: string; id: string }) {
       </div>
       {d.amountDue > 0 ? (
         <>
-          <HowToPay accounts={d.paymentAccounts} />
+          <HowToPay accounts={d.paymentAccounts} currency={d.currency} />
           <PaymentProofForm slug={slug} invoice={d} />
         </>
       ) : (

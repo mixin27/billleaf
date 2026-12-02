@@ -1,6 +1,9 @@
 "use client"
 
 import {
+  CRYPTO_NETWORKS,
+  type CryptoNetwork,
+  isCryptoAddress,
   PAYMENT_ACCOUNT_KIND_LABELS,
   type PaymentAccount,
   type PaymentAccountKind,
@@ -198,8 +201,16 @@ function AccountCard({
           {a.accountName ? (
             <p className="text-muted-foreground">{a.accountName}</p>
           ) : null}
+          {a.kind === "crypto" && a.asset ? (
+            <p className="text-muted-foreground">
+              {a.asset}
+              {a.network ? ` · ${CRYPTO_NETWORKS[a.network].label}` : ""}
+            </p>
+          ) : null}
           {a.accountNumber ? (
-            <p className="font-mono tabular-nums">{a.accountNumber}</p>
+            <p className="font-mono break-all tabular-nums">
+              {a.accountNumber}
+            </p>
           ) : null}
           {a.instructions ? (
             <p className="mt-1 whitespace-pre-line text-muted-foreground">
@@ -319,6 +330,9 @@ function AccountDialog({
   const [instructions, setInstructions] = React.useState("")
   const [currencies, setCurrencies] = React.useState("")
   const [active, setActive] = React.useState(true)
+  const [asset, setAsset] = React.useState("USDT")
+  const [network, setNetwork] = React.useState<CryptoNetwork>("tron")
+  const crypto = kind === "crypto"
 
   React.useEffect(() => {
     if (!open) return
@@ -329,6 +343,8 @@ function AccountDialog({
     setInstructions(account?.instructions ?? "")
     setCurrencies(account?.currencies.join(", ") ?? "")
     setActive(account?.active ?? true)
+    setAsset(account?.asset ?? "USDT")
+    setNetwork(account?.network ?? "tron")
   }, [open, account])
 
   return (
@@ -353,8 +369,11 @@ function AccountDialog({
                 kind,
                 label,
                 accountName,
-                accountNumber,
+                accountNumber: accountNumber.trim(),
                 instructions,
+                ...(crypto
+                  ? { asset: asset.trim().toUpperCase(), network }
+                  : {}),
                 currencies: currencies
                   .split(/[\s,]+/)
                   .map((c) => c.trim().toUpperCase())
@@ -396,7 +415,9 @@ function AccountDialog({
           <Field
             label="Name shown to clients"
             htmlFor="pa-label"
-            hint="e.g. KBZPay, KBZ Bank, WavePay"
+            hint={
+              crypto ? "e.g. USDT (TRC20)" : "e.g. KBZPay, KBZ Bank, WavePay"
+            }
           >
             <Input
               id="pa-label"
@@ -406,24 +427,93 @@ function AccountDialog({
               onChange={(e) => setLabel(e.target.value)}
             />
           </Field>
-          <Field label="Account name" htmlFor="pa-name" hint="Optional">
-            <Input
-              id="pa-name"
-              value={accountName}
-              onChange={(e) => setAccountName(e.target.value)}
-            />
-          </Field>
-          <Field
-            label={kind === "mobile_wallet" ? "Phone number" : "Account number"}
-            htmlFor="pa-number"
-          >
-            <Input
-              id="pa-number"
-              inputMode="numeric"
-              value={accountNumber}
-              onChange={(e) => setAccountNumber(e.target.value)}
-            />
-          </Field>
+          {crypto ? (
+            <>
+              <Field
+                label="Coin"
+                htmlFor="pa-asset"
+                hint="e.g. USDT, USDC, BTC"
+              >
+                <Input
+                  id="pa-asset"
+                  required
+                  maxLength={10}
+                  value={asset}
+                  onChange={(e) => setAsset(e.target.value.toUpperCase())}
+                />
+              </Field>
+              <Field label="Network" htmlFor="pa-network">
+                <Select
+                  items={Object.fromEntries(
+                    Object.entries(CRYPTO_NETWORKS).map(([k, n]) => [
+                      k,
+                      n.label,
+                    ])
+                  )}
+                  value={network}
+                  onValueChange={(v) => setNetwork(v as CryptoNetwork)}
+                >
+                  <SelectTrigger id="pa-network" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(CRYPTO_NETWORKS) as CryptoNetwork[]).map(
+                      (k) => (
+                        <SelectItem key={k} value={k}>
+                          {CRYPTO_NETWORKS[k].label}
+                        </SelectItem>
+                      )
+                    )}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field
+                label="Wallet address"
+                htmlFor="pa-number"
+                className="sm:col-span-2"
+                error={
+                  accountNumber.trim() &&
+                  !isCryptoAddress(network, accountNumber)
+                    ? `Not a ${CRYPTO_NETWORKS[network].label} address`
+                    : undefined
+                }
+                hint="Clients send to this address. Double-check it: crypto sent to a wrong address can't be recovered."
+              >
+                <Input
+                  id="pa-number"
+                  required
+                  className="font-mono"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={accountNumber}
+                  onChange={(e) => setAccountNumber(e.target.value)}
+                />
+              </Field>
+            </>
+          ) : (
+            <>
+              <Field label="Account name" htmlFor="pa-name" hint="Optional">
+                <Input
+                  id="pa-name"
+                  value={accountName}
+                  onChange={(e) => setAccountName(e.target.value)}
+                />
+              </Field>
+              <Field
+                label={
+                  kind === "mobile_wallet" ? "Phone number" : "Account number"
+                }
+                htmlFor="pa-number"
+              >
+                <Input
+                  id="pa-number"
+                  inputMode="numeric"
+                  value={accountNumber}
+                  onChange={(e) => setAccountNumber(e.target.value)}
+                />
+              </Field>
+            </>
+          )}
           <Field
             label="Instructions"
             htmlFor="pa-instructions"

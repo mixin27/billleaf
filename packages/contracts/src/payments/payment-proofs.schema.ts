@@ -3,6 +3,12 @@ import { z } from "zod"
 import { optionalText } from "../common/locale.js"
 import { currencyCodeSchema } from "../common/money.js"
 import { pageQuerySchema, paged, sortQuery } from "../common/pagination.js"
+import {
+  CRYPTO_NETWORKS,
+  cryptoAssetSchema,
+  cryptoNetworkSchema,
+  isCryptoAddress,
+} from "./crypto.js"
 import { paymentMethodSchema } from "./payments.schema.js"
 
 // ── Payment accounts: how a workspace gets paid ──────────────
@@ -10,6 +16,7 @@ import { paymentMethodSchema } from "./payments.schema.js"
 export const paymentAccountKindSchema = z.enum([
   "bank",
   "mobile_wallet",
+  "crypto",
   "other",
 ])
 export type PaymentAccountKind = z.infer<typeof paymentAccountKindSchema>
@@ -17,6 +24,7 @@ export type PaymentAccountKind = z.infer<typeof paymentAccountKindSchema>
 export const PAYMENT_ACCOUNT_KIND_LABELS: Record<PaymentAccountKind, string> = {
   bank: "Bank account",
   mobile_wallet: "Mobile wallet",
+  crypto: "Crypto wallet",
   other: "Other",
 }
 
@@ -27,6 +35,7 @@ export const PAYMENT_METHOD_FOR_ACCOUNT: Record<
 > = {
   bank: "bank_transfer",
   mobile_wallet: "mobile_wallet",
+  crypto: "crypto",
   other: "other",
 }
 
@@ -37,6 +46,9 @@ export const paymentAccountSchema = z.object({
   accountName: z.string().nullable(),
   accountNumber: z.string().nullable(),
   instructions: z.string().nullable(),
+  /** Crypto wallets: the coin (USDT) and network; the address is `accountNumber`. */
+  asset: z.string().nullable(),
+  network: cryptoNetworkSchema.nullable(),
   /** Short-lived presigned URL of the QR image, if any. */
   qrUrl: z.string().nullable(),
   /** Empty = any currency. */
@@ -54,10 +66,43 @@ const accountFields = {
   kind: paymentAccountKindSchema,
   label: z.string().trim().min(1, "Required").max(80),
   accountName: optionalText(120),
-  accountNumber: optionalText(80),
+  /** For a crypto wallet, its address. */
+  accountNumber: optionalText(120),
+  asset: cryptoAssetSchema.nullish(),
+  network: cryptoNetworkSchema.nullish(),
   instructions: optionalText(1000),
   currencies: z.array(currencyCodeSchema).max(20),
   active: z.boolean(),
+}
+
+/** A crypto wallet needs its coin, network and a valid address. */
+function checkCrypto(
+  v: {
+    kind?: string
+    asset?: string | null
+    network?: string | null
+    accountNumber?: string | null
+  },
+  ctx: z.RefinementCtx
+) {
+  if (v.kind !== "crypto") return
+  if (!v.asset)
+    ctx.addIssue({ code: "custom", message: "Pick the coin", path: ["asset"] })
+  if (!v.network)
+    ctx.addIssue({
+      code: "custom",
+      message: "Pick the network",
+      path: ["network"],
+    })
+  else if (
+    !v.accountNumber ||
+    !isCryptoAddress(v.network as keyof typeof CRYPTO_NETWORKS, v.accountNumber)
+  )
+    ctx.addIssue({
+      code: "custom",
+      message: `Not a ${CRYPTO_NETWORKS[v.network as keyof typeof CRYPTO_NETWORKS].label} address`,
+      path: ["accountNumber"],
+    })
 }
 
 export const createPaymentAccountSchema = z
@@ -67,11 +112,19 @@ export const createPaymentAccountSchema = z
     message: "Add an account number or instructions",
     path: ["accountNumber"],
   })
+  .superRefine(checkCrypto)
 export type CreatePaymentAccountInput = z.input<
   typeof createPaymentAccountSchema
 >
 
-export const updatePaymentAccountSchema = z.object(accountFields).partial()
+/**
+ * A change; when it touches a crypto wallet's coin, network or address,
+ * send all three (with `kind`) so they're checked together.
+ */
+export const updatePaymentAccountSchema = z
+  .object(accountFields)
+  .partial()
+  .superRefine(checkCrypto)
 export type UpdatePaymentAccountInput = z.input<
   typeof updatePaymentAccountSchema
 >
@@ -114,6 +167,8 @@ export const paymentProofSchema = z.object({
   paymentAccountId: z.string().nullable(),
   paymentAccountLabel: z.string().nullable(),
   paymentAccountKind: paymentAccountKindSchema.nullable(),
+  /** A crypto wallet's network, to look the hash up on an explorer. */
+  paymentAccountNetwork: cryptoNetworkSchema.nullable(),
   reference: z.string().nullable(),
   note: z.string().nullable(),
   hasFile: z.boolean(),

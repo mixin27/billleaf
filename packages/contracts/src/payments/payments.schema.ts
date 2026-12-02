@@ -18,6 +18,7 @@ export const paymentMethodSchema = z.enum([
   "cash",
   "cheque",
   "online",
+  "crypto",
   "other",
 ])
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>
@@ -29,6 +30,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   cash: "Cash",
   cheque: "Cheque",
   online: "Online payment",
+  crypto: "Crypto",
   other: "Other",
 }
 

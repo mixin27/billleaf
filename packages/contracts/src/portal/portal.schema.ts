@@ -7,6 +7,7 @@ import {
   partySnapshotSchema,
 } from "../documents/line-items.js"
 import { invoiceDisplayStatusSchema } from "../invoices/invoices.schema.js"
+import { cryptoNetworkSchema } from "../payments/crypto.js"
 import {
   paymentAccountKindSchema,
   paymentProofStatusSchema,
@@ -171,6 +172,8 @@ export const portalPaymentAccountSchema = z.object({
   accountName: z.string().nullable(),
   accountNumber: z.string().nullable(),
   instructions: z.string().nullable(),
+  asset: z.string().nullable(),
+  network: cryptoNetworkSchema.nullable(),
   qrUrl: z.string().nullable(),
 })
 export type PortalPaymentAccount = z.infer<typeof portalPaymentAccountSchema>

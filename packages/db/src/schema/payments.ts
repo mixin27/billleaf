@@ -50,6 +50,7 @@ export const payments = pgTable(
         "cash",
         "cheque",
         "online",
+        "crypto",
         "other",
       ],
     }).notNull(),

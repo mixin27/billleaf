@@ -33,6 +33,7 @@ import { and, asc, count, desc, eq, type SQL } from "drizzle-orm"
 import { RequestContext } from "../../common/context/request-context.js"
 import { offsetOf, orderBy, type PageArgs } from "../../common/pagination.js"
 import { ENV, type Env } from "../../core/config/env.js"
+import { cryptoReference } from "../payment-accounts/crypto-reference.js"
 import { InjectDb, type Database } from "../../core/database/database.module.js"
 import { AuditService } from "../../iam/audit/audit.service.js"
 import { MailService } from "../../mail/mail.service.js"
@@ -81,6 +82,7 @@ export class PaymentProofsService {
         clientName: clients.name,
         accountLabel: paymentAccounts.label,
         accountKind: paymentAccounts.kind,
+        accountNetwork: paymentAccounts.network,
       })
       .from(paymentProofs)
       .innerJoin(invoices, eq(invoices.id, paymentProofs.invoiceId))
@@ -96,7 +98,8 @@ export class PaymentProofsService {
     invoiceNumber: string | null
     clientName: string
     accountLabel: string | null
-    accountKind: "bank" | "mobile_wallet" | "other" | null
+    accountKind: "bank" | "mobile_wallet" | "crypto" | "other" | null
+    accountNetwork: string | null
   }): PaymentProof {
     const p = r.proof
     return {
@@ -111,6 +114,10 @@ export class PaymentProofsService {
       paymentAccountId: p.paymentAccountId,
       paymentAccountLabel: r.accountLabel,
       paymentAccountKind: r.accountKind,
+      paymentAccountNetwork:
+        r.accountKind === "crypto"
+          ? (r.accountNetwork as PaymentProof["paymentAccountNetwork"])
+          : null,
       reference: p.reference,
       note: p.note,
       hasFile: Boolean(p.fileId),
@@ -130,7 +137,8 @@ export class PaymentProofsService {
       invoiceNumber: string | null
       clientName: string
       accountLabel: string | null
-      accountKind: "bank" | "mobile_wallet" | "other" | null
+      accountKind: "bank" | "mobile_wallet" | "crypto" | "other" | null
+      accountNetwork: string | null
     }[]
   ): Promise<PaymentProof[]> {
     return Promise.all(
@@ -188,7 +196,11 @@ export class PaymentProofsService {
       })
     if (input.paymentAccountId) {
       const [acc] = await this.db
-        .select({ id: paymentAccounts.id })
+        .select({
+          id: paymentAccounts.id,
+          kind: paymentAccounts.kind,
+          network: paymentAccounts.network,
+        })
         .from(paymentAccounts)
         .where(
           and(
@@ -198,6 +210,7 @@ export class PaymentProofsService {
         )
         .limit(1)
       if (!acc) throw new BadRequestException("Unknown payment method")
+      input = { ...input, reference: cryptoReference(acc, input.reference) }
     }
     const stored = await this.files.uploadImage(
       "payment_proof",

@@ -8436,6 +8436,7 @@
                     "cash",
                     "cheque",
                     "online",
+                    "crypto",
                     "other"
                   ]
                 },
@@ -8576,6 +8577,7 @@
               "cash",
               "cheque",
               "online",
+              "crypto",
               "other"
             ]
           },
@@ -8679,6 +8681,7 @@
               "cash",
               "cheque",
               "online",
+              "crypto",
               "other"
             ]
           },
@@ -8779,7 +8782,21 @@
                 },
                 "paymentAccountKind": {
                   "type": "string",
-                  "enum": ["bank", "mobile_wallet", "other", null],
+                  "enum": ["bank", "mobile_wallet", "crypto", "other", null],
+                  "nullable": true
+                },
+                "paymentAccountNetwork": {
+                  "type": "string",
+                  "enum": [
+                    "tron",
+                    "ethereum",
+                    "bsc",
+                    "polygon",
+                    "solana",
+                    "bitcoin",
+                    "other",
+                    null
+                  ],
                   "nullable": true
                 },
                 "reference": {
@@ -8836,6 +8853,7 @@
                 "paymentAccountId",
                 "paymentAccountLabel",
                 "paymentAccountKind",
+                "paymentAccountNetwork",
                 "reference",
                 "note",
                 "hasFile",
@@ -8911,7 +8929,21 @@
           },
           "paymentAccountKind": {
             "type": "string",
-            "enum": ["bank", "mobile_wallet", "other", null],
+            "enum": ["bank", "mobile_wallet", "crypto", "other", null],
+            "nullable": true
+          },
+          "paymentAccountNetwork": {
+            "type": "string",
+            "enum": [
+              "tron",
+              "ethereum",
+              "bsc",
+              "polygon",
+              "solana",
+              "bitcoin",
+              "other",
+              null
+            ],
             "nullable": true
           },
           "reference": {
@@ -8968,6 +9000,7 @@
           "paymentAccountId",
           "paymentAccountLabel",
           "paymentAccountKind",
+          "paymentAccountNetwork",
           "reference",
           "note",
           "hasFile",
@@ -9004,6 +9037,7 @@
               "cash",
               "cheque",
               "online",
+              "crypto",
               "other"
             ]
           },
