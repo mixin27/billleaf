@@ -8,6 +8,12 @@ export interface PushMessage {
   title: string
   body: string
   data: Record<string, unknown>
+  /**
+   * Data only, nothing shown: the app updates itself in the background
+   * (iOS content-available, an Android data message). Title and body are
+   * ignored.
+   */
+  silent?: boolean
 }
 
 /** One per message, in order: a receipt id to check later, or why it failed. */
@@ -43,15 +49,24 @@ export class ExpoPushProvider implements PushProvider {
       tickets.push({ token: m.to, error: "DeviceNotRegistered" })
       return false
     })
-    const expoMessages: ExpoPushMessage[] = valid.map((m) => ({
-      to: m.to,
-      title: m.title,
-      body: m.body,
-      data: m.data,
-      sound: "default",
-      priority: "high",
-      channelId: "activity",
-    }))
+    const expoMessages: ExpoPushMessage[] = valid.map((m) =>
+      m.silent
+        ? {
+            to: m.to,
+            data: m.data,
+            priority: "high",
+            _contentAvailable: true,
+          }
+        : {
+            to: m.to,
+            title: m.title,
+            body: m.body,
+            data: m.data,
+            sound: "default",
+            priority: "high",
+            channelId: "activity",
+          }
+    )
     for (const chunk of this.expo.chunkPushNotifications(expoMessages)) {
       const result = await this.expo.sendPushNotificationsAsync(chunk)
       result.forEach((t, i) => {
@@ -86,7 +101,11 @@ export class LogPushProvider implements PushProvider {
   async send(messages: PushMessage[]): Promise<PushTicket[]> {
     for (const m of messages) {
       this.sent.push(m)
-      this.logger.log(`→ ${m.to}: ${m.title} — ${m.body}`)
+      this.logger.log(
+        m.silent
+          ? `→ ${m.to}: (silent) ${JSON.stringify(m.data)}`
+          : `→ ${m.to}: ${m.title} — ${m.body}`
+      )
     }
     return messages.map((m) => ({ token: m.to }))
   }

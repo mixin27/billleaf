@@ -5,6 +5,7 @@ import type {
   BulkUpdateTimeEntriesInput,
   CreateTagInput,
   CreateTimeEntryInput,
+  InvoiceFromTimeInput,
   StartTimerInput,
   UpdateRunningInput,
   UpdateTagInput,
@@ -75,8 +76,8 @@ export function useDeleteTimeEntry() {
 export function useInvoiceFromTime() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: (projectId: string) =>
-      unwrap(api.POST("/v1/invoices/from-time", { body: { projectId } })),
+    mutationFn: (body: InvoiceFromTimeInput) =>
+      unwrap(api.POST("/v1/invoices/from-time", { body })),
     onSuccess: invalidate,
   })
 }

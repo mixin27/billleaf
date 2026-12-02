@@ -285,6 +285,15 @@ function AppearanceSetting() {
           )
         }}
       />
+      <ListGroup>
+        <ListItem
+          title="Home layout"
+          subtitle="Order and hide its sections"
+          leading={<IconTile icon="home" size={32} />}
+          chevron
+          onPress={() => router.push("/home-layout")}
+        />
+      </ListGroup>
     </View>
   )
 }

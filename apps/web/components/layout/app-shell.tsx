@@ -4,6 +4,7 @@ import { SidebarInset, SidebarProvider } from "@workspace/ui/components/sidebar"
 
 import { ImpersonationBanner } from "@/features/admin"
 import { PlanEndingBanner } from "@/features/billing"
+import { TimerLiveSync } from "@/features/time"
 
 import { AppSidebar } from "./app-sidebar"
 import { AppTopbar } from "./app-topbar"
@@ -32,6 +33,7 @@ export function AppShell({
       </SidebarInset>
       <CommandMenu />
       <KeyboardShortcuts />
+      <TimerLiveSync />
     </SidebarProvider>
   )
 }

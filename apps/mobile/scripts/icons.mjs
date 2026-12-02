@@ -50,6 +50,7 @@ const ICONS = {
   refresh: "RefreshIcon",
   book: "Book02Icon",
   move: "ArrowDataTransferHorizontalIcon",
+  drag: "DragDropVerticalIcon",
   edit: "PencilEdit02Icon",
   user: "UserIcon",
   cashIn: "ArrowDown02Icon",

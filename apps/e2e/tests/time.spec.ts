@@ -77,9 +77,12 @@ test("track time with the timer, calendar and timesheet, then invoice it", async
   await page.reload()
   await expect(page.getByLabel(`Website, ${today}`)).toHaveValue("3:30")
 
-  // Project: invoice the unbilled time (3.5 h × 100.00).
+  // Project: invoice the unbilled time (3.5 h × 100.00), previewed first.
   await page.goto(`/${slug}/projects/${project.id}`)
-  await page.getByRole("button", { name: "Invoice unbilled time" }).click()
+  await page.getByRole("button", { name: "Invoice time" }).click()
+  const invoiceDialog = page.getByRole("dialog", { name: "Invoice time" })
+  await expect(invoiceDialog.getByText("$350.00").first()).toBeVisible()
+  await invoiceDialog.getByRole("button", { name: /Create draft/ }).click()
   await page.waitForURL(new RegExp(`/${slug}/invoices/`))
   await expect(page.getByText("$350.00").first()).toBeVisible()
 })
