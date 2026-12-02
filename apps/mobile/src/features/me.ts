@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import type { Permission } from "@workspace/contracts"
 
 import { api, unwrap } from "@/lib/api"
 import { useWorkspaceStore } from "@/stores/workspace-store"
@@ -12,4 +13,11 @@ export function useMe() {
     enabled: Boolean(ws),
     staleTime: 5 * 60_000,
   })
+}
+
+/** Whether you have a permission here (false while loading). */
+export function useCan() {
+  const me = useMe()
+  return (permission: Permission) =>
+    me.data?.permissions.includes(permission) ?? false
 }

@@ -5,11 +5,13 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 import type {
+  CreateInvoiceInput,
   Invoice,
   InvoiceDisplayStatus,
   InvoiceSummary,
   RecordPaymentInput,
   SendDocumentInput,
+  UpdateInvoiceInput,
 } from "@workspace/contracts"
 import { File, Paths } from "expo-file-system"
 import * as Sharing from "expo-sharing"
@@ -213,6 +215,67 @@ export function useVoidPayment(paymentId: string) {
         })
       ),
     onSettled: invalidate,
+  })
+}
+
+/** A new draft invoice. Numbering waits until it's issued. */
+export function useCreateInvoice() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (body: CreateInvoiceInput) =>
+      unwrap(api.POST("/v1/invoices", { body: body as never })),
+    onSettled: invalidate,
+  })
+}
+
+/** Change a draft; `lines` replaces them all, `discount: null` clears it. */
+export function useUpdateInvoice(id: string) {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (body: UpdateInvoiceInput) =>
+      unwrap(
+        api.PATCH("/v1/invoices/{id}", {
+          params: { path: { id } },
+          body: body as never,
+        })
+      ),
+    onSettled: invalidate,
+  })
+}
+
+/** Number the draft and lock it (needs `invoice.send`). */
+export function useIssueInvoice() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.POST("/v1/invoices/{id}/issue", { params: { path: { id } } })),
+    onSettled: invalidate,
+  })
+}
+
+/** A new draft with the same client and lines. */
+export function useDuplicateInvoice(id: string) {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/v1/invoices/{id}/duplicate", { params: { path: { id } } })
+      ),
+    onSettled: invalidate,
+  })
+}
+
+/** Drafts only: issued invoices are voided on the web. */
+export function useDeleteInvoice(id: string) {
+  const invalidate = useInvalidate()
+  const qc = useQueryClient()
+  const ws = useWs()
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.DELETE("/v1/invoices/{id}", { params: { path: { id } } })),
+    // Don't refetch the deleted invoice while its screen is still open.
+    onSuccess: () => qc.removeQueries({ queryKey: invoiceKeys.detail(ws, id) }),
+    onSettled: () => invalidate(),
   })
 }
 

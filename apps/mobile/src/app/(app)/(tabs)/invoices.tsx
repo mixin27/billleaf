@@ -1,5 +1,5 @@
 import { formatMoney, type Permission } from "@workspace/contracts"
-import { Stack } from "expo-router"
+import { router, Stack } from "expo-router"
 import * as React from "react"
 import { ScrollView, StyleSheet, View } from "react-native"
 
@@ -13,6 +13,7 @@ import {
   Chip,
   EmptyState,
   ErrorState,
+  IconButton,
   type IconName,
   ListGroup,
   RefreshControl,
@@ -151,6 +152,15 @@ export function SalesView({ stacked }: { stacked?: boolean }) {
     useWorkspaceProfile().data?.locale ??
     Intl.DateTimeFormat().resolvedOptions().locale
   const [refreshing, setRefreshing] = React.useState(false)
+  const newInvoice =
+    pane === "invoices" && has("invoice.create") ? (
+      <IconButton
+        icon="plus"
+        label="New invoice"
+        tone="primary"
+        onPress={() => router.push("/invoice-edit")}
+      />
+    ) : null
 
   // What's still owed, per currency (only for the unpaid views).
   const owed =
@@ -161,9 +171,14 @@ export function SalesView({ stacked }: { stacked?: boolean }) {
   return (
     <View style={[styles.flex, { backgroundColor: t.canvas }]}>
       {stacked ? (
-        <Stack.Screen options={{ title: PANE_LABELS[pane] }} />
+        <Stack.Screen
+          options={{
+            title: PANE_LABELS[pane],
+            headerRight: newInvoice ? () => newInvoice : undefined,
+          }}
+        />
       ) : (
-        <AppBar title={PANE_LABELS[pane]} />
+        <AppBar title={PANE_LABELS[pane]} trailing={newInvoice} />
       )}
       <ScrollView
         contentContainerStyle={[

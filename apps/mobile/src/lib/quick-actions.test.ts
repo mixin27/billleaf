@@ -39,6 +39,13 @@ describe("quickActionsFor", () => {
     ).toEqual(["logTime", "timer"])
   })
 
+  it("offers a new invoice to those who can create one", () => {
+    expect(canUse("newInvoice", me(["invoice.read"]))).toBe(false)
+    expect(
+      keys(quickActionsFor(me(["invoice.read", "invoice.create"]), null))
+    ).toEqual(["invoices", "newInvoice"])
+  })
+
   it("needs the plan for time actions", () => {
     expect(canUse("timer", me(["time.track"], false))).toBe(false)
   })

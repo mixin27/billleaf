@@ -110,6 +110,9 @@ export function activeSlot(slots: NavSlot[], route: string): NavSlot["route"] {
 /** Routes presented as sheets or full-screen tasks (no mini-player). */
 export const SHEET_ROUTES = [
   "project-picker",
+  "client-pick",
+  "line-edit",
+  "invoice-edit",
   "expense-new",
   "expense-edit",
   "entry-edit",
