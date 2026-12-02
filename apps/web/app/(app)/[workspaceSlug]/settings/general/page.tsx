@@ -4,7 +4,11 @@ import {
   InvoiceReminderSettings,
   WorkspaceProfileForm,
 } from "@/features/workspace"
-import { TimeRulesSettings, TimesheetApprovalSettings } from "@/features/time"
+import {
+  TimeRulesSettings,
+  TimesheetApprovalSettings,
+  TimeSharingSettings,
+} from "@/features/time"
 
 export const metadata: Metadata = { title: "Workspace settings" }
 
@@ -15,6 +19,7 @@ export default function GeneralSettingsPage() {
       <InvoiceReminderSettings />
       <TimeRulesSettings />
       <TimesheetApprovalSettings />
+      <TimeSharingSettings />
     </div>
   )
 }

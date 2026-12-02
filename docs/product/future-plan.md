@@ -40,6 +40,7 @@ Work we've agreed to do later, with enough detail to pick up without re-research
 
 - **Writing on mobile:** invoices and quotes (a shared editor with line sheets, live totals and decimal-comma prices; issue or mark sent, duplicate, delete) and contracts (start from a template, plain text with merge-field chips and a preview). Online only (ADR-0020). The line-form helpers moved to `packages/contracts`, shared with the web.
 - **Live timer sync** ([ADR-0025](../adr/0025-live-timer-sync-sse.md)): a timer started or stopped on the web or a phone shows everywhere within a second (Server-Sent Events over Valkey pub/sub), and a silent push keeps the phone's running-timer notification in step while the app is closed.
+- **Time shared with clients** ([ADR-0026](../adr/0026-time-share-links.md)): Clockify-style report links (relative or fixed dates, amounts and names optional, revocable, CSV) and an opt-in Time tab in the client portal.
 - **Google Safe Browsing:** the review of billleaf.com passed (2026-12-01); Chrome no longer warns about the site.
 - **Portfolio P3:** page analytics and Turnstile on Hire me ([ADR-0023](../adr/0023-portfolio-analytics-and-turnstile.md)), the yearly recap (on the page and as a share image every December and January, and emailed on 1 January), and the opt-in ranking shown only as a top band within a category ([ADR-0024](../adr/0024-portfolio-ranking-as-bands.md)). The portfolio proposal is complete.
 

@@ -301,3 +301,17 @@ export function useRemovePortalTestimonial(slug: string) {
       qc.setQueryData([...portalKeys.all(slug), "testimonial"], data),
   })
 }
+
+/** The client's time for a month (YYYY-MM), when the portal shows it. */
+export function usePortalTime(slug: string, month: string, page: number) {
+  return useQuery({
+    queryKey: [...portalKeys.list(slug, "time"), month, page],
+    queryFn: () =>
+      unwrap(
+        api.GET("/v1/portal/{slug}/time", {
+          params: { path: { slug }, query: { month, page } },
+        })
+      ),
+    placeholderData: (prev) => prev,
+  })
+}

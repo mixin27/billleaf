@@ -63,6 +63,19 @@ Entries on an invoice show a lock and can't be moved. A running timer shows up t
 
 **Time → Reports** shows totals by project, client, member, tag, task or day for any period, with billable amounts (and cost and profit if you can see [rates](/docs/work/rates-and-budgets)). Switch between **Summary**, **Detailed** and **Weekly**, and export to CSV.
 
+## Share time with clients
+
+Let a client see the time you track for them, like a shared report in Clockify. Set it up under **Settings → General → Share time with clients**.
+
+- **Shared links:** **New link** (or **Share time** on a client's page) makes a read-only report anyone with the link can open, without signing in.
+  - **Who and when:** pick the client, and optionally some of their projects, plus the dates: **This week**, **Last week**, **This month**, **Last month** or **Fixed dates**. Relative dates move with the calendar, so the same link always shows the current week or month.
+  - **What they see:** choose **Only billable time**, **Show amounts** (hours × rate) and **Show who tracked it**. Costs, profit, invoices and your other clients never show.
+  - **The report:** totals, time per project and every entry, with **Download CSV**.
+  - **Managing links:** **Copy link** and **Open** are on each one, which also shows when it was last viewed. **Turn off** ends a link at once; a turned-off link can then be deleted.
+  - **Who can share:** owners and admins have the **Share time reports by link** permission (`time.share`).
+- **Client portal:** set **Client portal** to **Show hours** or **Show hours and amounts** to add a **Time** tab to the [client portal](/docs/client-portal), with the client's projects' time by month.
+- **On the phone:** **Share time report** on a client's screen makes a link for this month and opens the share sheet.
+
 ## Invoicing time
 
 On an hourly project, **Invoice time** creates a draft invoice with one line per task and rate. Before it does, it shows the billable time not yet invoiced: limit it to dates (**From** and **To**), untick entries to leave out, and check the lines and total the draft will get. Invoiced entries are locked; deleting the draft (or voiding the invoice) releases them again.

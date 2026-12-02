@@ -8,6 +8,7 @@ import { PaymentAccountsModule } from "../payment-accounts/payment-accounts.modu
 import { PaymentsModule } from "../payments/payments.module.js"
 import { PortfolioModule } from "../portfolio/portfolio.module.js"
 import { QuotesModule } from "../quotes/quotes.module.js"
+import { TimeModule } from "../time/time.module.js"
 import { WorkspaceProfileModule } from "../workspace/workspace-profile.module.js"
 import { PortalController } from "./portal.controller.js"
 import { PortalGuard } from "./portal.guard.js"
@@ -25,6 +26,7 @@ import { PortalService } from "./portal.service.js"
     PaymentAccountsModule,
     WorkspaceProfileModule,
     PortfolioModule,
+    TimeModule,
   ],
   controllers: [PortalController],
   providers: [PortalRepository, PortalService, PortalGuard],

@@ -52,6 +52,7 @@ import { useClient } from "../api/queries"
 import { ClientFormDialog } from "./client-form-dialog"
 import { ContactFormDialog } from "./contact-form-dialog"
 import { PageHeader } from "@/components/page-header"
+import { ShareTimeDialog } from "@/features/time"
 
 export function ClientDetail({ clientId }: { clientId: string }) {
   const client = useClient(clientId)
@@ -80,6 +81,7 @@ function ClientDetailView({ client }: { client: ClientDetailData }) {
   const remove = useDeleteClient(client.id)
   const [editing, setEditing] = React.useState(false)
   const [confirmDelete, setConfirmDelete] = React.useState(false)
+  const [sharing, setSharing] = React.useState(false)
   const archived = client.status === "archived"
 
   const address = [
@@ -103,6 +105,11 @@ function ClientDetailView({ client }: { client: ClientDetailData }) {
         }
         actions={
           <>
+            {can("time.share") ? (
+              <Button variant="outline" onClick={() => setSharing(true)}>
+                Share time
+              </Button>
+            ) : null}
             {can("client.update") || can("client.delete") ? (
               <div className="flex gap-2">
                 <Can permission="client.update">
@@ -148,6 +155,15 @@ function ClientDetailView({ client }: { client: ClientDetailData }) {
           </>
         }
       />
+
+      {can("time.share") ? (
+        <ShareTimeDialog
+          open={sharing}
+          onOpenChange={setSharing}
+          clientId={client.id}
+          clientName={client.name}
+        />
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">

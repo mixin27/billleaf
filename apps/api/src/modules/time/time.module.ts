@@ -20,6 +20,12 @@ import { TimeRepository } from "./time.repository.js"
 import { TimeFavoritesController } from "./time-favorites.controller.js"
 import { TimeFavoritesService } from "./time-favorites.service.js"
 import { TimeService } from "./time.service.js"
+import {
+  PublicTimeSharesController,
+  TimeSharesController,
+} from "./time-shares.controller.js"
+import { TimeSharesRepository } from "./time-shares.repository.js"
+import { TimeSharesService } from "./time-shares.service.js"
 import { TimesheetApprovalsController } from "./timesheet-approvals.controller.js"
 import { TimesheetApprovalsService } from "./timesheet-approvals.service.js"
 
@@ -41,6 +47,8 @@ import { TimesheetApprovalsService } from "./timesheet-approvals.service.js"
     TimeReportsController,
     TimesheetApprovalsController,
     TimeFavoritesController,
+    TimeSharesController,
+    PublicTimeSharesController,
   ],
   providers: [
     TimeRepository,
@@ -51,7 +59,9 @@ import { TimesheetApprovalsService } from "./timesheet-approvals.service.js"
     BudgetsService,
     TimesheetApprovalsService,
     TimeFavoritesService,
+    TimeSharesRepository,
+    TimeSharesService,
   ],
-  exports: [BudgetsService],
+  exports: [BudgetsService, TimeSharesService],
 })
 export class TimeModule {}

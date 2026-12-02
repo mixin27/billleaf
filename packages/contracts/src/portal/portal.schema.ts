@@ -31,6 +31,8 @@ export const portalWorkspaceSchema = z.object({
   /** Free plan: show "Made with Billleaf". */
   showBadge: z.boolean(),
   email: z.string().nullable(),
+  /** The portal has a Time tab (ADR-0026). */
+  showTime: z.boolean(),
 })
 export type PortalWorkspace = z.infer<typeof portalWorkspaceSchema>
 
