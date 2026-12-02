@@ -12,6 +12,8 @@ export interface RequestContextStore extends ClsStore {
   /** Request origin, recorded on audit entries. */
   ip?: string
   userAgent?: string
+  /** The phone's own push token (x-push-token), so it isn't pushed its own change. */
+  pushToken?: string
   /** Client-portal requests: the signed-in client (set by PortalGuard). */
   portalClientId?: string
   portalEmail?: string
@@ -67,6 +69,11 @@ export class RequestContext {
   /** The API key making this request, or null for a browser session. */
   get apiKeyId(): string | null {
     return this.cls.get("apiKeyId") ?? null
+  }
+
+  /** The calling phone's push token, if it sent one. */
+  get pushToken(): string | null {
+    return this.cls.get("pushToken") ?? null
   }
 
   get hasWorkspace(): boolean {

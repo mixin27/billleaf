@@ -15,7 +15,9 @@ import {
 import { useKeepTimeReady } from "@/features/time"
 import { useKeepCashbooksReady } from "@/features/cashbook-offline"
 import { useSessionExpiry } from "@/features/session-expiry"
+import { useTimerLiveSync } from "@/features/live-sync"
 import { useRunningTimerNotification } from "@/features/running-timer-notification"
+import { registerTimerPushTask } from "@/features/timer-push-task"
 import { useTimerReminder } from "@/features/timer-reminder"
 import { useWorkspaces } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
@@ -55,6 +57,8 @@ function PushNotifications() {
   usePushRegistration()
   useForegroundPushRefresh()
   useNotificationResponse()
+  useTimerLiveSync(true)
+  React.useEffect(() => void registerTimerPushTask(), [])
   return null
 }
 

@@ -1,8 +1,10 @@
 import { createApiClient } from "@workspace/api-client"
+import { PUSH_TOKEN_HEADER } from "@workspace/contracts"
 
 import { authClient } from "./auth-client"
 import { API_URL } from "./config"
 import { markSynced } from "./last-synced"
+import { getPushToken } from "./push-token"
 import { requestTimeout } from "./retry"
 
 /** Workspace the app works in (set by the workspace picker). */
@@ -51,6 +53,8 @@ export async function apiHeaders(): Promise<Record<string, string>> {
   const cookie = await authClient.getCookie()
   if (cookie) h.cookie = cookie
   if (workspaceId) h["x-workspace-id"] = workspaceId
+  const push = getPushToken()
+  if (push) h[PUSH_TOKEN_HEADER] = push
   return h
 }
 

@@ -9,6 +9,8 @@ import type {
 import { useWorkspaceStore } from "@/features/workspace"
 import { api, unwrap } from "@/lib/api"
 
+import { useLiveStatus } from "../live-status"
+
 export const timeKeys = {
   all: (ws: string | undefined) => ["time", ws] as const,
   running: (ws: string | undefined) => ["time", ws, "running"] as const,
@@ -54,12 +56,15 @@ export function useTimeSuggestions(q: string, enabled = true) {
 
 export function useRunningTimer(enabled = true) {
   const ws = useWorkspaceStore((s) => s.workspace?.id)
+  // Live updates keep it current (TimerLiveSync); poll only without them.
+  const live = useLiveStatus((s) => s.live)
   return useQuery({
     queryKey: timeKeys.running(ws),
     queryFn: async () =>
       (await unwrap(api.GET("/v1/time-entries/running"))).entry,
     enabled: Boolean(ws) && enabled,
     refetchOnWindowFocus: true,
+    refetchInterval: live ? false : 60_000,
   })
 }
 

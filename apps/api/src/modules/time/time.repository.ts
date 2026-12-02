@@ -403,6 +403,21 @@ export class TimeRepository {
     }))
   }
 
+  /** The user behind a workspace member (to reach their apps and phones). */
+  async userIdOf(memberId: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ userId: member.userId })
+      .from(member)
+      .where(
+        and(
+          eq(member.id, memberId),
+          eq(member.organizationId, this.ctx.workspaceId)
+        )
+      )
+      .limit(1)
+    return row?.userId ?? null
+  }
+
   /** Display name of a workspace member (for the entry's name snapshot). */
   async memberName(memberId: string): Promise<string | null> {
     const [row] = await this.db

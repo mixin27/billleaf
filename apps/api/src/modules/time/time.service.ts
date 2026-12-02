@@ -39,6 +39,7 @@ import { InvoicesService } from "../invoices/invoices.service.js"
 import { ProjectsService } from "../projects/projects.service.js"
 import { RatesService } from "../rates/rates.service.js"
 import { WorkspaceProfileService } from "../workspace/workspace-profile.service.js"
+import { RealtimeService } from "../realtime/realtime.service.js"
 import { ProjectUsageService } from "./project-usage.service.js"
 import { TimesheetApprovalsService } from "./timesheet-approvals.service.js"
 import {
@@ -67,7 +68,8 @@ export class TimeService {
     private readonly audit: AuditService,
     private readonly rates: RatesService,
     private readonly projectUsage: ProjectUsageService,
-    private readonly approvals: TimesheetApprovalsService
+    private readonly approvals: TimesheetApprovalsService,
+    private readonly realtime: RealtimeService
   ) {}
 
   private can(
@@ -169,6 +171,24 @@ export class TimeService {
     }
   }
 
+  /**
+   * Tell a member's open apps and other phones what their timer is now
+   * (ADR-0025). The phone that made the change is skipped for the push.
+   */
+  private async syncTimer(memberId: string | null) {
+    if (!memberId) return
+    const own = memberId === this.ctx.memberId
+    const userId = own ? this.ctx.userId : await this.repo.userIdOf(memberId)
+    if (!userId) return
+    const e = await this.repo.findRunning(memberId)
+    await this.realtime.timerChanged(
+      userId,
+      this.ctx.workspaceId,
+      e ? { ...this.toDto(e), isMine: true } : null,
+      own ? this.ctx.pushToken : null
+    )
+  }
+
   async running(): Promise<TimeEntry | null> {
     const e = await this.repo.findRunning(this.ctx.memberId)
     return e ? this.toDto(e) : null
@@ -221,6 +241,7 @@ export class TimeService {
         await this.repo.setTags(tx, [id], tagIds)
         return id
       })
+      await this.syncTimer(this.ctx.memberId)
       return this.toDto((await this.repo.findById(id))!)
     } catch (e) {
       if (isUniqueViolation(e)) {
@@ -273,6 +294,7 @@ export class TimeService {
       await this.repo.update(tx, running.id, values)
       if (tagIds) await this.repo.setTags(tx, [running.id], tagIds)
     })
+    await this.syncTimer(running.memberId)
     return this.toDto((await this.repo.findById(running.id))!)
   }
 
@@ -372,6 +394,10 @@ export class TimeService {
   async bulkDelete(ids: string[]): Promise<BulkResult> {
     const { ok, skipped } = await this.writable(ids)
     await this.repo.deleteMany(ok.map((e) => e.id))
+    const stopped = new Set(
+      ok.filter((e) => e.endedAt === null && e.memberId).map((e) => e.memberId!)
+    )
+    for (const memberId of stopped) await this.syncTimer(memberId)
     return { updated: ok.length, skipped }
   }
 
@@ -634,6 +660,7 @@ export class TimeService {
     const at = input.endedAt ? deviceTime(input.endedAt) : new Date()
     const end = new Date(Math.max(at.getTime(), running.startedAt.getTime()))
     await this.stopEntry(this.repo.database, running, end)
+    await this.syncTimer(this.ctx.memberId)
     return this.toDto((await this.repo.findById(running.id))!)
   }
 
@@ -757,6 +784,7 @@ export class TimeService {
       await this.repo.update(tx, id, values)
       if (tagIds) await this.repo.setTags(tx, [id], tagIds)
     })
+    if (entry.endedAt === null) await this.syncTimer(entry.memberId)
     return this.toDto((await this.repo.findById(id))!)
   }
 
@@ -778,6 +806,7 @@ export class TimeService {
       })
     }
     await this.repo.delete(id)
+    if (entry.endedAt === null) await this.syncTimer(entry.memberId)
   }
 
   async summary(projectId: string): Promise<ProjectTimeSummary> {
