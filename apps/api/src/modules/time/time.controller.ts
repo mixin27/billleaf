@@ -17,6 +17,7 @@ import {
   bulkUpdateTimeEntriesSchema,
   createTagSchema,
   createTimeEntrySchema,
+  invoiceFromTimePreviewSchema,
   invoiceFromTimeSchema,
   invoiceSchema,
   listTimeEntriesQuerySchema,
@@ -61,6 +62,9 @@ class UpdateDto extends createZodDto(updateTimeEntrySchema) {}
 class SummaryDto extends createZodDto(projectTimeSummarySchema) {}
 class ProjectBudgetListDto extends createZodDto(z.array(projectBudgetSchema)) {}
 class InvoiceFromTimeDto extends createZodDto(invoiceFromTimeSchema) {}
+class InvoiceFromTimePreviewDto extends createZodDto(
+  invoiceFromTimePreviewSchema
+) {}
 class InvoiceDto extends createZodDto(invoiceSchema) {}
 class UpdateRunningDto extends createZodDto(updateRunningSchema) {}
 class BulkUpdateDto extends createZodDto(bulkUpdateTimeEntriesSchema) {}
@@ -206,6 +210,14 @@ export class TimeController {
   @Post("invoices/from-time")
   @ZodResponse({ status: 201, type: InvoiceDto })
   invoiceFromTime(@Body() body: InvoiceFromTimeDto) {
-    return this.time.invoiceFromTime(body.projectId, body.entryIds)
+    return this.time.invoiceFromTime(body)
+  }
+
+  /** What invoicing this time would create, without saving anything. */
+  @Post("invoices/from-time/preview")
+  @HttpCode(200)
+  @ZodResponse({ status: 200, type: InvoiceFromTimePreviewDto })
+  previewInvoiceFromTime(@Body() body: InvoiceFromTimeDto) {
+    return this.time.previewInvoiceFromTime(body)
   }
 }

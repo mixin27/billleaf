@@ -276,9 +276,16 @@ export class TimeRepository {
       .where(and(this.scope(), eq(timeEntries.id, id)))
   }
 
-  /** Billable, finished, uninvoiced entries of a project (optionally a subset). */
-  /** Billable, finished, uninvoiced entries (only `onlyIf`-matching ones, e.g. approved). */
-  async unbilled(projectId: string, ids?: string[], onlyIf?: SQL | null) {
+  /**
+   * Billable, finished, uninvoiced entries of a project (optionally a
+   * subset, or a date range), only `onlyIf`-matching ones (e.g. approved).
+   */
+  async unbilled(
+    projectId: string,
+    ids?: string[],
+    onlyIf?: SQL | null,
+    range: { from?: string; to?: string } = {}
+  ) {
     const filters: SQL[] = [
       this.scope(),
       eq(timeEntries.projectId, projectId),
@@ -288,6 +295,8 @@ export class TimeRepository {
     ]
     if (ids) filters.push(inArray(timeEntries.id, ids))
     if (onlyIf) filters.push(onlyIf)
+    if (range.from) filters.push(gte(timeEntries.entryDate, range.from))
+    if (range.to) filters.push(lte(timeEntries.entryDate, range.to))
     return this.select()
       .where(and(...filters))
       .orderBy(asc(timeEntries.entryDate))
@@ -295,7 +304,11 @@ export class TimeRepository {
   }
 
   /** Unbilled billable seconds that don't meet `invoiceable` (0 without it). */
-  async unapprovedSeconds(projectId: string, invoiceable: SQL | null) {
+  async unapprovedSeconds(
+    projectId: string,
+    invoiceable: SQL | null,
+    range: { from?: string; to?: string } = {}
+  ) {
     if (!invoiceable) return 0
     const [row] = await this.db
       .select({
@@ -309,6 +322,8 @@ export class TimeRepository {
           eq(timeEntries.billable, true),
           isNull(timeEntries.invoiceId),
           isNotNull(timeEntries.endedAt),
+          range.from ? gte(timeEntries.entryDate, range.from) : undefined,
+          range.to ? lte(timeEntries.entryDate, range.to) : undefined,
           sql`not (${invoiceable})`
         )
       )

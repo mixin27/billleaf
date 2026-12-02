@@ -46,6 +46,25 @@ describe("quickActionsFor", () => {
     ).toEqual(["invoices", "newInvoice"])
   })
 
+  it("offers invoicing time to those who can invoice and read time", () => {
+    const plan = { features: { timeTracking: true } }
+    expect(
+      canUse("invoiceTime", {
+        permissions: ["invoice.create", "time.read"],
+        plan,
+      })
+    ).toBe(true)
+    expect(
+      canUse("invoiceTime", { permissions: ["invoice.create"], plan })
+    ).toBe(false)
+    expect(
+      canUse("invoiceTime", {
+        permissions: ["invoice.create", "time.read"],
+        plan: { features: { timeTracking: false } },
+      })
+    ).toBe(false)
+  })
+
   it("offers a new quote to those who can create one", () => {
     expect(
       keys(quickActionsFor(me(["quote.read", "quote.create"]), null))

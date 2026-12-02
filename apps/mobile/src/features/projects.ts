@@ -77,16 +77,37 @@ export function useProjectTimeSummary(id: string, enabled = true) {
 }
 
 /** A draft invoice for the project's billable, uninvoiced time. */
-export function useInvoiceUnbilledTime() {
+/** What invoicing time asks for: a project, and optionally a range and picked entries. */
+export type InvoiceTimeBody = {
+  projectId: string
+  from?: string
+  to?: string
+  entryIds?: string[]
+}
+
+/**
+ * What invoicing this time would create (POST /v1/invoices/from-time/preview):
+ * the unbilled entries in the range to pick from, and the lines and totals
+ * for the picked ones. Nothing is saved.
+ */
+export function useInvoiceTimePreview(body: InvoiceTimeBody | null) {
+  const ws = useWs()
+  return useQuery({
+    queryKey: ["time", ws, "invoice-preview", body],
+    queryFn: () =>
+      unwrap(api.POST("/v1/invoices/from-time/preview", { body: body! })),
+    enabled: Boolean(ws && body),
+    placeholderData: (prev) => prev,
+  })
+}
+
+/** Billable, unbilled time → a draft invoice for the project's client. */
+export function useInvoiceTime() {
   const qc = useQueryClient()
   const ws = useWs()
   return useMutation({
-    mutationFn: (projectId: string) =>
-      unwrap(
-        api.POST("/v1/invoices/from-time", {
-          body: { projectId } as never,
-        })
-      ),
+    mutationFn: (body: InvoiceTimeBody) =>
+      unwrap(api.POST("/v1/invoices/from-time", { body })),
     onSuccess: () =>
       Promise.all(
         ["time", "invoices", "projects", "dashboard"].map((k) =>

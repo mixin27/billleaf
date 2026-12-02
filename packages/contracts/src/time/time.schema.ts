@@ -297,12 +297,71 @@ export const projectTimeSummarySchema = z.object({
 })
 export type ProjectTimeSummary = z.infer<typeof projectTimeSummarySchema>
 
-export const invoiceFromTimeSchema = z.object({
-  projectId: z.uuid(),
-  /** Defaults to all billable, uninvoiced, finished entries of the project. */
-  entryIds: z.array(z.uuid()).max(1000).optional(),
-})
+export const invoiceFromTimeSchema = z
+  .object({
+    projectId: z.uuid(),
+    /** Defaults to all billable, uninvoiced, finished entries of the project. */
+    entryIds: z.array(z.uuid()).max(1000).optional(),
+    /** Only time on or after this date (YYYY-MM-DD). */
+    from: z.iso.date().optional(),
+    /** Only time on or before this date (YYYY-MM-DD). */
+    to: z.iso.date().optional(),
+  })
+  .refine((v) => !v.from || !v.to || v.from <= v.to, {
+    message: "The start date is after the end date",
+    path: ["to"],
+  })
 export type InvoiceFromTimeInput = z.input<typeof invoiceFromTimeSchema>
+
+/**
+ * What invoicing time would create, without saving: every unbilled entry
+ * in the range (to pick from), and the lines and totals for the ones
+ * picked (`entryIds`, or all of them).
+ */
+export const invoiceFromTimePreviewSchema = z.object({
+  projectId: z.string(),
+  clientId: z.string(),
+  currency: z.string(),
+  entries: z.array(
+    z.object({
+      id: z.string(),
+      entryDate: z.iso.date(),
+      description: z.string().nullable(),
+      taskTitle: z.string().nullable(),
+      memberName: z.string().nullable(),
+      /** As tracked. */
+      durationSeconds: z.number().int(),
+      /** After the workspace's rounding: what's billed. */
+      billedSeconds: z.number().int(),
+      /** Hourly rate in minor units; null when none is set anywhere. */
+      rate: z.number().int().nullable(),
+      /** billedSeconds × rate, rounded; null without a rate. */
+      amount: z.number().int().nullable(),
+      selected: z.boolean(),
+    })
+  ),
+  lines: z.array(
+    z.object({
+      description: z.string(),
+      quantity: z.number(),
+      unitPrice: z.number().int(),
+      taxRateBps: z.number().int(),
+    })
+  ),
+  subtotal: z.number().int(),
+  taxTotal: z.number().int(),
+  total: z.number().int(),
+  /** Billed seconds of the picked entries. */
+  seconds: z.number().int(),
+  /**
+   * Unbilled time held back until its week's timesheet is approved (when
+   * approvals gate invoicing), so you know why it isn't listed.
+   */
+  unapprovedSeconds: z.number().int(),
+})
+export type InvoiceFromTimePreview = z.infer<
+  typeof invoiceFromTimePreviewSchema
+>
 
 /** Seconds → billable hours with 2 decimals (0.01 h = 36 s), half-up. */
 export function secondsToHours(seconds: number): number {
