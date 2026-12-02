@@ -145,6 +145,8 @@ export default function AppLayout() {
             }}
           />
           <Stack.Screen name="project-picker" options={sheet} />
+          <Stack.Screen name="client-pick" options={sheet} />
+          <Stack.Screen name="line-edit" options={sheet} />
           <Stack.Screen name="expense-new" options={sheet} />
           <Stack.Screen name="expense-edit" options={sheet} />
           <Stack.Screen name="entry-edit" options={sheet} />
@@ -182,6 +184,10 @@ export default function AppLayout() {
           />
           <Stack.Screen
             name="invoice/[id]"
+            options={{ ...pushed, title: "Invoice", headerBackTitle: "Back" }}
+          />
+          <Stack.Screen
+            name="invoice-edit"
             options={{ ...pushed, title: "Invoice", headerBackTitle: "Back" }}
           />
           <Stack.Screen

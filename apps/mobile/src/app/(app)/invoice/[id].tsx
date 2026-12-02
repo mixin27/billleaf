@@ -3,7 +3,6 @@ import {
   formatMoney,
   type Invoice,
   type InvoiceDisplayStatus,
-  type Permission,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
 } from "@workspace/contracts"
@@ -19,6 +18,7 @@ import {
   BottomActionBar,
   Button,
   Card,
+  confirm,
   ErrorState,
   Icon,
   IconButton,
@@ -39,10 +39,13 @@ import { useDashboard } from "@/features/dashboard"
 import {
   INVOICE_STATUS_LABELS,
   shareInvoicePdf,
+  useDeleteInvoice,
+  useDuplicateInvoice,
   useInvoice,
   useInvoicePayments,
+  useIssueInvoice,
 } from "@/features/invoices"
-import { useMe } from "@/features/me"
+import { useCan } from "@/features/me"
 import { useHasPaymentMethodFor } from "@/features/payment-accounts"
 import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
@@ -62,15 +65,14 @@ const STATUS_TONE: Record<InvoiceDisplayStatus, BadgeTone> = {
 
 /**
  * One invoice: what's due, its lines and payments. From here you record a
- * payment, share the PDF, or email the invoice or a receipt to the client. Drafts are edited and
- * issued on the web.
+ * payment, share the PDF, or email the invoice or a receipt to the client.
+ * Drafts are edited, issued, duplicated or deleted here too.
  */
 export default function InvoiceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const t = useTheme()
   const playerInset = useMiniPlayerInset()
-  const me = useMe()
-  const can = (p: Permission) => me.data?.permissions.includes(p) ?? false
+  const can = useCan()
   const invoice = useInvoice(id)
   const payments = useInvoicePayments(id, can("payment.read"))
   const today = useDashboard().data?.today
@@ -78,6 +80,9 @@ export default function InvoiceScreen() {
     useWorkspaceProfile().data?.locale ??
     Intl.DateTimeFormat().resolvedOptions().locale
   const [sharing, setSharing] = React.useState(false)
+  const issue = useIssueInvoice()
+  const duplicate = useDuplicateInvoice(id)
+  const remove = useDeleteInvoice(id)
   const [refreshing, setRefreshing] = React.useState(false)
 
   const inv = invoice.data
@@ -97,6 +102,50 @@ export default function InvoiceScreen() {
     inv.amountDue > 0 &&
     can("payment.record")
   const canEmail = !!inv && inv.status === "issued" && can("invoice.send")
+  const isDraft = inv?.status === "draft"
+  const canEdit = isDraft && can("invoice.update")
+  const canIssue = isDraft && can("invoice.send")
+
+  const edit = () => router.push({ pathname: "/invoice-edit", params: { id } })
+
+  const issueNow = async () => {
+    const ok = await confirm({
+      title: "Issue this invoice?",
+      message: "It gets its number and can't be edited after this.",
+      confirmLabel: "Issue",
+    })
+    if (!ok) return
+    issue.mutate(id, {
+      onSuccess: (i) => toast.success(`Issued as ${i.number ?? "invoice"}`),
+      onError: (e) => toast.error(errorMessage(e)),
+    })
+  }
+
+  const duplicateNow = () =>
+    duplicate.mutate(undefined, {
+      onSuccess: (copy) => {
+        toast.success("Copied to a new draft")
+        router.push({ pathname: "/invoice/[id]", params: { id: copy.id } })
+      },
+      onError: (e) => toast.error(errorMessage(e)),
+    })
+
+  const deleteNow = async () => {
+    const ok = await confirm({
+      title: "Delete this draft?",
+      message: "It can't be brought back.",
+      confirmLabel: "Delete",
+      destructive: true,
+    })
+    if (!ok) return
+    remove.mutate(undefined, {
+      onSuccess: () => {
+        toast.success("Draft deleted")
+        router.back()
+      },
+      onError: (e) => toast.error(errorMessage(e)),
+    })
+  }
 
   const share = async () => {
     if (!inv) return
@@ -122,14 +171,31 @@ export default function InvoiceScreen() {
     router.push({ pathname: "/payment-new", params: { invoiceId: id } })
 
   const more = () => {
-    const actions: SheetAction[] = [
-      { label: "Share PDF", icon: "share", onPress: () => void share() },
-    ]
+    const actions: SheetAction[] = []
+    if (canEdit) actions.push({ label: "Edit", icon: "edit", onPress: edit })
+    actions.push({
+      label: "Share PDF",
+      icon: "share",
+      onPress: () => void share(),
+    })
     if (canEmail)
       actions.push({
         label: "Email client",
         icon: "mail",
         onPress: () => email(),
+      })
+    if (can("invoice.create"))
+      actions.push({
+        label: "Duplicate",
+        icon: "copy",
+        onPress: duplicateNow,
+      })
+    if (canEdit)
+      actions.push({
+        label: "Delete draft",
+        icon: "trash",
+        destructive: true,
+        onPress: () => void deleteNow(),
       })
     showActions(actions, inv?.number ?? "Draft invoice")
   }
@@ -147,7 +213,7 @@ export default function InvoiceScreen() {
                 <IconButton
                   icon="more"
                   label="More actions"
-                  disabled={sharing}
+                  disabled={sharing || duplicate.isPending || remove.isPending}
                   onPress={more}
                 />
               )
@@ -409,7 +475,26 @@ export default function InvoiceScreen() {
       </ScrollView>
       {inv ? (
         <BottomActionBar>
-          {canRecord ? (
+          {canEdit || canIssue ? (
+            <>
+              {canEdit ? (
+                <Button
+                  title="Edit"
+                  icon="edit"
+                  variant="secondary"
+                  onPress={edit}
+                />
+              ) : null}
+              {canIssue ? (
+                <Button
+                  title="Issue"
+                  icon="check"
+                  loading={issue.isPending}
+                  onPress={() => void issueNow()}
+                />
+              ) : null}
+            </>
+          ) : canRecord ? (
             <Button
               title="Record payment"
               icon="payment"
@@ -525,11 +610,6 @@ function Summary({
       {inv.status === "void" && inv.voidReason ? (
         <Text variant="callout" tone="muted">
           Voided: {inv.voidReason}
-        </Text>
-      ) : null}
-      {inv.status === "draft" ? (
-        <Text variant="callout" tone="muted">
-          Edit and issue drafts on the web.
         </Text>
       ) : null}
     </Card>

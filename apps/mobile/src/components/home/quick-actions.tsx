@@ -73,6 +73,8 @@ export function QuickActions() {
       case "invoices":
         useSalesPane.getState().setPane("invoices")
         return router.push("/sales")
+      case "newInvoice":
+        return router.push("/invoice-edit")
       case "quotes":
         useSalesPane.getState().setPane("quotes")
         return router.push("/sales")

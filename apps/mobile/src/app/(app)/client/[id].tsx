@@ -5,7 +5,7 @@ import {
   type InvoiceSummary,
   type Permission,
 } from "@workspace/contracts"
-import { Stack, useLocalSearchParams } from "expo-router"
+import { router, Stack, useLocalSearchParams } from "expo-router"
 import * as React from "react"
 import {
   Linking,
@@ -70,7 +70,7 @@ const web = (url: string) =>
 
 /**
  * One client: how to reach them, what they owe, their invoices, quotes,
- * contracts and projects.
+ * contracts and projects, and a new invoice for them.
  * Adding and editing clients and contacts stays on the web.
  */
 export default function ClientScreen() {
@@ -165,6 +165,21 @@ export default function ClientScreen() {
                 <Owed unpaid={invoices.unpaid} locale={locale} name={c.name} />
               )}
             </Card>
+
+            {can("invoice.create") ? (
+              <Button
+                title="New invoice"
+                icon="plus"
+                variant="tonal"
+                accessibilityLabel={`New invoice for ${c.name}`}
+                onPress={() =>
+                  router.push({
+                    pathname: "/invoice-edit",
+                    params: { clientId: c.id },
+                  })
+                }
+              />
+            ) : null}
 
             {can("invoice.read") && invoices.error && !invoices.unpaid ? (
               <ErrorState
