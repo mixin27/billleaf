@@ -15,6 +15,7 @@ import { useMiniPlayerInset } from "@/components/nav/mini-player"
 import {
   AppBar,
   Avatar,
+  Button,
   EmptyState,
   ErrorState,
   RefreshControl,
@@ -30,8 +31,10 @@ import { MAX_CONTENT_WIDTH } from "@/lib/breakpoint"
 import { nowIn } from "@/lib/cashbook"
 import { initials } from "@/lib/format"
 import { periodRange } from "@/lib/home"
+import { homeSections } from "@/lib/home-sections"
 import { canTrackTime, moneyPanes } from "@/lib/nav"
 import { queryClient } from "@/lib/query-client"
+import { useHomeStore } from "@/stores/home-store"
 import { useWorkspaceStore } from "@/stores/workspace-store"
 
 /** By the phone's own clock: it's where you are, not the workspace. */
@@ -42,8 +45,9 @@ function greeting() {
 
 /**
  * Home: your money at a glance (wallet card), one-tap actions, what needs
- * you, your time, what you're owed and received, and your books. Only
- * the cards your role and plan can use show.
+ * you, your time, what you're owed and received, and your books, in the
+ * order you set with Edit Home (kept on the phone). Only the cards your
+ * role and plan can use show.
  */
 export default function HomeScreen() {
   const t = useTheme()
@@ -67,6 +71,10 @@ export default function HomeScreen() {
     today ? periodRange("week", today) : undefined,
     canTrack && !cashbook
   )
+  const savedSections = useHomeStore((s) => s.sections)
+  const sections = homeSections(me.data, savedSections)
+    .filter((s) => s.visible)
+    .map((s) => s.key)
   const [refreshing, setRefreshing] = React.useState(false)
 
   const refresh = async () => {
@@ -136,37 +144,53 @@ export default function HomeScreen() {
           />
         ) : null}
 
-        {cashbook ? (
-          <WalletCard locale={locale} today={today} />
-        ) : canTrack ? (
-          <TimeWalletCard
-            total={week.data?.totalSeconds}
-            billable={week.data?.billableSeconds}
-            todaySeconds={
-              week.data
-                ? (week.data.byDay.find((x) => x.date === today)?.seconds ?? 0)
-                : undefined
-            }
-          />
-        ) : null}
-
-        <QuickActions />
-
-        <AttentionCard
-          dashboard={d}
-          locale={locale}
-          today={today}
-          canApprove={has("time.approve")}
-          canTrack={canTrack}
-        />
-
-        {canTrack ? <TimeCard today={today} locale={locale} /> : null}
+        {sections.map((key) => {
+          switch (key) {
+            case "wallet":
+              return cashbook ? (
+                <WalletCard key={key} locale={locale} today={today} />
+              ) : canTrack ? (
+                <TimeWalletCard
+                  key={key}
+                  total={week.data?.totalSeconds}
+                  billable={week.data?.billableSeconds}
+                  todaySeconds={
+                    week.data
+                      ? (week.data.byDay.find((x) => x.date === today)
+                          ?.seconds ?? 0)
+                      : undefined
+                  }
+                />
+              ) : null
+            case "quickActions":
+              return <QuickActions key={key} />
+            case "attention":
+              return (
+                <AttentionCard
+                  key={key}
+                  dashboard={d}
+                  locale={locale}
+                  today={today}
+                  canApprove={has("time.approve")}
+                  canTrack={canTrack}
+                />
+              )
+            case "time":
+              return <TimeCard key={key} today={today} locale={locale} />
+            case "owed":
+              return d?.receivables ? (
+                <OwedCard key={key} dashboard={d} locale={locale} />
+              ) : null
+            case "received":
+              return d?.received ? (
+                <ReceivedCard key={key} dashboard={d} locale={locale} />
+              ) : null
+            case "books":
+              return <BooksCard key={key} locale={locale} />
+          }
+        })}
 
         {!d && !dashboard.error ? <SkeletonRows rows={3} /> : null}
-        {d?.receivables ? <OwedCard dashboard={d} locale={locale} /> : null}
-        {d?.received ? <ReceivedCard dashboard={d} locale={locale} /> : null}
-
-        {cashbook ? <BooksCard locale={locale} /> : null}
 
         {nothing ? (
           <EmptyState
@@ -175,6 +199,17 @@ export default function HomeScreen() {
             body="Open Billleaf on the web for everything else."
           />
         ) : null}
+
+        {me.data ? (
+          <View style={styles.edit}>
+            <Button
+              title="Edit Home"
+              icon="edit"
+              variant="ghost"
+              onPress={() => router.push("/home-layout")}
+            />
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   )
@@ -182,6 +217,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  edit: { alignItems: "center" },
   content: {
     paddingHorizontal: Space[4],
     paddingTop: Space[2],

@@ -130,6 +130,7 @@ export const SHEET_ROUTES = [
   "workspaces",
   "home-actions",
   "home-books",
+  "home-layout",
   "expense",
   "sync",
 ] as const
