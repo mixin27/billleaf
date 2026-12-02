@@ -9,7 +9,8 @@ import {
   ReceivedCard,
   TimeCard,
 } from "@/components/home/cards"
-import { ArrangeHome, HoldToArrange } from "@/components/home/arrange-home"
+import { HoldToArrange } from "@/components/home/arrange-home"
+import { HomeEditor } from "@/components/home/home-editor"
 import { QuickActions } from "@/components/home/quick-actions"
 import { TimeWalletCard, WalletCard } from "@/components/home/wallet-card"
 import { useMiniPlayerInset } from "@/components/nav/mini-player"
@@ -32,7 +33,7 @@ import { MAX_CONTENT_WIDTH } from "@/lib/breakpoint"
 import { nowIn } from "@/lib/cashbook"
 import { initials } from "@/lib/format"
 import { periodRange } from "@/lib/home"
-import { homeSections } from "@/lib/home-sections"
+import { type HomeSectionKey, homeSections } from "@/lib/home-sections"
 import { canTrackTime, moneyPanes } from "@/lib/nav"
 import { queryClient } from "@/lib/query-client"
 import { useHomeStore } from "@/stores/home-store"
@@ -104,6 +105,65 @@ export default function HomeScreen() {
   const nothing =
     d && me.data && !cashbook && !canTrack && !d.receivables && !d.received
 
+  /** One Home section, as it shows on Home and in the editor. */
+  const renderSection = (key: HomeSectionKey): React.ReactNode => {
+    switch (key) {
+      case "wallet":
+        return cashbook ? (
+          <WalletCard locale={locale} today={today} />
+        ) : canTrack ? (
+          <TimeWalletCard
+            total={week.data?.totalSeconds}
+            billable={week.data?.billableSeconds}
+            todaySeconds={
+              week.data
+                ? (week.data.byDay.find((x) => x.date === today)?.seconds ?? 0)
+                : undefined
+            }
+          />
+        ) : null
+      case "quickActions":
+        return <QuickActions />
+      case "attention":
+        return (
+          <AttentionCard
+            dashboard={d}
+            locale={locale}
+            today={today}
+            canApprove={has("time.approve")}
+            canTrack={canTrack}
+          />
+        )
+      case "time":
+        return <TimeCard today={today} locale={locale} />
+      case "owed":
+        return d?.receivables ? (
+          <OwedCard dashboard={d} locale={locale} />
+        ) : null
+      case "received":
+        return d?.received ? (
+          <ReceivedCard dashboard={d} locale={locale} />
+        ) : null
+      case "books":
+        return <BooksCard locale={locale} />
+    }
+  }
+
+  if (arranging && me.data)
+    return (
+      <View style={[styles.flex, { backgroundColor: t.canvas }]}>
+        <AppBar title="Edit Home" subtitle="Drag to arrange your sections" />
+        <HomeEditor
+          initial={homeSections(me.data, savedSections)}
+          render={renderSection}
+          onDone={(rows) => {
+            setSections(rows)
+            setArranging(false)
+          }}
+        />
+      </View>
+    )
+
   return (
     <View style={[styles.flex, { backgroundColor: t.canvas }]}>
       <AppBar
@@ -148,66 +208,13 @@ export default function HomeScreen() {
           />
         ) : null}
 
-        {arranging && me.data ? (
-          <ArrangeHome
-            initial={homeSections(me.data, savedSections)}
-            onCancel={() => setArranging(false)}
-            onDone={(rows) => {
-              setSections(rows)
-              setArranging(false)
-            }}
-          />
-        ) : (
-          <HoldToArrange onHold={() => me.data && setArranging(true)}>
-            <View style={styles.sections}>
-              {sections.map((key) => {
-                switch (key) {
-                  case "wallet":
-                    return cashbook ? (
-                      <WalletCard key={key} locale={locale} today={today} />
-                    ) : canTrack ? (
-                      <TimeWalletCard
-                        key={key}
-                        total={week.data?.totalSeconds}
-                        billable={week.data?.billableSeconds}
-                        todaySeconds={
-                          week.data
-                            ? (week.data.byDay.find((x) => x.date === today)
-                                ?.seconds ?? 0)
-                            : undefined
-                        }
-                      />
-                    ) : null
-                  case "quickActions":
-                    return <QuickActions key={key} />
-                  case "attention":
-                    return (
-                      <AttentionCard
-                        key={key}
-                        dashboard={d}
-                        locale={locale}
-                        today={today}
-                        canApprove={has("time.approve")}
-                        canTrack={canTrack}
-                      />
-                    )
-                  case "time":
-                    return <TimeCard key={key} today={today} locale={locale} />
-                  case "owed":
-                    return d?.receivables ? (
-                      <OwedCard key={key} dashboard={d} locale={locale} />
-                    ) : null
-                  case "received":
-                    return d?.received ? (
-                      <ReceivedCard key={key} dashboard={d} locale={locale} />
-                    ) : null
-                  case "books":
-                    return <BooksCard key={key} locale={locale} />
-                }
-              })}
-            </View>
-          </HoldToArrange>
-        )}
+        <HoldToArrange onHold={() => me.data && setArranging(true)}>
+          <View style={styles.sections}>
+            {sections.map((key) => (
+              <React.Fragment key={key}>{renderSection(key)}</React.Fragment>
+            ))}
+          </View>
+        </HoldToArrange>
 
         {!d && !dashboard.error ? <SkeletonRows rows={3} /> : null}
 
@@ -225,7 +232,7 @@ export default function HomeScreen() {
               title="Edit Home"
               icon="edit"
               variant="ghost"
-              onPress={() => router.push("/home-layout")}
+              onPress={() => setArranging(true)}
             />
           </View>
         ) : null}
