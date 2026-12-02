@@ -16,9 +16,13 @@ const PUBLIC_PATHS = [
   "/pricing",
   "/terms",
   "/privacy",
+  "/contact",
+  "/account-deletion",
   // Published portfolios (the trailing slash keeps workspace slugs that
   // start with "p" private).
   "/p/",
+  // Shared time reports, opened by clients without an account (ADR-0026).
+  "/share/",
 ]
 
 /**

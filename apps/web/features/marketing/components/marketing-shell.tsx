@@ -72,9 +72,13 @@ export async function MarketingShell({
       <main className="flex-1">{children}</main>
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-6">
-          <p>
-            © {new Date().getFullYear()} {siteConfig.name}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p>
+              © {new Date().getFullYear()}{" "}
+              {siteConfig.legalEntity ?? siteConfig.name}
+            </p>
+            <Endorsement />
+          </div>
           <nav className="flex flex-wrap gap-x-4 gap-y-1 sm:ml-auto">
             <Link href="/pricing" className="hover:text-foreground">
               Pricing
@@ -94,17 +98,41 @@ export async function MarketingShell({
             <Link href="/privacy" className="hover:text-foreground">
               Privacy
             </Link>
-            {siteConfig.supportEmail ? (
-              <a
-                href={`mailto:${siteConfig.supportEmail}`}
-                className="hover:text-foreground"
-              >
-                Contact
-              </a>
-            ) : null}
+            <Link href="/contact" className="hover:text-foreground">
+              Contact
+            </Link>
           </nav>
         </div>
       </footer>
     </div>
+  )
+}
+
+/** The company's "by …" badge, when the deployment provides one. */
+function Endorsement() {
+  const e = siteConfig.endorsement
+  if (!e) return null
+  const label = siteConfig.legalEntity
+    ? `${siteConfig.name} is made by ${siteConfig.legalEntity}`
+    : `Who makes ${siteConfig.name}`
+  const badge = (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- remote SVG badge */}
+      <img src={e.light} alt={label} className="h-5 w-auto dark:hidden" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- remote SVG badge */}
+      <img src={e.dark} alt={label} className="hidden h-5 w-auto dark:block" />
+    </>
+  )
+  return e.href ? (
+    <a
+      href={e.href}
+      target="_blank"
+      rel="noreferrer"
+      className="opacity-90 hover:opacity-100"
+    >
+      {badge}
+    </a>
+  ) : (
+    badge
   )
 }

@@ -152,6 +152,13 @@ export default function AccountScreen() {
               leading={<IconTile icon="logout" tone="out" />}
               onPress={signingOut ? undefined : () => void askSignOut()}
             />
+            <ListItem
+              title="Delete account"
+              subtitle="Remove your account and its data"
+              leading={<IconTile icon="trash" tone="out" />}
+              chevron
+              onPress={() => router.push("/account-delete")}
+            />
           </ListGroup>
         </View>
       </ScrollView>
