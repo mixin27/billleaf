@@ -5,6 +5,7 @@ import * as SecureStore from "expo-secure-store"
 import { Platform } from "react-native"
 
 import { api, unwrap } from "@/lib/api"
+import { setPushToken } from "@/lib/push-token"
 
 /** The Android channel the API sends on (`channelId: "activity"`). */
 const CHANNEL = "activity"
@@ -82,6 +83,7 @@ export async function registerForPush({ ask = false } = {}): Promise<
     projectId: PROJECT_ID,
   })
   if (registered === token) return "granted"
+  setPushToken(token)
   await unwrap(
     api.POST("/v1/me/push-devices", {
       body: {
@@ -93,6 +95,7 @@ export async function registerForPush({ ask = false } = {}): Promise<
     })
   )
   registered = token
+  setPushToken(token)
   await SecureStore.setItemAsync(STORED_TOKEN, token)
   return "granted"
 }
@@ -106,6 +109,7 @@ export async function registerForPush({ ask = false } = {}): Promise<
 export async function unregisterPush() {
   const token = registered ?? (await SecureStore.getItemAsync(STORED_TOKEN))
   registered = null
+  setPushToken(null)
   if (!token) return
   try {
     await unwrap(

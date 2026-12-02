@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common"
 import { Reflector } from "@nestjs/core"
-import type { Permission } from "@workspace/contracts"
+import { type Permission, PUSH_TOKEN_HEADER } from "@workspace/contracts"
 import { member } from "@workspace/db"
 import { and, eq } from "drizzle-orm"
 
@@ -70,9 +70,14 @@ export class WorkspaceGuard implements CanActivate {
 
     const req = context.switchToHttp().getRequest<AuthedRequest>()
     const ua = req.headers["user-agent"]
+    const pushToken = req.headers[PUSH_TOKEN_HEADER]
     this.ctx.set({
       ip: req.ip?.slice(0, 100),
       userAgent: (Array.isArray(ua) ? ua[0] : ua)?.slice(0, 500),
+      pushToken: (Array.isArray(pushToken) ? pushToken[0] : pushToken)?.slice(
+        0,
+        255
+      ),
     })
     if (req.apiKey) {
       const sessionOnly =

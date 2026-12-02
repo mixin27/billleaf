@@ -12,6 +12,8 @@ import { FeedbackHost, toast } from "@/components/ui"
 import { Colors } from "@/constants/theme"
 import { registerCashbookOffline } from "@/features/cashbook-offline"
 import { registerTimeOffline } from "@/features/time-offline"
+// Defines the background task for timer pushes; must run at startup.
+import "@/features/timer-push-task"
 import { useColorScheme } from "@/hooks/use-color-scheme"
 import { authClient } from "@/lib/auth-client"
 import { resumeQueued, shouldPersistMutation } from "@/lib/offline"

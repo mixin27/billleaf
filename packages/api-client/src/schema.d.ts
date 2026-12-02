@@ -2628,6 +2628,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/realtime/stream": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["RealtimeController_stream_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/v1/portal/session": {
     parameters: {
       query?: never
@@ -13570,6 +13586,24 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["WorkspaceRatesDto_Output"]
         }
+      }
+    }
+  }
+  RealtimeController_stream_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description text/event-stream of RealtimeEvent JSON messages */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
     }
   }

@@ -5,8 +5,10 @@ import type { Queue } from "bullmq"
 import { QUEUES } from "../../core/queue/queue.module.js"
 import { NotificationsRepository } from "./notifications.repository.js"
 import type { PushJob } from "./notifications.service.js"
+import type { SilentPushJob } from "../realtime/realtime.service.js"
 import {
   PUSH_PROVIDER,
+  type PushMessage,
   type PushProvider,
   type PushTicket,
 } from "./push.provider.js"
@@ -31,7 +33,7 @@ export class PushDeliveryService {
   ) {}
 
   async send(job: PushJob): Promise<PushTicket[]> {
-    const tickets = await this.provider.send(
+    return this.deliver(
       job.tokens.map((to) => ({
         to,
         title: job.title,
@@ -39,6 +41,23 @@ export class PushDeliveryService {
         data: job.data,
       }))
     )
+  }
+
+  /** A data-only push (the timer moved on another device, ADR-0025). */
+  async sendSilent(job: SilentPushJob): Promise<PushTicket[]> {
+    return this.deliver(
+      job.tokens.map((to) => ({
+        to,
+        title: "",
+        body: "",
+        data: job.data,
+        silent: true,
+      }))
+    )
+  }
+
+  private async deliver(messages: PushMessage[]): Promise<PushTicket[]> {
+    const tickets = await this.provider.send(messages)
     const gone = tickets.filter((t) => t.error === GONE).map((t) => t.token)
     const removed = await this.repo.deleteTokens(gone)
     if (removed) this.logger.log(`Removed ${removed} unregistered push tokens`)

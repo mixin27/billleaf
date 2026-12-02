@@ -17,8 +17,9 @@ import {
 /**
  * Keeps the running-timer notification (Android) or Live Activity (iOS) in
  * step with the timer, wherever it was started: shown while one runs,
- * updated when its details change, removed when it stops. A timer started or stopped elsewhere shows
- * up when the app next refreshes (on opening it, or a push).
+ * updated when its details change, removed when it stops. A timer started
+ * or stopped on another device arrives through the live stream while the
+ * app is open, and a silent push (timer-push-task) while it isn't.
  */
 export function useRunningTimerNotification() {
   const me = useMe()
