@@ -51,6 +51,7 @@ export function TabBar({
   const rail = bp !== "compact"
   const list = rail ? slots.rail : slots.bar
   const active = activeSlot(list, focused)
+  const hidden = useChrome((s) => s.tabsHidden)
 
   const go = (slot: NavSlot) => {
     const route = state.routes.find((r) => r.name === slot.route)
@@ -75,6 +76,7 @@ export function TabBar({
     />
   ))
 
+  if (hidden) return null
   if (rail)
     return (
       <View

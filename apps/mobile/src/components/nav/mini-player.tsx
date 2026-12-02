@@ -48,6 +48,7 @@ export function MiniPlayer() {
   const timer = useTimerControls()
   const where = usePlacement()
   const tabBar = useChrome((s) => s.tabBar)
+  const tabsHidden = useChrome((s) => s.tabsHidden)
   const bottomBar = useChrome((s) => s.bottomBar?.height ?? 0)
 
   const open = () => router.push("/timer")
@@ -61,7 +62,7 @@ export function MiniPlayer() {
     },
   })
 
-  if (where === "hidden" || !timer.entry) return null
+  if (where === "hidden" || !timer.entry || tabsHidden) return null
   const e = timer.entry
   const rail = bp !== "compact"
   const bottom =
