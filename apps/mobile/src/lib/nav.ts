@@ -130,6 +130,7 @@ export const SHEET_ROUTES = [
   "cashbook-transfer",
   "workspaces",
   "home-actions",
+  "account-delete",
   "home-books",
   "home-layout",
   "expense",

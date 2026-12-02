@@ -3,12 +3,19 @@ import Link from "next/link"
 import { siteConfig } from "@/config/site"
 
 function Contact() {
-  return siteConfig.supportEmail ? (
+  return (
     <a className="underline" href={`mailto:${siteConfig.supportEmail}`}>
       {siteConfig.supportEmail}
     </a>
-  ) : (
-    <>the contact address shown in the app</>
+  )
+}
+
+/** The company that runs Billleaf (NEXT_PUBLIC_LEGAL_ENTITY). */
+function Operator() {
+  return (
+    <>
+      {siteConfig.legalEntity ?? `the company that operates ${siteConfig.name}`}
+    </>
   )
 }
 
@@ -42,11 +49,12 @@ export function TermsOfService() {
       title="Terms of Service"
       intro={
         <>
-          These terms apply when you use {siteConfig.name} (&quot;we&quot;,
-          &quot;us&quot;) to run your work: clients, quotes, contracts,
-          projects, time, invoices and payments. By creating an account you
-          agree to them. If you use {siteConfig.name} for a business, you agree
-          on its behalf.
+          These terms apply when you use {siteConfig.name}, on the web or in the{" "}
+          {siteConfig.name} app, to run your work: clients, quotes, contracts,
+          projects, time, invoices and payments. {siteConfig.name} is run by{" "}
+          <Operator /> (&quot;we&quot;, &quot;us&quot;). By creating an account
+          you agree to them. If you use {siteConfig.name} for a business, you
+          agree on its behalf.
         </>
       }
     >
@@ -82,6 +90,17 @@ export function TermsOfService() {
           Issued invoices and receipts can&apos;t be edited, only voided or
           credited, so your records stay consistent.
         </li>
+        <li>
+          Links you share (client portal invoices, time reports, your portfolio)
+          can be opened by anyone who has them. Turn them off when they&apos;re
+          no longer needed.
+        </li>
+        <li>
+          If you accept crypto payments, you choose the coin, network and
+          wallet. {siteConfig.name} only shows your details and records what you
+          confirm; it never holds, sends or checks crypto, and you are
+          responsible for whether accepting it is allowed where you work.
+        </li>
       </ul>
 
       <h2>Acceptable use</h2>
@@ -108,9 +127,9 @@ export function TermsOfService() {
           . Paid plans are paid in advance for the period you choose.
         </li>
         <li>
-          When you pay by bank transfer or mobile wallet, your plan starts once
-          we&apos;ve matched your payment. Plans don&apos;t renew automatically;
-          we remind you before they end.
+          When you pay by bank transfer, mobile wallet or another method we
+          list, your plan starts once we&apos;ve matched your payment. Plans
+          don&apos;t renew automatically; we remind you before they end.
         </li>
         <li>
           If a paid plan ends, the workspace keeps working for 7 days and then
@@ -138,11 +157,32 @@ export function TermsOfService() {
         </li>
       </ul>
 
+      <h2>The mobile app</h2>
+      <ul>
+        <li>
+          The {siteConfig.name} app is provided under these terms. If you got it
+          from Apple&apos;s App Store, Apple&apos;s{" "}
+          <a
+            className="underline"
+            href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
+          >
+            Standard End User License Agreement
+          </a>{" "}
+          also applies; where they differ, these terms apply between you and us.
+          Apple and Google are not responsible for the app or its support.
+        </li>
+        <li>Plans are bought on the web, not through the app stores.</li>
+      </ul>
+
       <h2>Ending</h2>
       <ul>
         <li>
           You can stop at any time. Owners can download all workspace data as
-          CSV files and delete the workspace in Settings.
+          CSV files and delete the workspace in Settings. You can{" "}
+          <Link className="underline" href="/account-deletion">
+            delete your account
+          </Link>{" "}
+          in the app or on the web.
         </li>
         <li>
           Deleting a workspace removes its records and files permanently;
@@ -157,6 +197,12 @@ export function TermsOfService() {
         our total liability for any claim is limited to what you paid us in the
         12 months before it. Nothing here limits rights you have under consumer
         law that can&apos;t be excluded.
+      </p>
+
+      <h2>Law</h2>
+      <p>
+        These terms are governed by the laws of {siteConfig.legalCountry}. We
+        will try to settle any disagreement with you informally first.
       </p>
 
       <h2>Contact</h2>
@@ -174,50 +220,79 @@ export function PrivacyPolicy() {
       title="Privacy Policy"
       intro={
         <>
-          This explains what {siteConfig.name} collects, why, and what you can
-          do about it. In short: we use your data to run the service for you, we
-          don&apos;t sell it, and you can take it with you or delete it.
+          This explains what <Operator /> collects when you use{" "}
+          {siteConfig.name} on the web or in the {siteConfig.name} app for
+          iPhone, iPad and Android, why, and what you can do about it. In short:
+          we use your data to run the service for you, we don&apos;t sell it or
+          use it for advertising, and you can take it with you or delete it.
         </>
       }
     >
+      <h2>Who we are</h2>
+      <p>
+        {siteConfig.name} is run by <Operator />, registered in{" "}
+        {siteConfig.legalCountry}, which is responsible for your account and
+        billing data. Contact: <Contact />.
+      </p>
+
       <h2>What we collect</h2>
       <ul>
         <li>
           <strong>Account:</strong> your name, email address, password (stored
-          hashed, never readable), and two-factor settings.
+          hashed, never readable), two-factor settings, and if you sign in with
+          Google, your Google account&apos;s name and email.
         </li>
         <li>
-          <strong>Workspace content:</strong> what you and your team enter —
-          your business profile, clients and their contacts, quotes, contracts,
-          projects, time entries, invoices, payments, uploaded images and
-          payment screenshots.
+          <strong>Workspace content:</strong> what you and your team enter: your
+          business profile, clients and their contacts, quotes, contracts,
+          projects, time entries, invoices, payments, cashbooks, expenses,
+          payment methods (including bank, wallet or crypto wallet details you
+          choose to show your clients), receipt photos and other files.
         </li>
         <li>
-          <strong>Your clients:</strong> when they use the client portal, the
-          email address they sign in with, and the name, time, IP address and
-          browser they used to accept a quote, sign a contract or upload a
-          payment proof (kept as a record of what happened).
+          <strong>Your clients and visitors:</strong> when they use the client
+          portal, the email they sign in with, and the name, time, IP address
+          and browser used to accept a quote, sign a contract or upload a
+          payment proof (kept as a record of what happened). If you publish a
+          portfolio page, what visitors send through &quot;Hire me&quot; and
+          testimonials they leave. Shared time-report links are read without an
+          account; we only record when a link was last opened.
+        </li>
+        <li>
+          <strong>The mobile app:</strong> a push-notification token for your
+          phone, its model name and the app version, so we can send the
+          notifications you turn on. Photos are used only when you choose to
+          attach a receipt, with the camera or photo library. Recent workspace
+          data is kept on the phone so the app works offline; signing out
+          removes it.
         </li>
         <li>
           <strong>Usage and security:</strong> sign-in sessions, IP addresses
-          and browser details, and an audit log of important actions in each
-          workspace.
+          and browser or device details, and an audit log of important actions
+          in each workspace.
         </li>
         <li>
           <strong>Billing:</strong> the plan you pay for, the amounts, and the
-          payment screenshots and references you upload.
+          payment screenshots and references (such as a transaction hash) you
+          upload.
         </li>
       </ul>
+      <p>
+        Portfolio page statistics are counted without cookies: a visitor is a
+        one-day, one-way hash that is never stored with the counts and
+        can&apos;t be linked across days.
+      </p>
 
       <h2>How we use it</h2>
       <ul>
         <li>
           To run {siteConfig.name}: store your work, make PDFs, send the emails
-          you ask us to send, and show your clients their documents.
+          and notifications you ask for, keep your devices in sync, and show
+          your clients their documents.
         </li>
         <li>
-          To keep it secure: verify sign-ins, stop abuse, and investigate
-          problems.
+          To keep it secure: verify sign-ins, stop spam and abuse, and
+          investigate problems.
         </li>
         <li>
           To contact you about your account, plan and important changes. We
@@ -227,24 +302,34 @@ export function PrivacyPolicy() {
       <p>
         For your workspace content, you decide what goes in and why; we process
         it on your behalf. For your account and billing data, we decide, to
-        provide and secure the service.
+        provide and secure the service. We don&apos;t use your data to train AI
+        models, and we don&apos;t track you across other apps or websites.
       </p>
 
       <h2>Who else handles it</h2>
       <p>
-        We don&apos;t sell personal data or use it for advertising. We use a
+        We don&apos;t sell personal data or share it for advertising. We use a
         small number of service providers to run {siteConfig.name}, only for
-        that purpose:
+        that purpose and under their own security commitments:
       </p>
       <ul>
-        <li>server hosting, databases and backups;</li>
-        <li>file storage and network delivery;</li>
+        <li>server hosting, databases, file storage and backups;</li>
         <li>email delivery;</li>
+        <li>
+          push notifications: Expo, which passes notifications to Apple Push
+          Notification service and Firebase Cloud Messaging (Google);
+        </li>
+        <li>
+          Cloudflare, for our domain&apos;s network and to check that portfolio
+          enquiries come from people (Turnstile);
+        </li>
+        <li>Google, only if you choose to sign in with Google;</li>
         <li>error reporting, so we can fix bugs (when enabled).</li>
       </ul>
       <p>
-        Staff can access a workspace only to support you or to keep the service
-        safe, and every such access is recorded.
+        These providers may process data outside your country. Staff can access
+        a workspace only to support you or to keep the service safe, and every
+        such access is recorded. We may disclose data if the law requires it.
       </p>
 
       <h2>Cookies</h2>
@@ -257,8 +342,12 @@ export function PrivacyPolicy() {
       <h2>How long we keep it</h2>
       <ul>
         <li>
-          Workspace content: until an owner deletes it or the workspace is
-          deleted.
+          Account: until you delete it. Workspace content: until an owner
+          deletes it or the workspace is deleted.
+        </li>
+        <li>
+          Push tokens: until you sign out, turn notifications off, or the app is
+          removed from your phone.
         </li>
         <li>
           Backups: overwritten on a rolling schedule (normally within a few
@@ -277,12 +366,30 @@ export function PrivacyPolicy() {
           every record as CSV files and delete the workspace in Settings.
         </li>
         <li>
-          To access, correct or delete personal data we hold about you, or to
-          ask a question, contact <Contact />. If you&apos;re one of our
-          users&apos; clients, contact the business that sent you the document
-          first — they control that data.
+          <strong>Delete your account</strong> in the app (Account → Delete
+          account) or on the web (Your account → Delete account). See{" "}
+          <Link className="underline" href="/account-deletion">
+            account deletion
+          </Link>{" "}
+          for what is removed and what is kept.
+        </li>
+        <li>
+          Turn notifications off by kind in the app, or for {siteConfig.name} in
+          your phone&apos;s settings.
+        </li>
+        <li>
+          To access, correct, export or delete personal data we hold about you,
+          or to ask a question, contact <Contact />. We answer within 30 days.
+          If you&apos;re one of our users&apos; clients, contact the business
+          that sent you the document first, as they control that data.
         </li>
       </ul>
+
+      <h2>Children</h2>
+      <p>
+        {siteConfig.name} is a business tool and isn&apos;t meant for children.
+        We don&apos;t knowingly collect data from anyone under 16.
+      </p>
 
       <h2>Security</h2>
       <p>
@@ -297,6 +404,72 @@ export function PrivacyPolicy() {
         If we change this policy in a way that matters, we&apos;ll tell you
         before it applies. Questions: <Contact />.
       </p>
+    </LegalPage>
+  )
+}
+
+/** /account-deletion: what deleting your account does, and how. */
+export function AccountDeletion() {
+  return (
+    <LegalPage
+      title="Delete your account"
+      intro={
+        <>
+          You can delete your {siteConfig.name} account yourself at any time,
+          from the app or the web. It can&apos;t be undone.
+        </>
+      }
+    >
+      <h2>How</h2>
+      <ul>
+        <li>
+          <strong>In the app:</strong> open Account (your initials at the top of
+          Home), then <strong>Delete account</strong>, and enter your password.
+        </li>
+        <li>
+          <strong>On the web:</strong> sign in, open{" "}
+          <strong>Your account</strong>, then <strong>Delete account</strong>.
+        </li>
+        <li>
+          Can&apos;t sign in? Email <Contact /> from the address on the account
+          and we&apos;ll delete it within 30 days.
+        </li>
+      </ul>
+
+      <h2>Before you delete</h2>
+      <p>
+        If you&apos;re the only owner of a workspace, make someone else an owner
+        or delete the workspace first (Settings → Workspace, on the web). Owners
+        can download every record as CSV files before deleting.
+      </p>
+
+      <h2>What is deleted</h2>
+      <ul>
+        <li>
+          Your account: name, email, password, sessions, two-factor settings and
+          sign-in connections.
+        </li>
+        <li>Your phones&apos; push tokens and your notification choices.</li>
+        <li>
+          Your membership of every workspace. A running timer is stopped first.
+        </li>
+        <li>Workspaces you delete, with all their records and files.</li>
+      </ul>
+
+      <h2>What is kept</h2>
+      <ul>
+        <li>
+          Workspaces you belong to but don&apos;t solely own stay with their
+          other owners, including time you tracked there (shown under your name)
+          and documents you created, because they are the business&apos;s
+          records.
+        </li>
+        <li>
+          The workspace audit log entry that recorded the deletion, and billing
+          records we must keep by law, for as long as required.
+        </li>
+        <li>Backups, until they are overwritten (normally within weeks).</li>
+      </ul>
     </LegalPage>
   )
 }

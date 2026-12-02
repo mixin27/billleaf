@@ -16,6 +16,8 @@ const PUBLIC_PATHS = [
   "/pricing",
   "/terms",
   "/privacy",
+  "/contact",
+  "/account-deletion",
   // Published portfolios (the trailing slash keeps workspace slugs that
   // start with "p" private).
   "/p/",
