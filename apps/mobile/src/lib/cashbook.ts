@@ -1,4 +1,4 @@
-import { addDays } from "@workspace/contracts"
+import { addDays, weekStart } from "@workspace/contracts"
 
 /** YYYY-MM-DD and HH:MM now in a timezone (the workspace's). */
 export function nowIn(timeZone: string | undefined, now = new Date()) {
@@ -23,6 +23,7 @@ export const DURATIONS = [
   { value: "all", label: "All time" },
   { value: "today", label: "Today" },
   { value: "yesterday", label: "Yesterday" },
+  { value: "this_week", label: "This week" },
   { value: "this_month", label: "This month" },
   { value: "last_month", label: "Last month" },
 ] as const
@@ -41,6 +42,8 @@ export function durationRange(
       const y = addDays(today, -1)
       return { from: y, to: y }
     }
+    case "this_week":
+      return { from: weekStart(today), to: today }
     case "this_month":
       return { from: `${today.slice(0, 7)}-01`, to: today }
     case "last_month": {
