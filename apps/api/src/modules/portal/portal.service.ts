@@ -99,6 +99,7 @@ export class PortalService {
       brandColor: branded ? profile.brandColor : null,
       showBadge: !branded,
       email: profile.email,
+      showTime: profile.portalTime !== "off",
     }
   }
 

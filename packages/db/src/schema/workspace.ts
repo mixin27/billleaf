@@ -60,6 +60,13 @@ export const workspaceProfiles = pgTable("workspace_profiles", {
   timeRoundingMinutes: integer().notNull().default(15),
   /** Time dated before this day can't be added, changed or deleted. */
   timeLockedBefore: date({ mode: "string" }),
+  /**
+   * Time in the client portal (ADR-0026): off, hours only, or hours and
+   * amounts, for the client's own projects.
+   */
+  portalTime: text({ enum: ["off", "hours", "amounts"] })
+    .notNull()
+    .default("off"),
   /** Basis points: 700 = 7.00% */
   defaultTaxRateBps: integer().notNull().default(0),
   documentFooter: text(),

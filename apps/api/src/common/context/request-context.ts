@@ -49,6 +49,11 @@ export class RequestContext {
     return v
   }
 
+  /** The signed-in member, or null (a shared link, the portal, jobs). */
+  get optionalMemberId(): string | null {
+    return this.cls.get("memberId") ?? null
+  }
+
   get permissions(): ReadonlySet<Permission> {
     return this.cls.get("permissions") ?? new Set()
   }

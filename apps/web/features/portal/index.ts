@@ -13,3 +13,4 @@ export {
   PortalQuoteView,
 } from "./components/portal-documents"
 export { HowToPay } from "./components/portal-pay"
+export { PortalTimePage } from "./components/portal-time"

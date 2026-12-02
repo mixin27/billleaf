@@ -12,6 +12,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   View,
 } from "react-native"
@@ -47,8 +48,10 @@ import { useClientInvoices } from "@/features/invoices"
 import { useMe } from "@/features/me"
 import { useProjects } from "@/features/projects"
 import { useQuotes } from "@/features/quotes"
+import { useCreateTimeShare } from "@/features/time-shares"
 import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
+import { errorMessage } from "@/lib/api"
 import { MAX_CONTENT_WIDTH } from "@/lib/breakpoint"
 
 /** Opens the phone, mail, maps or browser app; says so when there's none. */
@@ -79,6 +82,7 @@ export default function ClientScreen() {
   const playerInset = useMiniPlayerInset()
   const me = useMe()
   const can = (p: Permission) => me.data?.permissions.includes(p) ?? false
+  const shareTime = useCreateTimeShare()
   const client = useClient(id)
   const invoices = useClientInvoices(id, can("invoice.read"))
   const projects = useProjects({ clientId: id }, can("project.read"))
@@ -222,6 +226,34 @@ export default function ClientScreen() {
                   </View>
                 ) : null}
               </View>
+            ) : null}
+            {can("time.share") ? (
+              <Button
+                title="Share time report"
+                icon="share"
+                variant="tonal"
+                size="sm"
+                loading={shareTime.isPending}
+                accessibilityLabel={`Share this month's time report with ${c.name}`}
+                onPress={() =>
+                  shareTime.mutate(
+                    {
+                      name: `${c.name}: this month`,
+                      clientId: c.id,
+                      period: "this_month",
+                    },
+                    {
+                      onSuccess: (s) =>
+                        void Share.share(
+                          Platform.OS === "ios"
+                            ? { url: s.url }
+                            : { message: s.url, title: s.name }
+                        ).catch(() => {}),
+                      onError: (e) => toast.error(errorMessage(e)),
+                    }
+                  )
+                }
+              />
             ) : null}
 
             {can("invoice.read") && invoices.error && !invoices.unpaid ? (

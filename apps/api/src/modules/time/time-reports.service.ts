@@ -216,8 +216,19 @@ export class TimeReportsService {
     }
   }
 
-  /** Detailed report as CSV (all matching rows, up to 50,000). */
-  async detailedCsv(q: ReportQuery & { sort?: string }): Promise<string> {
+  /**
+   * Detailed report as CSV (all matching rows, up to 50,000). A shared
+   * report leaves out who tracked it, amounts or the invoice when asked.
+   */
+  async detailedCsv(
+    q: ReportQuery & { sort?: string },
+    show: { member?: boolean; amounts?: boolean; invoice?: boolean } = {}
+  ): Promise<string> {
+    const col = {
+      member: show.member ?? true,
+      amounts: show.amounts ?? true,
+      invoice: show.invoice ?? true,
+    }
     const { timezone } = await this.profile.get()
     const rule = await this.ruleFor(q)
     const r = await this.repo.detailed(this.filter(q), null)
@@ -234,18 +245,17 @@ export class TimeReportsService {
       "End Time",
       "Duration (h)",
       "Duration (decimal)",
-      "Member",
+      ...(col.member ? ["Member"] : []),
       "Client",
       "Project",
       "Task",
       "Description",
       "Tags",
       "Billable",
-      "Hourly Rate",
-      "Amount",
+      ...(col.amounts ? ["Hourly Rate", "Amount"] : []),
       ...(withCost ? ["Cost Rate", "Cost"] : []),
-      "Currency",
-      "Invoice",
+      ...(col.amounts || withCost ? ["Currency"] : []),
+      ...(col.invoice ? ["Invoice"] : []),
     ]
     const lines = [header]
     for (const e of r.items) {
@@ -267,23 +277,27 @@ export class TimeReportsService {
         end.time,
         hms(seconds),
         secondsToHours(seconds).toFixed(2),
-        e.memberName,
+        ...(col.member ? [e.memberName] : []),
         e.clientName ?? "",
         e.projectName ?? "",
         e.taskTitle ?? "",
         e.description ?? "",
         e.tags.map((t) => t.name).join(", "),
         e.billable ? "Yes" : "No",
-        hourly !== null ? fmt(hourly) : "",
-        hourly !== null ? fmt(amountForSeconds(seconds, hourly)) : "",
+        ...(col.amounts
+          ? [
+              hourly !== null ? fmt(hourly) : "",
+              hourly !== null ? fmt(amountForSeconds(seconds, hourly)) : "",
+            ]
+          : []),
         ...(withCost
           ? [
               cost !== null ? fmt(cost) : "",
               cost !== null ? fmt(amountForSeconds(seconds, cost)) : "",
             ]
           : []),
-        cur,
-        e.invoiceNumber ?? "",
+        ...(col.amounts || withCost ? [cur] : []),
+        ...(col.invoice ? [e.invoiceNumber ?? ""] : []),
       ])
     }
     // BOM so Excel opens UTF-8 correctly.
@@ -315,7 +329,7 @@ export class TimeReportsService {
       invoiceId: e.invoiceId,
       invoiceNumber: e.invoiceNumber,
       isRunning: e.endedAt === null,
-      isMine: e.memberId === this.ctx.memberId,
+      isMine: e.memberId === this.ctx.optionalMemberId,
       approvalLocked: false,
       periodLocked: false,
       updatedAt: e.updatedAt.toISOString(),

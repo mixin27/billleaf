@@ -18,6 +18,10 @@ import {
  *
  * Tax rates are stored in basis points (1 bp = 0.01%), e.g. 700 = 7%.
  */
+/** What clients see of their projects' time in the portal (ADR-0026). */
+export const PORTAL_TIME = ["off", "hours", "amounts"] as const
+export type PortalTime = (typeof PORTAL_TIME)[number]
+
 export const workspaceProfileSchema = z.object({
   workspaceId: z.string(),
   name: z.string(),
@@ -46,6 +50,8 @@ export const workspaceProfileSchema = z.object({
   timeRoundingMinutes: z.number().int(),
   /** Time dated before this day can't be added, changed or deleted. */
   timeLockedBefore: z.iso.date().nullable(),
+  /** Time in the client portal: off, hours, or hours and amounts. */
+  portalTime: z.enum(PORTAL_TIME),
   defaultTaxRateBps: z.number().int(),
   documentFooter: z.string().nullable(),
   brandColor: z.string().nullable(),
@@ -101,6 +107,7 @@ export const updateWorkspaceProfileSchema = z
         "Pick from the list"
       ),
     timeLockedBefore: z.iso.date().nullable(),
+    portalTime: z.enum(PORTAL_TIME),
     defaultTaxRateBps: z.number().int().min(0).max(10_000),
     documentFooter: optionalText(1000),
     brandColor: z

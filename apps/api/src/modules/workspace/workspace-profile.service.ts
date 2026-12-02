@@ -43,6 +43,7 @@ export function toProfileDto(
     timeRoundingMode: r.timeRoundingMode,
     timeRoundingMinutes: r.timeRoundingMinutes,
     timeLockedBefore: r.timeLockedBefore,
+    portalTime: r.portalTime,
     defaultTaxRateBps: r.defaultTaxRateBps,
     documentFooter: r.documentFooter,
     brandColor: r.brandColor,

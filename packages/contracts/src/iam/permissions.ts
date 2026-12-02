@@ -77,6 +77,7 @@ export const PERMISSION_CATALOG = {
     track: "Track own time",
     manage: "Edit anyone's time entries",
     approve: "Approve or reject submitted timesheets",
+    share: "Share time reports by link",
   },
   invoice: {
     read: "View invoices",

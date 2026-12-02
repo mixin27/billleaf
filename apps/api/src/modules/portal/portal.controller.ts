@@ -10,6 +10,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   Req,
   Res,
   UnauthorizedException,
@@ -34,7 +35,9 @@ import {
   portalSignContractSchema,
   portalSignInSchema,
   submitPaymentProofSchema,
+  portalTimeQuerySchema,
   portalWorkspaceSchema,
+  sharedTimeReportSchema,
 } from "@workspace/contracts"
 import type { FastifyReply, FastifyRequest } from "fastify"
 import { createZodDto, ZodResponse } from "nestjs-zod"
@@ -46,6 +49,7 @@ import {
   PortalTestimonialInputDto,
 } from "../portfolio/portfolio.dto.js"
 import { PortfolioFeedbackService } from "../portfolio/portfolio-feedback.service.js"
+import { TimeSharesService } from "../time/time-shares.service.js"
 import { PortalGuard } from "./portal.guard.js"
 import { PortalService } from "./portal.service.js"
 import {
@@ -56,6 +60,8 @@ import {
 } from "./portal-tokens.js"
 
 class PortalWorkspaceDto extends createZodDto(portalWorkspaceSchema) {}
+class PortalTimeDto extends createZodDto(sharedTimeReportSchema) {}
+class PortalTimeQueryDto extends createZodDto(portalTimeQuerySchema) {}
 class PortalSignInDto extends createZodDto(portalSignInSchema) {}
 class PortalSessionCreateDto extends createZodDto(portalSessionCreateSchema) {}
 class PortalSessionDto extends createZodDto(portalSessionSchema) {}
@@ -89,6 +95,7 @@ export class PortalController {
   constructor(
     private readonly portal: PortalService,
     private readonly feedback: PortfolioFeedbackService,
+    private readonly time_: TimeSharesService,
     @Inject(ENV) private readonly env: Env
   ) {}
 
@@ -156,6 +163,15 @@ export class PortalController {
   @ZodResponse({ status: 200, type: PortalMeDto })
   me() {
     return this.portal.me()
+  }
+
+  /** The client's time, a month at a time, when the workspace shows it. */
+  @Get(":slug/time")
+  @UseGuards(PortalGuard)
+  @ApiParam({ name: "slug", type: String })
+  @ZodResponse({ status: 200, type: PortalTimeDto })
+  time(@Query() q: PortalTimeQueryDto) {
+    return this.time_.portalReport(q.month, q.page)
   }
 
   @Get(":slug/quotes")

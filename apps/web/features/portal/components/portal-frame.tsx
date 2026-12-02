@@ -127,7 +127,12 @@ export function PortalFrame({
             aria-label="Portal"
             className="-mb-px flex w-full gap-4 overflow-x-auto text-sm"
           >
-            {NAV.map((n) => {
+            {[
+              ...NAV,
+              ...(workspace.data?.showTime
+                ? [{ href: "/time", label: "Time" }]
+                : []),
+            ].map((n) => {
               const href = `${base}${n.href}`
               const active =
                 n.href === ""

@@ -2580,6 +2580,86 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/time-shares": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["TimeSharesController_list_v1"]
+    put?: never
+    post: operations["TimeSharesController_create_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/time-shares/{id}": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete: operations["TimeSharesController_remove_v1"]
+    options?: never
+    head?: never
+    patch: operations["TimeSharesController_update_v1"]
+    trace?: never
+  }
+  "/v1/time-shares/{id}/revoke": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["TimeSharesController_revoke_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/public/time-shares/{token}": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["PublicTimeSharesController_report_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/public/time-shares/{token}/csv": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["PublicTimeSharesController_csv_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/v1/rates": {
     parameters: {
       query?: never
@@ -2700,6 +2780,22 @@ export interface paths {
       cookie?: never
     }
     get: operations["PortalController_me_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/portal/{slug}/time": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["PortalController_time_v1"]
     put?: never
     post?: never
     delete?: never
@@ -3775,6 +3871,7 @@ export interface components {
         | "time.track"
         | "time.manage"
         | "time.approve"
+        | "time.share"
         | "invoice.read"
         | "invoice.create"
         | "invoice.update"
@@ -3848,6 +3945,7 @@ export interface components {
         | "time.track"
         | "time.manage"
         | "time.approve"
+        | "time.share"
         | "invoice.read"
         | "invoice.create"
         | "invoice.update"
@@ -3918,6 +4016,7 @@ export interface components {
         | "time.track"
         | "time.manage"
         | "time.approve"
+        | "time.share"
         | "invoice.read"
         | "invoice.create"
         | "invoice.update"
@@ -3986,6 +4085,7 @@ export interface components {
         | "time.track"
         | "time.manage"
         | "time.approve"
+        | "time.share"
         | "invoice.read"
         | "invoice.create"
         | "invoice.update"
@@ -4049,6 +4149,7 @@ export interface components {
         | "time.track"
         | "time.manage"
         | "time.approve"
+        | "time.share"
         | "invoice.read"
         | "invoice.create"
         | "invoice.update"
@@ -4304,6 +4405,8 @@ export interface components {
       timeRoundingMinutes: number
       /** Format: date */
       timeLockedBefore: string | null
+      /** @enum {string} */
+      portalTime: "off" | "hours" | "amounts"
       defaultTaxRateBps: number
       documentFooter: string | null
       brandColor: string | null
@@ -4329,6 +4432,8 @@ export interface components {
       timeRoundingMinutes?: number
       /** Format: date */
       timeLockedBefore?: string | null
+      /** @enum {string} */
+      portalTime?: "off" | "hours" | "amounts"
       defaultTaxRateBps?: number
       documentFooter?: string | null
       brandColor?: (string | null) | ""
@@ -7268,6 +7373,161 @@ export interface components {
     ReorderFavoritesDto: {
       ids: string[]
     }
+    TimeShareListDto_Output: {
+      items: {
+        id: string
+        name: string
+        url: string
+        clientId: string | null
+        clientName: string | null
+        projectIds: string[]
+        /** @enum {string} */
+        period:
+          "this_week" | "last_week" | "this_month" | "last_month" | "custom"
+        /** Format: date */
+        from: string | null
+        /** Format: date */
+        to: string | null
+        billableOnly: boolean
+        showAmounts: boolean
+        showMembers: boolean
+        /** Format: date-time */
+        expiresAt: string | null
+        /** Format: date-time */
+        revokedAt: string | null
+        /** Format: date-time */
+        lastViewedAt: string | null
+        /** @enum {string} */
+        status: "active" | "expired" | "revoked"
+        /** Format: date-time */
+        createdAt: string
+      }[]
+    }
+    CreateTimeShareDto: {
+      name: string
+      /**
+       * Format: uuid
+       * @default null
+       */
+      clientId: string | null
+      /** @default [] */
+      projectIds: string[]
+      /** @enum {string} */
+      period: "this_week" | "last_week" | "this_month" | "last_month" | "custom"
+      /** Format: date */
+      from?: string | null
+      /** Format: date */
+      to?: string | null
+      /** @default false */
+      billableOnly: boolean
+      /** @default false */
+      showAmounts: boolean
+      /** @default false */
+      showMembers: boolean
+      /** Format: date-time */
+      expiresAt?: string | null
+    }
+    TimeShareDto_Output: {
+      id: string
+      name: string
+      url: string
+      clientId: string | null
+      clientName: string | null
+      projectIds: string[]
+      /** @enum {string} */
+      period: "this_week" | "last_week" | "this_month" | "last_month" | "custom"
+      /** Format: date */
+      from: string | null
+      /** Format: date */
+      to: string | null
+      billableOnly: boolean
+      showAmounts: boolean
+      showMembers: boolean
+      /** Format: date-time */
+      expiresAt: string | null
+      /** Format: date-time */
+      revokedAt: string | null
+      /** Format: date-time */
+      lastViewedAt: string | null
+      /** @enum {string} */
+      status: "active" | "expired" | "revoked"
+      /** Format: date-time */
+      createdAt: string
+    }
+    UpdateTimeShareDto: {
+      name?: string
+      /** Format: uuid */
+      clientId?: string | null
+      projectIds?: string[]
+      /** @enum {string} */
+      period?:
+        "this_week" | "last_week" | "this_month" | "last_month" | "custom"
+      /** Format: date */
+      from?: string | null
+      /** Format: date */
+      to?: string | null
+      billableOnly?: boolean
+      showAmounts?: boolean
+      showMembers?: boolean
+      /** Format: date-time */
+      expiresAt?: string | null
+    }
+    SharedTimeReportDto_Output: {
+      workspace: {
+        name: string
+        brandColor: string | null
+      }
+      title: string
+      clientName: string | null
+      /** @enum {string} */
+      period: "this_week" | "last_week" | "this_month" | "last_month" | "custom"
+      /** Format: date */
+      from: string
+      /** Format: date */
+      to: string
+      locale: string
+      showAmounts: boolean
+      showMembers: boolean
+      totalSeconds: number
+      billableSeconds: number
+      amounts: {
+        currency: string
+        amount: number
+      }[]
+      byProject: {
+        label: string
+        clientName: string | null
+        seconds: number
+        amounts: {
+          currency: string
+          amount: number
+        }[]
+      }[]
+      byDay: {
+        /** Format: date */
+        date: string
+        seconds: number
+      }[]
+      entries: {
+        items: {
+          id: string
+          /** Format: date */
+          date: string
+          start: string | null
+          end: string | null
+          seconds: number
+          project: string | null
+          task: string | null
+          description: string | null
+          tags: string[]
+          billable: boolean
+          member: string | null
+        }[]
+        total: number
+        page: number
+        pageSize: number
+      }
+    }
     WorkspaceRatesDto_Output: {
       currency: string
       defaultHourlyRate: number | null
@@ -7300,6 +7560,7 @@ export interface components {
       brandColor: string | null
       showBadge: boolean
       email: string | null
+      showTime: boolean
     }
     PortalSignInDto: {
       /** Format: email */
@@ -7313,6 +7574,7 @@ export interface components {
         brandColor: string | null
         showBadge: boolean
         email: string | null
+        showTime: boolean
       }
       client: {
         id: string
@@ -7328,6 +7590,62 @@ export interface components {
         overdueInvoices: number
         quotesAwaitingReply: number
         contractsAwaitingSignature: number
+      }
+    }
+    PortalTimeDto_Output: {
+      workspace: {
+        name: string
+        brandColor: string | null
+      }
+      title: string
+      clientName: string | null
+      /** @enum {string} */
+      period: "this_week" | "last_week" | "this_month" | "last_month" | "custom"
+      /** Format: date */
+      from: string
+      /** Format: date */
+      to: string
+      locale: string
+      showAmounts: boolean
+      showMembers: boolean
+      totalSeconds: number
+      billableSeconds: number
+      amounts: {
+        currency: string
+        amount: number
+      }[]
+      byProject: {
+        label: string
+        clientName: string | null
+        seconds: number
+        amounts: {
+          currency: string
+          amount: number
+        }[]
+      }[]
+      byDay: {
+        /** Format: date */
+        date: string
+        seconds: number
+      }[]
+      entries: {
+        items: {
+          id: string
+          /** Format: date */
+          date: string
+          start: string | null
+          end: string | null
+          seconds: number
+          project: string | null
+          task: string | null
+          description: string | null
+          tags: string[]
+          billable: boolean
+          member: string | null
+        }[]
+        total: number
+        page: number
+        pageSize: number
       }
     }
     PortalQuoteListDto_Output: {
@@ -13506,6 +13824,155 @@ export interface operations {
       }
     }
   }
+  TimeSharesController_list_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["TimeShareListDto_Output"]
+        }
+      }
+    }
+  }
+  TimeSharesController_create_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateTimeShareDto"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["TimeShareDto_Output"]
+        }
+      }
+    }
+  }
+  TimeSharesController_remove_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  TimeSharesController_update_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateTimeShareDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["TimeShareDto_Output"]
+        }
+      }
+    }
+  }
+  TimeSharesController_revoke_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["TimeShareDto_Output"]
+        }
+      }
+    }
+  }
+  PublicTimeSharesController_report_v1: {
+    parameters: {
+      query?: {
+        page?: number
+      }
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["SharedTimeReportDto_Output"]
+        }
+      }
+    }
+  }
+  PublicTimeSharesController_csv_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        token: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   RatesController_list_v1: {
     parameters: {
       query?: never
@@ -13674,6 +14141,30 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["PortalMeDto_Output"]
+        }
+      }
+    }
+  }
+  PortalController_time_v1: {
+    parameters: {
+      query?: {
+        month?: string
+        page?: number
+      }
+      header?: never
+      path: {
+        slug: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PortalTimeDto_Output"]
         }
       }
     }
