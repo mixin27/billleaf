@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type {
   Contract,
   ContractStatus,
+  CreateContractInput,
   SendDocumentInput,
+  UpdateContractInput,
 } from "@workspace/contracts"
 import { File, Paths } from "expo-file-system"
 import * as Sharing from "expo-sharing"
@@ -82,6 +84,57 @@ function useInvalidate() {
         qc.invalidateQueries({ queryKey: [k, ws] })
       )
     )
+}
+
+/** The workspace's contract templates (written on the web). */
+export function useContractTemplates(enabled = true) {
+  const ws = useWs()
+  return useQuery({
+    queryKey: ["contracts", ws, "templates"],
+    queryFn: () => unwrap(api.GET("/v1/contract-templates")),
+    enabled: Boolean(ws) && enabled,
+    staleTime: 5 * 60_000,
+  })
+}
+
+/** A new draft contract. Its number waits until it's sent. */
+export function useCreateContract() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (body: CreateContractInput) =>
+      unwrap(api.POST("/v1/contracts", { body: body as never })),
+    onSettled: () => invalidate(),
+  })
+}
+
+/** Change a draft (the client stays). */
+export function useUpdateContract(id: string) {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (body: UpdateContractInput) =>
+      unwrap(
+        api.PATCH("/v1/contracts/{id}", {
+          params: { path: { id } },
+          body: body as never,
+        })
+      ),
+    onSettled: () => invalidate(),
+  })
+}
+
+/** Drafts only (needs `contract.delete`). */
+export function useDeleteContract(id: string) {
+  const invalidate = useInvalidate()
+  const qc = useQueryClient()
+  const ws = useWs()
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.DELETE("/v1/contracts/{id}", { params: { path: { id } } })),
+    // Don't refetch the deleted contract while its screen is still open.
+    onSuccess: () =>
+      qc.removeQueries({ queryKey: contractKeys.detail(ws, id) }),
+    onSettled: () => invalidate(),
+  })
 }
 
 export type ContractStep =

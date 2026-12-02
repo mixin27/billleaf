@@ -158,7 +158,9 @@ export function SalesView({ stacked }: { stacked?: boolean }) {
       ? { label: "New invoice", path: "/invoice-edit" as const }
       : pane === "quotes" && has("quote.create")
         ? { label: "New quote", path: "/quote-edit" as const }
-        : null
+        : pane === "contracts" && has("contract.create")
+          ? { label: "New contract", path: "/contract-edit" as const }
+          : null
   const newButton = newDoc ? (
     <IconButton
       icon="plus"

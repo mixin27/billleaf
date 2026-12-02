@@ -199,6 +199,10 @@ export default function AppLayout() {
             options={{ ...pushed, title: "Quote", headerBackTitle: "Back" }}
           />
           <Stack.Screen
+            name="contract-edit"
+            options={{ ...pushed, title: "Contract", headerBackTitle: "Back" }}
+          />
+          <Stack.Screen
             name="contract/[id]"
             options={{ ...pushed, title: "Contract", headerBackTitle: "Back" }}
           />

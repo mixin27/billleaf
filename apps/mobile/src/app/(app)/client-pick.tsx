@@ -1,4 +1,4 @@
-import { router } from "expo-router"
+import { router, useLocalSearchParams } from "expo-router"
 import * as React from "react"
 import { ScrollView, StyleSheet, View } from "react-native"
 
@@ -19,11 +19,14 @@ import { Space } from "@/constants/theme"
 import { useClients } from "@/features/clients"
 import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
+import { useContractDraft } from "@/stores/contract-draft"
 import { useDocumentDraft } from "@/stores/document-draft"
 
 /**
- * Pick the client of the invoice or quote being written. The document
- * takes the client's currency, else the workspace's.
+ * Pick the client of the invoice or quote being written (it takes the
+ * client's currency, else the workspace's), or, with `?for=contract`, of
+ * the contract (its quote and project are cleared: they were the old
+ * client's).
  */
 export default function ClientPickScreen() {
   const t = useTheme()
@@ -35,8 +38,13 @@ export default function ClientPickScreen() {
   }, [query])
   const clients = useClients(q)
   const profile = useWorkspaceProfile()
-  const current = useDocumentDraft((s) => s.draft?.clientId)
-  const patch = useDocumentDraft((s) => s.patch)
+  const forContract =
+    useLocalSearchParams<{ for?: string }>().for === "contract"
+  const docClient = useDocumentDraft((s) => s.draft?.clientId)
+  const contractClient = useContractDraft((s) => s.draft?.clientId)
+  const current = forContract ? contractClient : docClient
+  const patchDoc = useDocumentDraft((s) => s.patch)
+  const patchContract = useContractDraft((s) => s.patch)
   const items = clients.data?.items ?? []
 
   return (
@@ -86,12 +94,23 @@ export default function ClientPickScreen() {
                     }
                     selected={selected}
                     onPress={() => {
-                      patch({
-                        clientId: c.id,
-                        clientName: c.name,
-                        currency:
-                          c.currency ?? profile.data?.defaultCurrency ?? "USD",
-                      })
+                      if (forContract) {
+                        if (c.id !== current)
+                          patchContract({
+                            clientId: c.id,
+                            clientName: c.name,
+                            quoteId: null,
+                            projectId: null,
+                          })
+                      } else
+                        patchDoc({
+                          clientId: c.id,
+                          clientName: c.name,
+                          currency:
+                            c.currency ??
+                            profile.data?.defaultCurrency ??
+                            "USD",
+                        })
                       router.back()
                     }}
                   />

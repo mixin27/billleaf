@@ -1,4 +1,4 @@
-import type { Contract, Permission } from "@workspace/contracts"
+import type { Contract } from "@workspace/contracts"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import * as React from "react"
 import { ScrollView, StyleSheet, View } from "react-native"
@@ -29,10 +29,11 @@ import {
   CONTRACT_STATUS_LABELS,
   shareContractPdf,
   useContract,
+  useDeleteContract,
   useContractStep,
 } from "@/features/contracts"
 import { useDashboard } from "@/features/dashboard"
-import { useMe } from "@/features/me"
+import { useCan } from "@/features/me"
 import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
 import { errorMessage } from "@/lib/api"
@@ -51,16 +52,16 @@ const TONE: Record<Contract["status"], BadgeTone> = {
  * One contract: who it's with, where it stands, and its text. A draft is
  * marked as sent once its fields are filled in; a sent one is emailed,
  * shared, and gets the client's signature or refusal; a signed one can be
- * voided. Writing and editing contracts stays on the web.
+ * voided. Drafts are edited or deleted here too.
  */
 export default function ContractScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const t = useTheme()
   const playerInset = useMiniPlayerInset()
-  const me = useMe()
-  const can = (p: Permission) => me.data?.permissions.includes(p) ?? false
+  const can = useCan()
   const contract = useContract(id)
   const step = useContractStep(id)
+  const remove = useDeleteContract(id)
   const today = useDashboard().data?.today
   const locale =
     useWorkspaceProfile().data?.locale ??
@@ -132,6 +133,27 @@ export default function ContractScreen() {
     })
   }
 
+  const edit = () => router.push({ pathname: "/contract-edit", params: { id } })
+
+  const deleteNow = async () => {
+    if (
+      !(await confirm({
+        title: "Delete this draft?",
+        message: "It can't be brought back.",
+        confirmLabel: "Delete",
+        destructive: true,
+      }))
+    )
+      return
+    remove.mutate(undefined, {
+      onSuccess: () => {
+        toast.success("Draft deleted")
+        router.back()
+      },
+      onError: fail("Couldn't delete"),
+    })
+  }
+
   const open = (stepName: "sign" | "void") =>
     router.push({
       pathname: "/contract-step",
@@ -141,6 +163,8 @@ export default function ContractScreen() {
   const unresolved = c?.status === "draft" ? c.unresolvedFields : []
   const canSend = can("contract.send")
   const live = c?.status === "sent" || c?.status === "signed"
+  const canEdit = c?.status === "draft" && can("contract.update")
+  const canDelete = c?.status === "draft" && can("contract.delete")
   // The one main next step, pinned to the bottom.
   const main: "send" | "sign" | "email" | null =
     !c || !canSend
@@ -190,7 +214,12 @@ export default function ContractScreen() {
           <Loading />
         ) : (
           <>
-            <Summary contract={c} date={date} unresolved={unresolved} />
+            <Summary
+              contract={c}
+              date={date}
+              unresolved={unresolved}
+              onEdit={canEdit ? edit : undefined}
+            />
 
             <View style={styles.actions}>
               <View style={styles.row}>
@@ -216,6 +245,33 @@ export default function ContractScreen() {
                   </View>
                 ) : null}
               </View>
+              {canEdit || canDelete ? (
+                <View style={styles.row}>
+                  {canEdit ? (
+                    <View style={styles.flex}>
+                      <Button
+                        title="Edit"
+                        icon="edit"
+                        variant="secondary"
+                        size="sm"
+                        onPress={edit}
+                      />
+                    </View>
+                  ) : null}
+                  {canDelete ? (
+                    <View style={styles.flex}>
+                      <Button
+                        title="Delete draft"
+                        icon="trash"
+                        variant="ghost"
+                        size="sm"
+                        loading={remove.isPending}
+                        onPress={() => void deleteNow()}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
               {live && canSend ? (
                 <View style={styles.row}>
                   {c.status === "sent" ? (
@@ -332,10 +388,13 @@ function Summary({
   contract: c,
   date,
   unresolved,
+  onEdit,
 }: {
   contract: Contract
   date: (iso: string) => string
   unresolved: string[]
+  /** Edit the draft (when you may). */
+  onEdit?: () => void
 }) {
   const t = useTheme()
   const term = [
@@ -398,15 +457,22 @@ function Summary({
         unresolved.length > 0 ? (
           <View style={[styles.warn, { backgroundColor: t.warningSoft }]}>
             <Icon name="alert" size={18} tone="warning" />
-            <Text variant="callout" tone="warning" style={styles.flex}>
-              {`Fill in ${unresolved.map((f) => `{{${f}}}`).join(", ")} on the web before sending.`}
-            </Text>
+            <View style={[styles.flex, styles.tight]}>
+              <Text variant="callout" tone="warning">
+                {`These fields have no value yet: ${unresolved.map((f) => `{{${f}}}`).join(", ")}. Fill them in (or remove them) before sending.`}
+              </Text>
+              {onEdit ? (
+                <Button
+                  title="Edit text"
+                  icon="edit"
+                  variant="ghost"
+                  size="sm"
+                  onPress={onEdit}
+                />
+              ) : null}
+            </View>
           </View>
-        ) : (
-          <Text variant="callout" tone="muted">
-            Edit drafts on the web.
-          </Text>
-        )
+        ) : null
       ) : null}
     </Card>
   )
