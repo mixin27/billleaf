@@ -38,12 +38,14 @@ Work we've agreed to do later, with enough detail to pick up without re-research
 - **Portfolio P2:** tiered badges, 15 leaf levels, a redesigned page and collector share card, testimonials through the client portal, and a "Hire me" inbox ([ADR-0022](../adr/0022-portfolio-inbox-and-testimonials.md)).
 - **Public portfolio (P1):** a public page per business at `/p/<handle>`, with profile, services, selected work and stat bands (Pro), and a leaf that grows from seed to tree with badges. It is built from a daily snapshot, never live business data. It has a share card, and Share and Open on the phone's Account screen ([ADR-0021](../adr/0021-public-portfolio-from-daily-snapshots.md), [proposal](portfolio.md)).
 
+- **Writing on mobile:** invoices and quotes (a shared editor with line sheets, live totals and decimal-comma prices; issue or mark sent, duplicate, delete) and contracts (start from a template, plain text with merge-field chips and a preview). Online only (ADR-0020). The line-form helpers moved to `packages/contracts`, shared with the web.
 - **Google Safe Browsing:** the review of billleaf.com passed (2026-12-01); Chrome no longer warns about the site.
 - **Portfolio P3:** page analytics and Turnstile on Hire me ([ADR-0023](../adr/0023-portfolio-analytics-and-turnstile.md)), the yearly recap (on the page and as a share image every December and January, and emailed on 1 January), and the opt-in ranking shown only as a top band within a category ([ADR-0024](../adr/0024-portfolio-ranking-as-bands.md)). The portfolio proposal is complete.
 
 ## Next, in order
 
 1. **Push on iOS:** the APNs key is on EAS and TestFlight builds are signed (see `apps/mobile/README.md`). Still to do: check delivery on a real iPhone. Android delivery works.
+   Rebuild for TestFlight (build 4) first, so the iOS app picks up the newer push types and the writing screens.
 2. **Mobile follow-ups** below (large text on iOS).
 3. **Small follow-ups** (table below), when someone needs them.
 
@@ -84,7 +86,6 @@ When a provider serves the operating country (a Merchant of Record for subscript
 
 ## Small follow-ups
 
-| Item                    | Notes                                                                       | Size |
-| ----------------------- | --------------------------------------------------------------------------- | ---- |
-| Past-due banner (other) | For a future online provider's `past_due` status (manual plans have theirs) | S    |
-| Writing on mobile       | Create and edit invoices, quotes and contracts in the app (now web-only)    | L    |
+| Item                    | Notes                                                                                                                      | Size |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---- |
+| Past-due banner (other) | Waits for an online payment provider: for its `past_due` status (manual plans have theirs). 2C2P doesn't serve Myanmar yet | S    |
