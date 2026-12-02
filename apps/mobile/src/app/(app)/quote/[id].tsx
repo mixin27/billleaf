@@ -1,9 +1,4 @@
-import {
-  discountLabel,
-  formatMoney,
-  type Permission,
-  type Quote,
-} from "@workspace/contracts"
+import { discountLabel, formatMoney, type Quote } from "@workspace/contracts"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import * as React from "react"
 import { ScrollView, StyleSheet, View } from "react-native"
@@ -31,11 +26,13 @@ import {
 } from "@/components/ui"
 import { Space } from "@/constants/theme"
 import { useDashboard } from "@/features/dashboard"
-import { useMe } from "@/features/me"
+import { useCan } from "@/features/me"
 import {
   QUOTE_STATUS_LABELS,
   quoteDisplay,
   shareQuotePdf,
+  useDeleteQuote,
+  useDuplicateQuote,
   useInvoiceFromQuote,
   useProjectFromQuote,
   useQuote,
@@ -59,18 +56,19 @@ const TONE: Record<ReturnType<typeof quoteDisplay>, BadgeTone> = {
  * One quote: its total and lines, and the next step for where it is.
  * A draft is marked as sent; a sent quote is emailed, shared, and gets the
  * client's answer; an accepted one becomes an invoice or a project.
- * Writing and editing quotes stay on the web.
+ * Drafts are edited or deleted here, and any quote can be duplicated.
  */
 export default function QuoteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const t = useTheme()
   const playerInset = useMiniPlayerInset()
-  const me = useMe()
-  const can = (p: Permission) => me.data?.permissions.includes(p) ?? false
+  const can = useCan()
   const quote = useQuote(id)
   const step = useQuoteStep(id)
   const toInvoice = useInvoiceFromQuote(id)
   const toProject = useProjectFromQuote(id)
+  const duplicate = useDuplicateQuote(id)
+  const remove = useDeleteQuote(id)
   const today = useDashboard().data?.today
   const locale =
     useWorkspaceProfile().data?.locale ??
@@ -163,6 +161,39 @@ export default function QuoteScreen() {
         router.push({ pathname: "/project/[id]", params: { id: p.id } }),
       onError: fail("Couldn't start the project"),
     })
+
+  const duplicateNow = () =>
+    duplicate.mutate(undefined, {
+      onSuccess: (copy) => {
+        toast.success("Copied to a new draft")
+        router.push({ pathname: "/quote/[id]", params: { id: copy.id } })
+      },
+      onError: fail("Couldn't duplicate"),
+    })
+
+  const deleteNow = async () => {
+    if (
+      !(await confirm({
+        title: "Delete this draft?",
+        message: "It can't be brought back.",
+        confirmLabel: "Delete",
+        destructive: true,
+      }))
+    )
+      return
+    remove.mutate(undefined, {
+      onSuccess: () => {
+        toast.success("Draft deleted")
+        router.back()
+      },
+      onError: fail("Couldn't delete"),
+    })
+  }
+
+  const isDraft = q?.status === "draft"
+  const canEdit = isDraft && can("quote.update")
+  const canDelete = isDraft && can("quote.delete")
+  const canDuplicate = Boolean(q) && can("quote.create")
 
   // The one main next step, pinned to the bottom.
   const canMarkSent = q?.status === "draft" && can("quote.send")
@@ -262,6 +293,48 @@ export default function QuoteScreen() {
                     />
                   </View>
                 </View>
+              ) : null}
+              {canEdit || canDuplicate ? (
+                <View style={styles.row}>
+                  {canEdit ? (
+                    <View style={styles.flex}>
+                      <Button
+                        title="Edit"
+                        icon="edit"
+                        variant="secondary"
+                        size="sm"
+                        onPress={() =>
+                          router.push({
+                            pathname: "/quote-edit",
+                            params: { id },
+                          })
+                        }
+                      />
+                    </View>
+                  ) : null}
+                  {canDuplicate ? (
+                    <View style={styles.flex}>
+                      <Button
+                        title="Duplicate"
+                        icon="copy"
+                        variant="secondary"
+                        size="sm"
+                        loading={duplicate.isPending}
+                        onPress={duplicateNow}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+              {canDelete ? (
+                <Button
+                  title="Delete draft"
+                  icon="trash"
+                  variant="ghost"
+                  size="sm"
+                  loading={remove.isPending}
+                  onPress={() => void deleteNow()}
+                />
               ) : null}
               {canStartProject ? (
                 <Button
@@ -414,13 +487,11 @@ function Summary({
       : null
   // What happens next, in one line.
   const next =
-    display === "draft"
-      ? "Edit drafts on the web."
-      : display === "sent"
-        ? "Waiting for the client's answer."
-        : display === "expired"
-          ? "Past its valid date."
-          : null
+    display === "sent"
+      ? "Waiting for the client's answer."
+      : display === "expired"
+        ? "Past its valid date."
+        : null
   return (
     <Card>
       <View style={styles.head}>

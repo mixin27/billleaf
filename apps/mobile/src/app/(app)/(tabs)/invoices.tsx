@@ -152,15 +152,23 @@ export function SalesView({ stacked }: { stacked?: boolean }) {
     useWorkspaceProfile().data?.locale ??
     Intl.DateTimeFormat().resolvedOptions().locale
   const [refreshing, setRefreshing] = React.useState(false)
-  const newInvoice =
-    pane === "invoices" && has("invoice.create") ? (
-      <IconButton
-        icon="plus"
-        label="New invoice"
-        tone="primary"
-        onPress={() => router.push("/invoice-edit")}
-      />
-    ) : null
+  // Write a new invoice or quote from its pane.
+  const newDoc =
+    pane === "invoices" && has("invoice.create")
+      ? { label: "New invoice", path: "/invoice-edit" as const }
+      : pane === "quotes" && has("quote.create")
+        ? { label: "New quote", path: "/quote-edit" as const }
+        : pane === "contracts" && has("contract.create")
+          ? { label: "New contract", path: "/contract-edit" as const }
+          : null
+  const newButton = newDoc ? (
+    <IconButton
+      icon="plus"
+      label={newDoc.label}
+      tone="primary"
+      onPress={() => router.push(newDoc.path)}
+    />
+  ) : null
 
   // What's still owed, per currency (only for the unpaid views).
   const owed =
@@ -174,11 +182,11 @@ export function SalesView({ stacked }: { stacked?: boolean }) {
         <Stack.Screen
           options={{
             title: PANE_LABELS[pane],
-            headerRight: newInvoice ? () => newInvoice : undefined,
+            headerRight: newButton ? () => newButton : undefined,
           }}
         />
       ) : (
-        <AppBar title={PANE_LABELS[pane]} trailing={newInvoice} />
+        <AppBar title={PANE_LABELS[pane]} trailing={newButton} />
       )}
       <ScrollView
         contentContainerStyle={[

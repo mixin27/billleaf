@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type {
+  CreateQuoteInput,
   Quote,
   QuoteStatus,
   QuoteSummary,
   SendDocumentInput,
+  UpdateQuoteInput,
 } from "@workspace/contracts"
 import { File, Paths } from "expo-file-system"
 import * as Sharing from "expo-sharing"
@@ -110,6 +112,67 @@ export function useQuoteStep(id: string) {
             : api.POST("/v1/quotes/{id}/decline", params)
       )
     },
+    onSettled: () => invalidate(),
+  })
+}
+
+/** A new draft quote. Numbering waits until it's sent. */
+export function useCreateQuote() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (body: CreateQuoteInput) =>
+      unwrap(api.POST("/v1/quotes", { body: body as never })),
+    onSettled: () => invalidate(),
+  })
+}
+
+/** Change a draft; `lines` replaces them all, `discount: null` clears it. */
+export function useUpdateQuote(id: string) {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (body: UpdateQuoteInput) =>
+      unwrap(
+        api.PATCH("/v1/quotes/{id}", {
+          params: { path: { id } },
+          body: body as never,
+        })
+      ),
+    onSettled: () => invalidate(),
+  })
+}
+
+/** Mark a quote as sent, by id (for one that was only just saved). */
+export function useMarkQuoteSent() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.POST("/v1/quotes/{id}/send", { params: { path: { id } } })),
+    onSettled: () => invalidate(),
+  })
+}
+
+/** A new draft with the same client and lines. */
+export function useDuplicateQuote(id: string) {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST("/v1/quotes/{id}/duplicate", { params: { path: { id } } })
+      ),
+    onSettled: () => invalidate(),
+  })
+}
+
+/** Drafts only (needs `quote.delete`). */
+export function useDeleteQuote(id: string) {
+  const invalidate = useInvalidate()
+  const qc = useQueryClient()
+  const ws = useWs()
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.DELETE("/v1/quotes/{id}", { params: { path: { id } } })),
+    // Don't refetch the deleted quote while its screen is still open.
+    onSuccess: () => qc.removeQueries({ queryKey: quoteKeys.detail(ws, id) }),
     onSettled: () => invalidate(),
   })
 }

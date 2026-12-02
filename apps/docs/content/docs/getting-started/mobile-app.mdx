@@ -177,7 +177,22 @@ Tap an invoice to see its items, totals, credit notes and payments. From there:
 
 If the client has no email address, type one in **To**. Leave **Save as … email** on to keep it on the client for next time (your role needs to allow editing clients).
 
-You only see the buttons your [role](/docs/getting-started/team) allows. Creating, editing and issuing invoices, and refunds, happen on the web.
+You only see the buttons your [role](/docs/getting-started/team) allows. Refunds and credit notes happen on the web.
+
+### Writing invoices and quotes
+
+Tap **+** at the top of **Invoices** (or of **Quotes**), **Invoice** or **Quote** on a client's screen, or **New invoice** / **New quote** on Home (add them with **Edit** under the shortcuts if they aren't there).
+
+1. **Client**: a new document asks who it's for first. It uses the client's currency, or your workspace's.
+2. **Title**, **Issue date** and **Due date** (invoices) or **Valid until** (quotes). Leave the due date empty to use the payment terms.
+3. **Lines**: tap **Add line** for each item: a description, the quantity, the price and the tax %. Your workspace's default tax rate is filled in. Tap a line to change it, copy it or delete it. Prices take a comma or a point as the decimal separator.
+4. **Discount** (none, a percentage or an amount, taken off before tax), **Notes** and **Payment terms**. The totals at the bottom update as you type.
+
+Then tap **Save draft**, or **Save and issue** (invoices) / **Save and mark sent** (quotes). Issuing gives the document its number and locks it, so the app asks first.
+
+On a draft's screen, **Edit** opens it again and **Issue** (invoices) or **Mark as sent** (quotes) finishes it. **Duplicate** (any invoice or quote) makes a new draft with the same client and lines; **Delete draft** removes a draft for good. If you leave the editor with unsaved changes, the app asks before discarding them.
+
+Writing needs a connection: offline, **Save** is turned off until you're back, and what you typed stays on the screen.
 
 ### Quotes
 
@@ -185,13 +200,14 @@ Open **More → Quotes**, or switch to **Quotes** at the top of **Invoices**, fo
 
 Tap a quote to see its total, items, notes and terms, and the next step:
 
+- **Edit**, **Duplicate** and **Delete draft**: see [writing invoices and quotes](#writing-invoices-and-quotes).
 - **Mark as sent** (a draft): gives the quote its number and locks it, as on the web. The app asks first.
 - **Share PDF** and **Email client**: as for invoices. The email has a link where the client can accept or decline.
 - **Accepted** / **Declined** (a sent quote): record an answer the client gave you outside the client portal. Answers given in the portal show by themselves, with who answered.
 - **Create invoice** (an accepted quote): a draft invoice with the quote's items, opened right away. Review and issue it on the web. The quote then links to it.
 - **Start project** (an accepted quote): a fixed-price project budgeted at the quote total.
 
-A client's screen lists their latest quotes too. Writing and editing quotes, contracts from quotes and duplicating happen on the web.
+A client's screen lists their latest quotes too.
 
 ### Contracts
 
@@ -199,13 +215,27 @@ Open **More → Contracts**, or switch to **Contracts** at the top of **Invoices
 
 Tap a contract to read it, laid out as on the PDF, with who it's with, its dates and where it stands. Then:
 
-- **Mark as sent** (a draft): gives the contract its number and freezes its text, as on the web. If a merge field has no value yet (it's highlighted in the text), fill it in on the web first.
+- **Edit** and **Delete draft** (a draft): see [writing contracts](#writing-contracts).
+- **Mark as sent** (a draft): gives the contract its number and freezes its text, as on the web. If a merge field has no value yet (it's highlighted in the text), the app lists it with **Edit text**: fill it in or remove it first.
 - **Share PDF** and **Email client**: as for invoices. The email has a link where the client reads and signs the contract in the client portal.
 - **Record signature** (a sent contract): for a signature you got on paper or by email. Enter who signed and when. Signatures given in the portal show by themselves.
 - **Client declined** (a sent contract): records that the client won't sign.
 - **Void contract** (a sent or signed contract): it stops being in force but stays on record. You can add a reason.
 
-The contract links to its client, and to the quote and project it belongs to. Writing and editing contracts and templates happen on the web.
+The contract links to its client, and to the quote and project it belongs to.
+
+### Writing contracts
+
+Tap **+** at the top of **Contracts**, or **Contract** on a client's screen.
+
+1. **Client**: who it's with. It can't change once the contract is saved.
+2. **Start from**: your [templates](/docs/selling/contracts), **Sample** (a neutral services agreement) or **Blank**. Switching replaces the text, so the app asks first if you've changed it.
+3. **Title**, **Start date** and an optional **End date**.
+4. **Quote** and **Project** (optional): pick from the client's own. Changing the client clears them.
+5. **Write** the text: plain text, with `**bold**`, `*italic*`, `## headings` and `- lists`. Tap a field above the text, like **Client name**, to put `{{client.name}}` where the cursor is. Billleaf fills fields in from the client, your business and the linked quote and project.
+6. **Preview** shows the contract laid out, with the fields still to be filled in highlighted.
+
+Tap **Save draft**. Sending happens on the contract's screen. Templates and the rich editor are on the web.
 
 ## Clients and projects
 

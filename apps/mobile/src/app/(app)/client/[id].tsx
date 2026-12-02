@@ -70,7 +70,7 @@ const web = (url: string) =>
 
 /**
  * One client: how to reach them, what they owe, their invoices, quotes,
- * contracts and projects, and a new invoice for them.
+ * contracts and projects, and new invoices, quotes and contracts for them.
  * Adding and editing clients and contacts stays on the web.
  */
 export default function ClientScreen() {
@@ -166,19 +166,62 @@ export default function ClientScreen() {
               )}
             </Card>
 
-            {can("invoice.create") ? (
-              <Button
-                title="New invoice"
-                icon="plus"
-                variant="tonal"
-                accessibilityLabel={`New invoice for ${c.name}`}
-                onPress={() =>
-                  router.push({
-                    pathname: "/invoice-edit",
-                    params: { clientId: c.id },
-                  })
-                }
-              />
+            {can("invoice.create") ||
+            can("quote.create") ||
+            can("contract.create") ? (
+              <View style={styles.row}>
+                {can("invoice.create") ? (
+                  <View style={styles.flex}>
+                    <Button
+                      title="Invoice"
+                      icon="plus"
+                      variant="tonal"
+                      size="sm"
+                      accessibilityLabel={`New invoice for ${c.name}`}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/invoice-edit",
+                          params: { clientId: c.id },
+                        })
+                      }
+                    />
+                  </View>
+                ) : null}
+                {can("quote.create") ? (
+                  <View style={styles.flex}>
+                    <Button
+                      title="Quote"
+                      icon="plus"
+                      variant="tonal"
+                      size="sm"
+                      accessibilityLabel={`New quote for ${c.name}`}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/quote-edit",
+                          params: { clientId: c.id },
+                        })
+                      }
+                    />
+                  </View>
+                ) : null}
+                {can("contract.create") ? (
+                  <View style={styles.flex}>
+                    <Button
+                      title="Contract"
+                      icon="plus"
+                      variant="tonal"
+                      size="sm"
+                      accessibilityLabel={`New contract with ${c.name}`}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/contract-edit",
+                          params: { clientId: c.id },
+                        })
+                      }
+                    />
+                  </View>
+                ) : null}
+              </View>
             ) : null}
 
             {can("invoice.read") && invoices.error && !invoices.unpaid ? (
