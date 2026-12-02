@@ -49,7 +49,7 @@ Signing out removes the saved data from your phone, including changes that haven
 
 Home is where you start the day. Pull down to refresh. You only see what your [role](/docs/getting-started/team) and plan allow:
 
-- **Cash on hand**: what's in all your [cashbooks](/docs/books/cashbook), one currency per page (swipe for the next), with this month's cash in and out. Tap it to open **Money**. If you don't use cashbooks but track time, it shows your week instead.
+- **Cash on hand**: what's in your [cashbooks](/docs/books/cashbook), one currency per page (swipe for the next), with cash in, cash out and net for the period you pick under it: **Today**, **This week**, **This month** or **Last month** (which shows the balance on its last day). Tap the book name at the top (**All books** at first) to show one book, or to choose which books **All** adds up. If you record the same money in two books, for example a **Salary** book that collects what you also put in **Personal**, turn **Count in All** off for one of them so it isn't counted twice; you can still pick it on its own. These choices stay on your phone. Tap the amounts to open the book, or **Money** for All. If you don't use cashbooks but track time, it shows your week instead.
 - **Quick actions**: one tap to **Cash in**, **Cash out**, start the **Timer**, **Log time**, add an **Expense**, a **New book**, or open **Invoices**, **Quotes**, **Clients** or **Approvals**. Cash in and Cash out open the entry form on your book, or ask which book when you have several. Tap **Edit** to choose up to eight and put them in order; **Reset** goes back to the defaults. The choice is kept on your phone.
 - **Needs attention**: only what's waiting on you, such as overdue invoices, payment proofs to review, timesheets to approve, quotes about to expire, or your week sent back. Tap a row to open it. The card disappears when there's nothing to do.
 - **Your time**: what you've tracked and how much is billable, for **This week**, **This month** or **This year** (tap the period to change it), with a bar per day (per month for the year) and your top three projects. It's always your own time, even if you can see everyone's on the web.
@@ -58,6 +58,17 @@ Home is where you start the day. Pull down to refresh. You only see what your [r
 - **Your books**: your three most recently used books with their balances.
 
 Amounts use your workspace's language and region, like your invoices.
+
+### Arrange Home
+
+Press and hold any section on Home (or tap **Edit Home** at the bottom) to edit Home in place, like a widget board. The tab bar steps aside and each section shows as it does on Home, trimmed to its top part:
+
+- **Move:** hold a section until it lifts, then drag it. Near the top or bottom of the screen the page scrolls along.
+- **Take off Home:** tap **−** on its corner. At least one section stays.
+- **Add back:** tap **+** at the bottom and pick from what you took off. It joins at the end.
+- **Save:** tap **✓** (or go back). What you see is what Home shows.
+
+With a screen reader, each section has **Move up**, **Move down** and **Remove** actions. **Account → Home layout** lists the sections too, with **Reset** to go back to the default order with every section on. The layout is kept on your phone, and a section your role can't use never shows.
 
 ## Account
 
@@ -130,6 +141,7 @@ While a timer runs, your phone shows it outside the app with what you're working
 - **Stop timer:** tap **Stop timer** (on Android, expand the notification first). The app opens and stops that timer, with **Undo**. If it already stopped, or a different timer runs now, nothing is stopped.
 - **Lock screen:** on Android it shows only **Timer running**, so what you're working on stays private. On an iPhone, what you're working on is hidden while the phone is locked if you've turned off **Allow access when locked** for Live Activities.
 - **Turn it off:** **Account → Timer → Show the running timer**. It's on by default, and the choice is kept on that phone.
+- **Started somewhere else:** a timer you start or stop on the web or another phone shows here within a second or so while the app is open. With the app closed, the notification (or Live Activity) follows too, as long as notifications are allowed for Billleaf; otherwise the app catches up when you open it.
 
 A timer you start or stop on the web shows here the next time the app refreshes (when you open it). It's for the workspace you have open, and signing out removes it.
 
@@ -262,7 +274,7 @@ On an invoice, tap the client's name to open the client.
 - **Start timer**: starts the timer on this project and opens the **Time** tab. If a timer is already running on something else, the app asks first, then stops it. Shown when you can track time.
 - **Tasks**: in progress first, then to do, each with its assignee and due date (red when overdue). Tick a task to mark it done; **Show done** lists finished ones, where you can untick them. Tap a task to **Start timer** on it, or to move it between **To do** and **In progress**. **Add a task** at the bottom adds one to To do. Changing and adding tasks needs a role that can edit projects; assigning, due dates, notes and reordering happen on the web.
 - **Time**: tracked, billable, and not invoiced yet (with its value, for hourly projects).
-- **Invoice unbilled time**: on an hourly project with a client and time not invoiced yet, creates a draft invoice for that time, as on the web, and opens it. Review and issue it on the web. Your role needs to create invoices and see time.
+- **Invoice time**: on an hourly project with a client and time not invoiced yet, lists that time so you can pick a period (**All unbilled**, **This month**, **Last month** or your own **Dates**) and untick entries to leave out. The lines and total show what the draft will get. **Create draft** makes it and opens it, where you can edit and issue it. You can also start from **Invoice tracked time** on a client's screen (then pick the project), or the **Invoice time** shortcut on Home. Your role needs to create invoices and see time.
 - **Budget**: time and money used against the project's estimates. The percentage turns red over 100%.
 - **Details**: billing, dates, and the quote the project came from. Then the description.
 

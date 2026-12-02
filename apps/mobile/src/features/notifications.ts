@@ -13,6 +13,7 @@ import { Alert, AppState } from "react-native"
 import { useWorkspaces } from "@/features/workspaces"
 import { api, errorMessage, unwrap } from "@/lib/api"
 import { isPushData, onPushTokenChange, registerForPush } from "@/lib/push"
+import { timerPushData } from "@/features/timer-push-task"
 import { type ReminderData, STOP_ACTION } from "@/lib/timer-reminder"
 import { useWorkspaceStore } from "@/stores/workspace-store"
 
@@ -96,6 +97,13 @@ export function useForegroundPushRefresh() {
     const sub = Notifications.addNotificationReceivedListener((n) => {
       const data = n.request.content.data
       if (isPushData(data)) void refresh(qc, data.type)
+      // The timer moved on another device (the live stream usually got
+      // there first).
+      const timer = timerPushData(data)
+      if (timer)
+        void qc.invalidateQueries({
+          queryKey: ["time", timer.workspaceId, "running"],
+        })
     })
     return () => sub.remove()
   }, [qc])

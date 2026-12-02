@@ -1,10 +1,15 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
-import type { ListTimeEntriesQuery } from "@workspace/contracts"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import type {
+  InvoiceFromTimeInput,
+  ListTimeEntriesQuery,
+} from "@workspace/contracts"
 
 import { useWorkspaceStore } from "@/features/workspace"
 import { api, unwrap } from "@/lib/api"
+
+import { useLiveStatus } from "../live-status"
 
 export const timeKeys = {
   all: (ws: string | undefined) => ["time", ws] as const,
@@ -51,12 +56,15 @@ export function useTimeSuggestions(q: string, enabled = true) {
 
 export function useRunningTimer(enabled = true) {
   const ws = useWorkspaceStore((s) => s.workspace?.id)
+  // Live updates keep it current (TimerLiveSync); poll only without them.
+  const live = useLiveStatus((s) => s.live)
   return useQuery({
     queryKey: timeKeys.running(ws),
     queryFn: async () =>
       (await unwrap(api.GET("/v1/time-entries/running"))).entry,
     enabled: Boolean(ws) && enabled,
     refetchOnWindowFocus: true,
+    refetchInterval: live ? false : 60_000,
   })
 }
 
@@ -102,5 +110,20 @@ export function useProjectBudgets(enabled = true) {
     queryKey: timeKeys.budgets(ws),
     queryFn: () => unwrap(api.GET("/v1/project-budgets")),
     enabled: Boolean(ws) && enabled,
+  })
+}
+
+/**
+ * What invoicing this project's time would create (nothing is saved): the
+ * unbilled entries in the range and the lines and totals for the picked ones.
+ */
+export function useInvoiceFromTimePreview(body: InvoiceFromTimeInput | null) {
+  const ws = useWorkspaceStore((s) => s.workspace?.id)
+  return useQuery({
+    queryKey: ["time", ws, "invoice-preview", body],
+    queryFn: () =>
+      unwrap(api.POST("/v1/invoices/from-time/preview", { body: body! })),
+    enabled: Boolean(ws && body),
+    placeholderData: keepPreviousData,
   })
 }

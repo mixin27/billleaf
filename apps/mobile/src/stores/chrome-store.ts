@@ -8,12 +8,17 @@ import { create } from "zustand"
  */
 export const useChrome = create<{
   tabBar: number
+  /** Home's editor takes the whole screen: no tab bar or mini-player. */
+  tabsHidden: boolean
+  setTabsHidden: (hidden: boolean) => void
   bottomBar: { owner: string; height: number } | null
   setTabBar: (h: number) => void
   setBottomBar: (owner: string, height: number) => void
   clearBottomBar: (owner: string) => void
 }>((set, get) => ({
   tabBar: 0,
+  tabsHidden: false,
+  setTabsHidden: (tabsHidden) => set({ tabsHidden }),
   bottomBar: null,
   setTabBar: (tabBar) => {
     if (get().tabBar !== tabBar) set({ tabBar })

@@ -34,11 +34,7 @@ import {
 import { Radius, Space } from "@/constants/theme"
 import { useDashboard } from "@/features/dashboard"
 import { useMe } from "@/features/me"
-import {
-  useInvoiceUnbilledTime,
-  useProject,
-  useProjectTimeSummary,
-} from "@/features/projects"
+import { useProject, useProjectTimeSummary } from "@/features/projects"
 import { canTrackTime, useRunningTimer, useStartTimer } from "@/features/time"
 import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
@@ -72,7 +68,6 @@ export default function ProjectScreen() {
   const tracks = canTrackTime(me.data)
   const running = useRunningTimer(tracks)
   const start = useStartTimer()
-  const invoice = useInvoiceUnbilledTime()
   const profile = useWorkspaceProfile().data
   const today = useDashboard().data?.today
   const locale =
@@ -116,26 +111,8 @@ export default function ProjectScreen() {
     Boolean(p.clientId) &&
     can("invoice.create") &&
     can("time.read")
-  const invoiceTime = async () => {
-    if (!p || !s) return
-    const ok = await confirm({
-      title: "Invoice unbilled time?",
-      message: `Creates a draft invoice to ${p.clientName} for ${formatDuration(s.unbilledSeconds)} of billable time${
-        s.unbilledAmount ? ` (${money(s.unbilledAmount, s.currency)})` : ""
-      }. Review and issue it on the web.`,
-      confirmLabel: "Create draft",
-    })
-    if (!ok) return
-    invoice.mutate(id, {
-      onSuccess: (inv) =>
-        router.push({
-          pathname: "/invoice/[id]",
-          params: { id: inv.id },
-        }),
-      onError: (e) =>
-        toast.error(`Couldn't create the invoice. ${errorMessage(e)}`),
-    })
-  }
+  const invoiceTime = () =>
+    router.push({ pathname: "/invoice-time", params: { projectId: id } })
 
   const showBar = Boolean(p) && tracks && p?.status !== "archived"
 
@@ -190,11 +167,10 @@ export default function ProjectScreen() {
               )}
               {s && canInvoice && s.unbilledSeconds > 0 ? (
                 <Button
-                  title="Invoice unbilled time"
+                  title="Invoice time"
                   icon="invoice"
                   variant="secondary"
                   size="sm"
-                  loading={invoice.isPending}
                   onPress={invoiceTime}
                 />
               ) : null}

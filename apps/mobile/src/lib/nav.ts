@@ -113,6 +113,7 @@ export const SHEET_ROUTES = [
   "client-pick",
   "line-edit",
   "invoice-edit",
+  "invoice-time",
   "quote-edit",
   "contract-edit",
   "expense-new",
@@ -129,6 +130,8 @@ export const SHEET_ROUTES = [
   "cashbook-transfer",
   "workspaces",
   "home-actions",
+  "home-books",
+  "home-layout",
   "expense",
   "sync",
 ] as const

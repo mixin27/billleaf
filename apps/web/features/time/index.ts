@@ -4,6 +4,7 @@ export {
   useTimerDialog,
 } from "./components/timer-widget"
 export { useRunningTimer } from "./api/queries"
+export { TimerLiveSync } from "./live-sync"
 export { Tracker } from "./components/tracker"
 export { TimePageActions } from "./components/time-page-actions"
 export { ProjectTime } from "./components/project-time"

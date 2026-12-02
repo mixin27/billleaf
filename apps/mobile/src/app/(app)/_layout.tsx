@@ -15,7 +15,9 @@ import {
 import { useKeepTimeReady } from "@/features/time"
 import { useKeepCashbooksReady } from "@/features/cashbook-offline"
 import { useSessionExpiry } from "@/features/session-expiry"
+import { useTimerLiveSync } from "@/features/live-sync"
 import { useRunningTimerNotification } from "@/features/running-timer-notification"
+import { registerTimerPushTask } from "@/features/timer-push-task"
 import { useTimerReminder } from "@/features/timer-reminder"
 import { useWorkspaces } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
@@ -55,6 +57,8 @@ function PushNotifications() {
   usePushRegistration()
   useForegroundPushRefresh()
   useNotificationResponse()
+  useTimerLiveSync(true)
+  React.useEffect(() => void registerTimerPushTask(), [])
   return null
 }
 
@@ -164,6 +168,8 @@ export default function AppLayout() {
           />
           <Stack.Screen name="cashbook-entry" options={sheet} />
           <Stack.Screen name="home-actions" options={sheet} />
+          <Stack.Screen name="home-books" options={sheet} />
+          <Stack.Screen name="home-layout" options={sheet} />
           <Stack.Screen name="sync" options={sheet} />
           <Stack.Screen name="expense/[id]" options={sheet} />
           <Stack.Screen
@@ -189,6 +195,14 @@ export default function AppLayout() {
           <Stack.Screen
             name="invoice-edit"
             options={{ ...pushed, title: "Invoice", headerBackTitle: "Back" }}
+          />
+          <Stack.Screen
+            name="invoice-time"
+            options={{
+              ...pushed,
+              title: "Invoice time",
+              headerBackTitle: "Back",
+            }}
           />
           <Stack.Screen
             name="quote-edit"

@@ -8,18 +8,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
-import { useRouter } from "next/navigation"
 import * as React from "react"
-import { toast } from "sonner"
 
 import { usePermissions } from "@/components/permissions/can"
-import { useWorkspaceStore } from "@/features/workspace"
-import { errorMessage } from "@/lib/api"
 import { money } from "@/lib/format"
 
-import { useInvoiceFromTime } from "../api/mutations"
 import { useProjectTimeSummary } from "../api/queries"
 import { BudgetBar, hoursLabel } from "./budget-bar"
+import { InvoiceTimeDialog } from "./invoice-time-dialog"
 import { TimeEntryDialog } from "./time-entry-dialog"
 
 /**
@@ -46,12 +42,10 @@ export function ProjectTime({
   /** Price of a fixed-price project, for its profit. */
   fixedPrice?: number | null
 }) {
-  const router = useRouter()
-  const slug = useWorkspaceStore((s) => s.workspace?.slug)
   const { can } = usePermissions()
   const summary = useProjectTimeSummary(projectId)
-  const invoice = useInvoiceFromTime()
   const [logging, setLogging] = React.useState(false)
+  const [invoicing, setInvoicing] = React.useState(false)
   const s = summary.data
   const revenue =
     billing === "hourly"
@@ -84,18 +78,10 @@ export function ProjectTime({
           {canInvoice ? (
             <Button
               size="sm"
-              disabled={!s || s.unbilledSeconds === 0 || invoice.isPending}
-              onClick={() =>
-                invoice.mutate(projectId, {
-                  onSuccess: (inv) => {
-                    toast.success("Draft invoice created from unbilled time")
-                    router.push(`/${slug}/invoices/${inv.id}`)
-                  },
-                  onError: (e) => toast.error(errorMessage(e)),
-                })
-              }
+              disabled={!s || s.unbilledSeconds === 0}
+              onClick={() => setInvoicing(true)}
             >
-              Invoice unbilled time
+              Invoice time
             </Button>
           ) : null}
         </div>
@@ -206,6 +192,14 @@ export function ProjectTime({
           </p>
         ) : null}
       </CardContent>
+      {canInvoice ? (
+        <InvoiceTimeDialog
+          projectId={projectId}
+          locale={locale}
+          open={invoicing}
+          onOpenChange={setInvoicing}
+        />
+      ) : null}
       <TimeEntryDialog
         open={logging}
         onOpenChange={setLogging}

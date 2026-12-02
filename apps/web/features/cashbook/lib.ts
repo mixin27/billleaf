@@ -1,5 +1,6 @@
 import {
   addDays,
+  weekStart,
   type Cashbook,
   type CashbookEntryType,
   type CashbookFilter,
@@ -10,6 +11,7 @@ export const DURATIONS = [
   { value: "all", label: "All time" },
   { value: "today", label: "Today" },
   { value: "yesterday", label: "Yesterday" },
+  { value: "this_week", label: "This week" },
   { value: "this_month", label: "This month" },
   { value: "last_month", label: "Last month" },
   { value: "custom", label: "Custom range" },
@@ -30,6 +32,8 @@ export function durationRange(
       const y = addDays(today, -1)
       return { from: y, to: y }
     }
+    case "this_week":
+      return { from: weekStart(today), to: today }
     case "this_month":
       return { from: `${today.slice(0, 7)}-01`, to: today }
     case "last_month": {
