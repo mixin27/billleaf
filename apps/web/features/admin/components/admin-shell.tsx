@@ -27,6 +27,7 @@ import {
   Task01Icon,
   UserGroupIcon,
   WorkHistoryIcon,
+  Mail01Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { LogoMark } from "@workspace/brand/logo"
@@ -44,6 +45,7 @@ const NAV: { title: string; href: string; icon: IconSvgElement }[] = [
   { title: "Workspaces", href: "/admin/workspaces", icon: Building03Icon },
   { title: "Users", href: "/admin/users", icon: UserGroupIcon },
   { title: "Pricing", href: "/admin/pricing", icon: Tag01Icon },
+  { title: "Emails", href: "/admin/emails", icon: Mail01Icon },
   { title: "Jobs", href: "/admin/jobs", icon: Task01Icon },
   { title: "Audit log", href: "/admin/audit", icon: WorkHistoryIcon },
 ]

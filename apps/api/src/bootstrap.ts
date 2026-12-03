@@ -64,6 +64,25 @@ export async function createApp() {
   await app.register(multipart, {
     limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 5 },
   })
+  // One-click unsubscribe (RFC 8058): mail apps POST a form-encoded body.
+  // Only that route takes form bodies; everywhere else they're a 415, so a
+  // cross-site HTML form can't reach the JSON API.
+  fastify.addHook("onRequest", (req, reply, done) => {
+    const type = req.headers["content-type"] ?? ""
+    if (
+      type.startsWith("application/x-www-form-urlencoded") &&
+      !pathOf(req.url).startsWith("/v1/public/email/unsubscribe")
+    ) {
+      void reply.code(415).send({
+        type: "about:blank",
+        title: "Unsupported Media Type",
+        status: 415,
+        detail: "Send JSON",
+      })
+      return
+    }
+    done()
+  })
 
   const http = new NestLogger("HTTP")
   fastify.addHook("onResponse", (req, reply, done) => {

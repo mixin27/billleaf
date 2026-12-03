@@ -83,6 +83,7 @@ In Cloudflare → your domain → **DNS**, add **A** records to the server IP:
 3. Your values:
    - `SMTP_URL=smtps://resend:<API_KEY>@smtp.resend.com:465`
    - `EMAIL_FROM="Billleaf <no-reply@example.com>"`
+   - `BROADCAST_RATE_PER_SECOND=2` (optional): admin emails (Admin → Emails) sent per second, kept under Resend's rate limit. Raise it only after Resend raises yours.
 
 ## 6. Let the server pull images from GHCR
 

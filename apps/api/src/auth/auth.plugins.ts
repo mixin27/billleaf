@@ -103,3 +103,19 @@ export function buildAuthPlugins(deps: AuthPluginDeps) {
 }
 
 export const AUTH_ADVANCED_DATABASE = { generateId: "uuid" } as const
+
+/**
+ * Extra columns on Better Auth's `user`. `marketingEmails` is the opt-in to
+ * product news (unticked at sign-up; changed from the account page or an
+ * unsubscribe link). Its consent time is kept in `marketingEmailsAt`, set by
+ * the API only.
+ */
+export const USER_ADDITIONAL_FIELDS = {
+  marketingEmails: {
+    type: "boolean",
+    required: false,
+    defaultValue: false,
+    input: true,
+  },
+  marketingEmailsAt: { type: "date", required: false, input: false },
+} as const

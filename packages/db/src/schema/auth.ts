@@ -28,6 +28,8 @@ export const user = pgTable("user", {
   banned: boolean().default(false),
   banReason: text(),
   banExpires: timestamp({ withTimezone: true }),
+  marketingEmails: boolean().default(false),
+  marketingEmailsAt: timestamp({ withTimezone: true }),
 })
 
 export const session = pgTable(

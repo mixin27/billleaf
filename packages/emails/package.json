@@ -25,5 +25,8 @@
     "@workspace/typescript-config": "workspace:*",
     "eslint": "^10",
     "typescript": "^5"
+  },
+  "dependencies": {
+    "marked": "^18.4.0"
   }
 }

@@ -16,6 +16,11 @@ export const QUEUES = {
   push: "push",
   /** Daily public-portfolio snapshots (points, stage, badges, bands). */
   portfolio: "portfolio",
+  /**
+   * Admin broadcasts: planning a send, then one job per recipient, rate
+   * limited. Separate from `email` so sign-in emails never wait behind it.
+   */
+  broadcasts: "broadcasts",
 } as const
 
 /**
@@ -45,7 +50,8 @@ export const QUEUES = {
       { name: QUEUES.exports },
       { name: QUEUES.webhooks },
       { name: QUEUES.push },
-      { name: QUEUES.portfolio }
+      { name: QUEUES.portfolio },
+      { name: QUEUES.broadcasts }
     ),
   ],
   exports: [BullModule],

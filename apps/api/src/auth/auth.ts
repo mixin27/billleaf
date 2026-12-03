@@ -18,6 +18,7 @@ import { CLIENT_IP_HEADER } from "../core/http/client-ip.js"
 import { resetPasswordLink, verifyEmailLink } from "./email-links.js"
 import {
   AUTH_ADVANCED_DATABASE,
+  USER_ADDITIONAL_FIELDS,
   type AuthPluginDeps,
   buildAuthPlugins,
 } from "./auth.plugins.js"
@@ -140,6 +141,7 @@ export function createAuth({
     // recent sign-in for passwordless accounts). Refused while they're the
     // only owner of a workspace.
     user: {
+      additionalFields: USER_ADDITIONAL_FIELDS,
       deleteUser: {
         enabled: true,
         beforeDelete: async (user) => {
@@ -176,6 +178,26 @@ export function createAuth({
       "/organization/cancel-invitation",
       ...DISABLED_ADMIN_PATHS,
     ],
+    // Record when marketing consent was given or withdrawn (sign-up with the
+    // box ticked, or a change through Better Auth's update-user).
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (u) => ({
+            data: {
+              ...u,
+              marketingEmailsAt: u.marketingEmails ? new Date() : null,
+            },
+          }),
+        },
+        update: {
+          before: async (u) =>
+            "marketingEmails" in u
+              ? { data: { ...u, marketingEmailsAt: new Date() } }
+              : { data: u },
+        },
+      },
+    },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== "/admin/impersonate-user") return

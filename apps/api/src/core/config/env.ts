@@ -119,6 +119,11 @@ export const envSchema = z.object({
 
   SMTP_URL: z.string().default("smtp://127.0.0.1:1025"),
   EMAIL_FROM: z.string().default("Billleaf <no-reply@billleaf.local>"),
+  /**
+   * Admin broadcasts (announcements, product news) sent per second, to stay
+   * under the email provider's rate limit (Resend: 2/s by default).
+   */
+  BROADCAST_RATE_PER_SECOND: z.coerce.number().int().min(1).max(100).default(2),
 })
 
 export type Env = z.infer<typeof envSchema>

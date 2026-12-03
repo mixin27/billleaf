@@ -12,6 +12,7 @@ import { getSchema } from "better-auth/db"
 import {
   AUTH_ADVANCED_DATABASE,
   buildAuthPlugins,
+  USER_ADDITIONAL_FIELDS,
 } from "../src/auth/auth.plugins.js"
 
 type Field = {
@@ -33,6 +34,7 @@ const tables = getSchema({
     onInvitationAccepted: noop,
   }),
   advanced: { database: AUTH_ADVANCED_DATABASE },
+  user: { additionalFields: USER_ADDITIONAL_FIELDS },
 } as never) as Record<string, { fields: Record<string, Field>; order?: number }>
 
 const snake = (s: string) => s.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)

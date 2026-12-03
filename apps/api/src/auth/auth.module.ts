@@ -39,7 +39,9 @@ import { createAuth } from "./auth.js"
         account: AccountService
       ) => ({
         // Keep req.rawBody for webhook signature verification (billing).
-        bodyParser: { rawBody: true },
+        // Form bodies (one-click unsubscribe only, see bootstrap.ts) are
+        // flat, so they don't need the optional `qs` parser.
+        bodyParser: { rawBody: true, urlencoded: { extended: false } },
         auth: createAuth({
           env,
           db,

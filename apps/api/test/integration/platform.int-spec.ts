@@ -3448,6 +3448,7 @@ describe("platform admin portal", () => {
       "billing",
       "exports",
       "webhooks",
+      "broadcasts",
     ])
   })
 })

@@ -17,6 +17,7 @@ import { PushProcessor } from "./jobs/push.processor.js"
 import { NotificationsModule } from "./modules/notifications/notifications.module.js"
 import { PortfolioModule } from "./modules/portfolio/portfolio.module.js"
 import { PortfolioProcessor } from "./jobs/portfolio.processor.js"
+import { BroadcastProcessor } from "./jobs/broadcast.processor.js"
 
 /** Background worker: same codebase, no HTTP. Register queue processors here. */
 @Module({
@@ -39,6 +40,7 @@ import { PortfolioProcessor } from "./jobs/portfolio.processor.js"
     WebhookProcessor,
     PushProcessor,
     PortfolioProcessor,
+    BroadcastProcessor,
     WorkerHeartbeat,
   ],
 })

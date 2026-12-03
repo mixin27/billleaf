@@ -6,6 +6,7 @@ import * as React from "react"
 import { Platform, ScrollView, Share, StyleSheet, View } from "react-native"
 
 import { useMiniPlayerInset } from "@/components/nav/mini-player"
+import { EmailSettings } from "@/components/email-settings"
 import { NotificationSettings } from "@/components/notification-settings"
 import {
   Avatar,
@@ -131,6 +132,8 @@ export default function AccountScreen() {
         <AppearanceSetting />
 
         <NotificationSettings />
+
+        <EmailSettings />
 
         {canTrackTime(me.data) ? <ReminderSetting /> : null}
 
