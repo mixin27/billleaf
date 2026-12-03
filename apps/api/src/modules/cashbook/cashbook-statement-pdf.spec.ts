@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs"
 import type { CashbookEntry, CashbookReport } from "@workspace/contracts"
 import { describe, expect, it } from "vitest"
 
-import { filterLabel } from "./cashbook-reports.service.js"
+import { billleafMarkPng, filterLabel } from "./cashbook-reports.service.js"
 import {
   type CashbookStatementData,
   periodLabel,
@@ -179,6 +179,18 @@ describe("cashbook statement PDF", () => {
     )
     keep("long", pdf)
     expect(pages(pdf)).toBeGreaterThan(1)
+  })
+
+  it("draws the bundled Billleaf mark as the logo", async () => {
+    const logo = await billleafMarkPng()
+    expect(logo.subarray(1, 4).toString()).toBe("PNG")
+    const entries = withBalances([entry(1, { type: "in", amount: 10_000_00 })])
+    const pdf = await renderCashbookStatementPdf(
+      base({ entries, report: reportOf(entries), logo })
+    )
+    keep("billleaf-logo", pdf)
+    expect(pdf.toString("latin1")).toMatch(/\/Subtype\s*\/Image/)
+    expect(pages(pdf)).toBe(1)
   })
 
   it("names whole months and single days", () => {

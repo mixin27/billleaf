@@ -24,15 +24,35 @@ export interface EmailMessage {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /**
- * The logo image is served by the web app (`/brand/email-logo.png`). Without
- * a web URL (tests, local tools) the header falls back to the plain name.
+ * The logo images are served by the web app (`/brand/email-logo*.png`).
+ * The default one has a white pill behind it, so it reads in clients that
+ * darken the page but not images (Gmail, Outlook); clients that honour
+ * `prefers-color-scheme` (Apple Mail, iOS Mail, Outlook for Mac) swap in the
+ * white-wordmark version. Without a web URL (tests, local tools) the header
+ * falls back to the plain name.
  */
 function brandHeader() {
   const web = process.env.WEB_URL?.replace(/\/$/, "")
-  const name = `<p style="font-weight:600;font-size:18px;margin:0 0 24px">billleaf</p>`
+  const name = `<p style="font-weight:600;font-size:18px;margin:0 0 24px;color:#142B2B">billleaf</p>`
   if (!web) return name
-  return `<p style="margin:0 0 24px"><img src="${esc(web)}/brand/email-logo.png" width="160" height="42" alt="billleaf" style="display:block;border:0;height:42px;width:160px;font-weight:600;font-size:18px;color:#142B2B"></p>`
+  const img = (file: string, cls: string, extra = "") =>
+    `<img class="${cls}" src="${esc(web)}/brand/${file}" width="184" height="56" alt="billleaf" style="display:block;border:0;height:56px;width:184px;font-weight:600;font-size:18px;color:#142B2B${extra}">`
+  return `<p style="margin:0 0 24px">${img("email-logo.png", "logo-light")}<!--[if !mso]><!-->${img("email-logo-dark.png", "logo-dark", ";display:none;max-height:0;overflow:hidden")}<!--<![endif]--></p>`
 }
+
+const DARK_STYLES = `<style>
+:root{color-scheme:light dark;supported-color-schemes:light dark}
+@media (prefers-color-scheme: dark){
+body,.em-body{background:#0F1A1A!important;color:#E6EEEC!important}
+.logo-light{display:none!important;max-height:0!important}
+.logo-dark{display:block!important;max-height:none!important}
+a{color:#7FD3A3!important}
+a.em-btn{background:#E6EEEC!important;color:#0F1A1A!important}
+[style*="color:#5b6b6b"]{color:#A3B3B0!important}
+[style*="background:#F3FAF5"]{background:#1C2B29!important}
+[style*="solid #d0d7d4"]{border-left-color:#3A4A47!important}
+}
+</style>`
 
 function layout(
   title: string,
@@ -40,9 +60,9 @@ function layout(
   cta?: { label: string; url: string }
 ) {
   const button = cta
-    ? `<p style="margin:24px 0"><a href="${esc(cta.url)}" style="background:#142B2B;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block">${esc(cta.label)}</a></p>`
+    ? `<p style="margin:24px 0"><a href="${esc(cta.url)}" class="em-btn" style="background:#142B2B;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block">${esc(cta.label)}</a></p>`
     : ""
-  return `<!doctype html><html><body style="margin:0;background:#F8FAF8;font-family:Inter,Arial,sans-serif;color:#142B2B">
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">${DARK_STYLES}</head><body class="em-body" style="margin:0;background:#F8FAF8;font-family:Inter,Arial,sans-serif;color:#142B2B">
 <div style="max-width:520px;margin:0 auto;padding:32px 24px">
 ${brandHeader()}
 <h1 style="font-size:20px;margin:0 0 12px">${esc(title)}</h1>

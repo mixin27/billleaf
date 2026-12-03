@@ -72,11 +72,16 @@ export const cashbookFieldsSchema = z.object({
 })
 export type CashbookFields = z.infer<typeof cashbookFieldsSchema>
 
+/** Which logo heads the book's PDF statements. */
+export const cashbookPdfLogoSchema = z.enum(["workspace", "billleaf"])
+export type CashbookPdfLogo = z.infer<typeof cashbookPdfLogoSchema>
+
 export const cashbookSchema = z.object({
   id: z.string(),
   name: z.string(),
   currency: z.string(),
   fields: cashbookFieldsSchema,
+  pdfLogo: cashbookPdfLogoSchema,
   archivedAt: z.iso.datetime().nullable(),
   /** Your role in this book (`owner` when you manage every book). */
   role: cashbookRoleSchema,
@@ -117,6 +122,7 @@ export const updateCashbookSchema = z
     /** Only while the book has no entries. */
     currency: currencyCodeSchema,
     fields: cashbookFieldsSchema.partial(),
+    pdfLogo: cashbookPdfLogoSchema,
     archived: z.boolean(),
   })
   .partial()

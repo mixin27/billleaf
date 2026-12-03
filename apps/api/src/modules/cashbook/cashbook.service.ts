@@ -168,6 +168,7 @@ export class CashbookService {
     const values: Partial<typeof cashbooks.$inferInsert> = {}
     if (input.name !== undefined) values.name = input.name
     if (input.fields) values.fields = { ...book.fields, ...input.fields }
+    if (input.pdfLogo !== undefined) values.pdfLogo = input.pdfLogo
     if (input.currency !== undefined && input.currency !== book.currency) {
       if (await this.hasEntries(bookId))
         throw new ConflictException({
@@ -491,6 +492,7 @@ export class CashbookService {
         name: book.name,
         currency: book.currency,
         fields: { ...DEFAULT_FIELDS, ...book.fields },
+        pdfLogo: book.pdfLogo,
         archivedAt: book.archivedAt?.toISOString() ?? null,
         role,
         balance: totalIn - totalOut,
