@@ -192,14 +192,21 @@ export function AdminEmails() {
 
 // ── One email: editor for drafts, report for the rest ────────────────────
 
-export function AdminEmail({ id }: { id?: string }) {
+export function AdminEmail({
+  id,
+  prefill,
+}: {
+  id?: string
+  /** A new announcement's subject and body (from Admin › Notices). */
+  prefill?: { subject?: string; bodyMd?: string }
+}) {
   const q = useBroadcast(id)
   if (id && q.isPending) return <Skeleton className="h-96" />
   if (id && q.isError)
     return <p className="text-sm text-destructive">{errorMessage(q.error)}</p>
   const b = q.data
   if (b && b.status !== "draft") return <EmailReport b={b} />
-  return <EmailEditor key={b?.id ?? "new"} saved={b} />
+  return <EmailEditor key={b?.id ?? "new"} saved={b} prefill={prefill} />
 }
 
 interface Draft {
@@ -263,9 +270,18 @@ function bodyOf(d: Draft): SaveBroadcastInput | null {
   }
 }
 
-function EmailEditor({ saved }: { saved?: Broadcast }) {
+function EmailEditor({
+  saved,
+  prefill,
+}: {
+  saved?: Broadcast
+  prefill?: { subject?: string; bodyMd?: string }
+}) {
   const router = useRouter()
-  const [d, setD] = React.useState<Draft>(() => toDraft(saved))
+  const [d, setD] = React.useState<Draft>(() => ({
+    ...toDraft(saved),
+    ...(saved ? {} : prefill),
+  }))
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) =>
     setD((x) => ({ ...x, [k]: v }))
   const save = useSaveBroadcast()
@@ -330,11 +346,15 @@ function EmailEditor({ saved }: { saved?: Broadcast }) {
               disabled={save.isPending || test.isPending}
               onClick={async () => {
                 const id = await persist()
-                if (id)
-                  test.mutate(id, {
-                    onSuccess: () => toast.success("Test sent to your email"),
-                    onError,
-                  })
+                if (!id) return
+                // Not mutate's callbacks: saving a new email navigates to
+                // its page, which unmounts this editor before they'd run.
+                try {
+                  await test.mutateAsync(id)
+                  toast.success("Test sent to your email")
+                } catch (e) {
+                  onError(e)
+                }
               }}
             >
               Send me a test

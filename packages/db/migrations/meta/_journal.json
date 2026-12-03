@@ -330,6 +330,13 @@
       "when": 1796311441391,
       "tag": "0046_panoramic_marrow",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796314372594,
+      "tag": "0047_vengeful_riptide",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,8 @@ import {
   ReceivedCard,
   TimeCard,
 } from "@/components/home/cards"
+import { NoticeBanner } from "@/components/notice-banner"
+import { statusKey } from "@/features/status"
 import { HoldToArrange } from "@/components/home/arrange-home"
 import { HomeEditor } from "@/components/home/home-editor"
 import { QuickActions } from "@/components/home/quick-actions"
@@ -90,6 +92,7 @@ export default function HomeScreen() {
       queryClient.invalidateQueries({ queryKey: ["cashbooks", ws] }),
       queryClient.invalidateQueries({ queryKey: ["time", ws] }),
       queryClient.invalidateQueries({ queryKey: ["approvals", ws] }),
+      queryClient.invalidateQueries({ queryKey: statusKey }),
     ])
     setRefreshing(false)
   }
@@ -195,6 +198,8 @@ export default function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={refresh} />
         }
       >
+        <NoticeBanner />
+
         {dashboard.error && !d ? (
           <ErrorState
             error={dashboard.error}

@@ -4,6 +4,7 @@ import type { Problem } from "@workspace/contracts"
 import { useWorkspaceStore } from "@/features/workspace/stores/workspace-store"
 
 import { env } from "./env"
+import { noticeMaintenance } from "./maintenance"
 
 /**
  * Typed API client (generated from the API's OpenAPI). The active workspace
@@ -12,6 +13,15 @@ import { env } from "./env"
 export const api = createApiClient({
   baseUrl: env.NEXT_PUBLIC_API_URL,
   getWorkspaceId: () => useWorkspaceStore.getState().workspace?.id,
+})
+
+// Maintenance mode: the API answers 503 {code: "maintenance"}; the app
+// swaps to its maintenance screen (MaintenanceScreen).
+api.use({
+  async onResponse({ response }) {
+    if (response.status === 503) await noticeMaintenance(response)
+    return response
+  },
 })
 
 /** Error thrown for any non-2xx API response (RFC 9457 problem details). */

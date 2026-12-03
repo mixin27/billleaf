@@ -42,6 +42,7 @@ Customer and developer help pages are **not** here: they live in `apps/docs/cont
 | [Dokploy runbook](infrastructure/dokploy-runbook.md)       | Step by step: server → Dokploy → first deploy; release, roll back, troubleshoot   |
 | [Hosting playbook](infrastructure/hosting-playbook.md)     | How Dokploy works, costs, sizing, DO/Hetzner, migration (reusable for other SaaS) |
 | [Observability](infrastructure/observability.md)           | Sentry, logs, traces, alerts                                                      |
+| [Status page](infrastructure/status-page.md)               | status.billleaf.com, notices, maintenance mode                                    |
 | [Backup & restore](infrastructure/backup-restore.md)       | Runbook and restore drill                                                         |
 | [Security checklist](infrastructure/security-checklist.md) | Pre-launch and quarterly review                                                   |
 

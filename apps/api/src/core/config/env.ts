@@ -95,6 +95,12 @@ export const envSchema = z.object({
     .optional()
     .transform((v) => v || undefined)
     .pipe(z.string().min(24).optional()),
+  /** The hosted status page (status.billleaf.com), sent to the apps by /v1/public/status. */
+  STATUS_URL: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined)
+    .pipe(z.url().optional()),
   /** Build version (git sha), baked into the image; shown by /health/live. */
   APP_VERSION: z.string().default("dev"),
 

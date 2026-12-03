@@ -3892,6 +3892,86 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/admin/notices": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["NoticesController_list_v1"]
+    put?: never
+    post: operations["NoticesController_create_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/notices/{id}": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["NoticesController_get_v1"]
+    put: operations["NoticesController_update_v1"]
+    post?: never
+    delete: operations["NoticesController_remove_v1"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/notices/{id}/end": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["NoticesController_end_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/maintenance": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["MaintenanceController_get_v1"]
+    put: operations["MaintenanceController_set_v1"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/public/status": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["PublicStatusController_status_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/v1/dashboard": {
     parameters: {
       query?: never
@@ -9269,6 +9349,107 @@ export interface components {
     UnsubscribeResultDto_Output: {
       email: string
       marketing: boolean
+    }
+    NoticeListDto_Output: {
+      items: {
+        id: string
+        /** @enum {string} */
+        kind: "info" | "maintenance" | "incident"
+        title: string
+        body: string | null
+        linkUrl: string | null
+        /** Format: date-time */
+        startsAt: string | null
+        /** Format: date-time */
+        endsAt: string | null
+        dismissible: boolean
+        /** Format: date-time */
+        showFrom: string
+        /** @enum {string} */
+        state: "upcoming" | "showing" | "ended"
+        createdBy: {
+          name: string
+          email: string
+        } | null
+        /** Format: date-time */
+        createdAt: string
+        /** Format: date-time */
+        updatedAt: string
+      }[]
+    }
+    SaveNoticeDto: {
+      /** @enum {string} */
+      kind: "info" | "maintenance" | "incident"
+      title: string
+      body?: string | null
+      /** Format: uri */
+      linkUrl?: string | null
+      /** Format: date-time */
+      startsAt?: string | null
+      /** Format: date-time */
+      endsAt?: string | null
+      /** Format: date-time */
+      showFrom?: string | null
+      dismissible?: boolean
+    }
+    NoticeDto_Output: {
+      id: string
+      /** @enum {string} */
+      kind: "info" | "maintenance" | "incident"
+      title: string
+      body: string | null
+      linkUrl: string | null
+      /** Format: date-time */
+      startsAt: string | null
+      /** Format: date-time */
+      endsAt: string | null
+      dismissible: boolean
+      /** Format: date-time */
+      showFrom: string
+      /** @enum {string} */
+      state: "upcoming" | "showing" | "ended"
+      createdBy: {
+        name: string
+        email: string
+      } | null
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    MaintenanceDto_Output: {
+      on: boolean
+      message: string | null
+      /** Format: date-time */
+      until: string | null
+    }
+    SetMaintenanceDto: {
+      on: boolean
+      message?: string | null
+      /** Format: date-time */
+      until?: string | null
+    }
+    PublicStatusDto_Output: {
+      notices: {
+        id: string
+        /** @enum {string} */
+        kind: "info" | "maintenance" | "incident"
+        title: string
+        body: string | null
+        linkUrl: string | null
+        /** Format: date-time */
+        startsAt: string | null
+        /** Format: date-time */
+        endsAt: string | null
+        dismissible: boolean
+      }[]
+      maintenance: {
+        on: boolean
+        message: string | null
+        /** Format: date-time */
+        until: string | null
+      }
+      statusUrl: string | null
     }
     DashboardDto_Output: {
       /** Format: date */
@@ -16577,6 +16758,195 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["UnsubscribeResultDto_Output"]
+        }
+      }
+    }
+  }
+  NoticesController_list_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["NoticeListDto_Output"]
+        }
+      }
+    }
+  }
+  NoticesController_create_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveNoticeDto"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["NoticeDto_Output"]
+        }
+      }
+    }
+  }
+  NoticesController_get_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["NoticeDto_Output"]
+        }
+      }
+    }
+  }
+  NoticesController_update_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveNoticeDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["NoticeDto_Output"]
+        }
+      }
+    }
+  }
+  NoticesController_remove_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  NoticesController_end_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["NoticeDto_Output"]
+        }
+      }
+    }
+  }
+  MaintenanceController_get_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["MaintenanceDto_Output"]
+        }
+      }
+    }
+  }
+  MaintenanceController_set_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetMaintenanceDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["MaintenanceDto_Output"]
+        }
+      }
+    }
+  }
+  PublicStatusController_status_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["PublicStatusDto_Output"]
         }
       }
     }

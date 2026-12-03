@@ -4,6 +4,7 @@ import { PUSH_TOKEN_HEADER } from "@workspace/contracts"
 import { authClient } from "./auth-client"
 import { API_URL } from "./config"
 import { markSynced } from "./last-synced"
+import { noticeMaintenance } from "./maintenance"
 import { getPushToken } from "./push-token"
 import { requestTimeout } from "./retry"
 
@@ -63,6 +64,11 @@ api.use({
     for (const [k, v] of Object.entries(await apiHeaders()))
       if (k !== "x-workspace-id") request.headers.set(k, v)
     return request
+  },
+  // Maintenance mode: 503 {code: "maintenance"} shows MaintenanceScreen.
+  async onResponse({ response }) {
+    if (response.status === 503) await noticeMaintenance(response)
+    return response
   },
 })
 

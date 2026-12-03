@@ -9,6 +9,7 @@ import Animated, {
 } from "react-native-reanimated"
 
 import { Radius, Space } from "@/constants/theme"
+import { openStatusPage, useStatusUrl } from "@/features/status"
 import { useTheme } from "@/hooks/use-theme"
 import { errorKind, errorMessage, isRetryable } from "@/lib/api"
 import type { ErrorKind } from "@/lib/api-error"
@@ -86,6 +87,20 @@ export function ErrorState({
   const t = useTheme()
   const kind = errorKind(error)
   const auto = useAutoRetry(error, onRetry)
+  const statusUrl = useStatusUrl()
+  // Billleaf itself may be down: point to the status page.
+  const statusLink =
+    statusUrl &&
+    (kind === "unreachable" || kind === "timeout" || kind === "server") ? (
+      <Button
+        title="Check Billleaf status"
+        icon="external"
+        variant="ghost"
+        size="sm"
+        fullWidth={false}
+        onPress={() => openStatusPage(statusUrl)}
+      />
+    ) : null
   const icon: IconName =
     kind === "offline"
       ? "offline"
@@ -123,6 +138,7 @@ export function ErrorState({
           </Text>
         </View>
         {retry}
+        {statusLink}
       </View>
     )
   return (
@@ -147,6 +163,7 @@ export function ErrorState({
         </Text>
       ) : null}
       {retry}
+      {statusLink}
     </View>
   )
 }

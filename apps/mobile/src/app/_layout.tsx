@@ -7,6 +7,7 @@ import * as React from "react"
 import { Dimensions, StyleSheet } from "react-native"
 import { GestureHandlerRootView } from "react-native-gesture-handler"
 
+import { MaintenanceScreen } from "@/components/maintenance-screen"
 import { SyncStatusFrame } from "@/components/nav/offline-banner"
 import { FeedbackHost, toast } from "@/components/ui"
 import { Colors } from "@/constants/theme"
@@ -97,6 +98,7 @@ export default function RootLayout() {
               </Stack.Protected>
             </Stack>
           </SyncStatusFrame>
+          <MaintenanceScreen />
           <FeedbackHost />
         </ThemeProvider>
       </PersistQueryClientProvider>

@@ -3,6 +3,8 @@
 import * as Sentry from "@sentry/nextjs"
 import * as React from "react"
 
+import { env } from "@/lib/env"
+
 /** Last-resort error boundary for the root layout; reports to Sentry. */
 export default function GlobalError({
   error,
@@ -25,6 +27,12 @@ export default function GlobalError({
         <button onClick={() => reset()} style={{ marginTop: 16 }}>
           Try again
         </button>
+        {env.NEXT_PUBLIC_STATUS_URL ? (
+          <p style={{ marginTop: 16, fontSize: 14 }}>
+            Still broken?{" "}
+            <a href={env.NEXT_PUBLIC_STATUS_URL}>Check Billleaf’s status</a>
+          </p>
+        ) : null}
       </body>
     </html>
   )

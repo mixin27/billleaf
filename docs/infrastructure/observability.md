@@ -37,7 +37,7 @@ Tracing comes from Sentry's OpenTelemetry-based instrumentation (`SENTRY_TRACES_
 
 | Alert            | Threshold                                                                |
 | ---------------- | ------------------------------------------------------------------------ |
-| API or web down  | Uptime Kuma: 2 consecutive failures                                      |
+| API or web down  | Better Stack monitors (see [status page](status-page.md))                |
 | Error spike      | Sentry: new issue or > N events / 5 min                                  |
 | Disk usage       | > 80%                                                                    |
 | Postgres backups | No successful dump in 26 h / WAL archive lag > 15 min                    |

@@ -122,6 +122,7 @@ jobs:
             NEXT_PUBLIC_ENDORSEMENT_BADGE=${{ vars.ENDORSEMENT_BADGE }}
             NEXT_PUBLIC_ENDORSEMENT_BADGE_DARK=${{ vars.ENDORSEMENT_BADGE_DARK }}
             NEXT_PUBLIC_DOCS_URL=${{ vars.DOCS_URL }}
+            NEXT_PUBLIC_STATUS_URL=${{ vars.STATUS_URL }}
           cache-from: type=gha,scope=${{ matrix.app }}-${{ needs.prepare.outputs.env }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}-${{ needs.prepare.outputs.env }}
 
