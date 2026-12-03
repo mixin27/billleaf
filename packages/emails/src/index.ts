@@ -19,9 +19,12 @@ export interface EmailMessage {
   text: string
   replyTo?: string
   attachments?: EmailAttachment[]
+  /** Extra headers (List-Unsubscribe on marketing email). */
+  headers?: Record<string, string>
 }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+export const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /**
  * The logo images are served by the web app (`/brand/email-logo*.png`).
@@ -54,20 +57,26 @@ a.em-btn{background:#E6EEEC!important;color:#0F1A1A!important}
 }
 </style>`
 
-function layout(
+export function layout(
   title: string,
   body: string,
-  cta?: { label: string; url: string }
+  cta?: { label: string; url: string },
+  opts: {
+    /** Inbox preview text, hidden in the email itself. */
+    preheader?: string | null
+    /** Replaces the tagline at the bottom (HTML). */
+    footerHtml?: string
+  } = {}
 ) {
   const button = cta
     ? `<p style="margin:24px 0"><a href="${esc(cta.url)}" class="em-btn" style="background:#142B2B;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block">${esc(cta.label)}</a></p>`
     : ""
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">${DARK_STYLES}</head><body class="em-body" style="margin:0;background:#F8FAF8;font-family:Inter,Arial,sans-serif;color:#142B2B">
-<div style="max-width:520px;margin:0 auto;padding:32px 24px">
+${opts.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(opts.preheader)}${"&#8199;&#65279;&#847; ".repeat(40)}</div>` : ""}<div style="max-width:520px;margin:0 auto;padding:32px 24px">
 ${brandHeader()}
 <h1 style="font-size:20px;margin:0 0 12px">${esc(title)}</h1>
 ${body}${button}
-<p style="font-size:12px;color:#5b6b6b;margin-top:32px">Your work. Your business. One place.</p>
+${opts.footerHtml ?? `<p style="font-size:12px;color:#5b6b6b;margin-top:32px">Your work. Your business. One place.</p>`}
 </div></body></html>`
 }
 
@@ -660,3 +669,5 @@ export function yearRecapEmail(p: {
     text: `Your ${p.year} on Billleaf\n\n${p.growth}\n${p.tiers.length ? `\nBadges you levelled up:\n${p.tiers.map((t) => `- ${t}`).join("\n")}\n` : ""}\nShare image: ${p.imageUrl}\nYour page: ${p.pageUrl}`,
   }
 }
+
+export * from "./broadcast.js"

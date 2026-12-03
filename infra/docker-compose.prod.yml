@@ -32,6 +32,7 @@ x-api-env: &api-env
   GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
   SMTP_URL: ${SMTP_URL:?}
   EMAIL_FROM: ${EMAIL_FROM:?}
+  BROADCAST_RATE_PER_SECOND: ${BROADCAST_RATE_PER_SECOND:-2}
   # Cloudflare R2 (S3-compatible). The bucket is private; the API presigns reads.
   S3_ENDPOINT: ${S3_ENDPOINT:?}
   S3_REGION: ${S3_REGION:-auto}

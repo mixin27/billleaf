@@ -295,8 +295,16 @@ export function PrivacyPolicy() {
           investigate problems.
         </li>
         <li>
-          To contact you about your account, plan and important changes. We
-          don&apos;t send marketing email without asking.
+          To email you about your account, your plan and the service: sign-in
+          and security emails, billing, and announcements such as planned
+          maintenance, outages or changes to these terms. These always come,
+          because they&apos;re part of running your account.
+        </li>
+        <li>
+          To send product news and tips, only if you opt in (when you sign up,
+          or under Your account). Every such email has a one-click unsubscribe
+          link, and you can turn it off in the app at any time. We record when
+          you opted in or out.
         </li>
       </ul>
       <p>
@@ -314,7 +322,7 @@ export function PrivacyPolicy() {
       </p>
       <ul>
         <li>server hosting, databases, file storage and backups;</li>
-        <li>email delivery;</li>
+        <li>email delivery: Resend;</li>
         <li>
           push notifications: Expo, which passes notifications to Apple Push
           Notification service and Firebase Cloud Messaging (Google);
@@ -376,6 +384,10 @@ export function PrivacyPolicy() {
         <li>
           Turn notifications off by kind in the app, or for {siteConfig.name} in
           your phone&apos;s settings.
+        </li>
+        <li>
+          Stop product news with the unsubscribe link in any of those emails, or
+          under Your account → Emails from {siteConfig.name}.
         </li>
         <li>
           To access, correct, export or delete personal data we hold about you,

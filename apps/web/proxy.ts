@@ -18,6 +18,8 @@ const PUBLIC_PATHS = [
   "/privacy",
   "/contact",
   "/account-deletion",
+  // Unsubscribe links in product news (signed token, no session needed).
+  "/unsubscribe",
   // Published portfolios (the trailing slash keeps workspace slugs that
   // start with "p" private).
   "/p/",

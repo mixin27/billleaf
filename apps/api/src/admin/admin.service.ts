@@ -96,9 +96,17 @@ export class AdminService {
     @InjectQueue(QUEUES.recurring) recurring: Queue,
     @InjectQueue(QUEUES.billing) billingQueue: Queue,
     @InjectQueue(QUEUES.exports) exports: Queue,
-    @InjectQueue(QUEUES.webhooks) webhooks: Queue
+    @InjectQueue(QUEUES.webhooks) webhooks: Queue,
+    @InjectQueue(QUEUES.broadcasts) broadcasts: Queue
   ) {
-    this.queues = { email, recurring, billing: billingQueue, exports, webhooks }
+    this.queues = {
+      email,
+      recurring,
+      billing: billingQueue,
+      exports,
+      webhooks,
+      broadcasts,
+    }
   }
 
   // ── Overview ────────────────────────────────────────
@@ -694,7 +702,11 @@ export class AdminService {
             ? `Data export for workspace ${String(data.workspaceId ?? "?")}`
             : queue === "webhooks" && data.deliveryId
               ? `Webhook delivery ${String(data.deliveryId)}`
-              : j.name
+              : queue === "broadcasts"
+                ? j.name === "plan"
+                  ? `Plan broadcast ${String(data.broadcastId ?? "?")}`
+                  : `Broadcast delivery ${String(data.recipientId ?? "?")}`
+                : j.name
     return {
       id: String(j.id),
       queue,

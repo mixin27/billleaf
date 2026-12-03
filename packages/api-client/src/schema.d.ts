@@ -3716,6 +3716,182 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/admin/broadcasts": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["BroadcastsController_list_v1"]
+    put?: never
+    post: operations["BroadcastsController_create_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/broadcasts/audience": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["BroadcastsController_audience_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/broadcasts/preview": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["BroadcastsController_preview_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/broadcasts/{id}": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["BroadcastsController_get_v1"]
+    put: operations["BroadcastsController_update_v1"]
+    post?: never
+    delete: operations["BroadcastsController_remove_v1"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/broadcasts/{id}/test": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["BroadcastsController_test_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/broadcasts/{id}/send": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["BroadcastsController_send_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/broadcasts/{id}/cancel": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["BroadcastsController_cancel_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/broadcasts/{id}/retry-failed": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["BroadcastsController_retryFailed_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/broadcasts/{id}/recipients": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["BroadcastsController_recipients_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/me/email-preferences": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["EmailPreferencesController_get_v1"]
+    put: operations["EmailPreferencesController_set_v1"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/public/email/unsubscribe": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["PublicUnsubscribeController_lookup_v1"]
+    put?: never
+    post: operations["PublicUnsubscribeController_unsubscribe_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/v1/dashboard": {
     parameters: {
       query?: never
@@ -8611,7 +8787,13 @@ export interface components {
       items: {
         id: string
         /** @enum {string} */
-        queue: "email" | "recurring" | "billing" | "exports" | "webhooks"
+        queue:
+          | "email"
+          | "recurring"
+          | "billing"
+          | "exports"
+          | "webhooks"
+          | "broadcasts"
         name: string
         attemptsMade: number
         failedReason: string | null
@@ -8623,7 +8805,13 @@ export interface components {
       }[]
       counts: {
         /** @enum {string} */
-        queue: "email" | "recurring" | "billing" | "exports" | "webhooks"
+        queue:
+          | "email"
+          | "recurring"
+          | "billing"
+          | "exports"
+          | "webhooks"
+          | "broadcasts"
         failed: number
         waiting: number
         active: number
@@ -8881,6 +9069,206 @@ export interface components {
     }
     RejectSubscriptionPaymentDto: {
       reason: string
+    }
+    BroadcastListDto_Output: {
+      items: {
+        id: string
+        /** @enum {string} */
+        kind: "announcement" | "marketing"
+        subject: string
+        preheader: string | null
+        bodyMd: string
+        ctaLabel: string | null
+        ctaUrl: string | null
+        audience:
+          | {
+              /** @enum {string} */
+              type: "all"
+            }
+          | {
+              /** @enum {string} */
+              type: "owners"
+            }
+          | {
+              /** @enum {string} */
+              type: "plan"
+              /** @enum {string} */
+              plan: "free" | "pro" | "team"
+            }
+          | {
+              /** @enum {string} */
+              type: "emails"
+              emails: string[]
+            }
+        /** @enum {string} */
+        status: "draft" | "scheduled" | "sending" | "sent" | "cancelled"
+        /** Format: date-time */
+        scheduledAt: string | null
+        /** Format: date-time */
+        startedAt: string | null
+        /** Format: date-time */
+        sentAt: string | null
+        createdBy: {
+          name: string
+          email: string
+        } | null
+        counts: {
+          total: number
+          queued: number
+          sent: number
+          failed: number
+          skipped: number
+        }
+        /** Format: date-time */
+        createdAt: string
+        /** Format: date-time */
+        updatedAt: string
+      }[]
+    }
+    SaveBroadcastDto: {
+      /** @enum {string} */
+      kind: "announcement" | "marketing"
+      subject: string
+      preheader?: string | null
+      bodyMd: string
+      ctaLabel?: string | null
+      /**
+       * Format: uri
+       * @description http(s) link
+       */
+      ctaUrl?: string | null
+      audience:
+        | {
+            /** @enum {string} */
+            type: "all"
+          }
+        | {
+            /** @enum {string} */
+            type: "owners"
+          }
+        | {
+            /** @enum {string} */
+            type: "plan"
+            /** @enum {string} */
+            plan: "free" | "pro" | "team"
+          }
+        | {
+            /** @enum {string} */
+            type: "emails"
+            emails: string[]
+          }
+    }
+    BroadcastDto_Output: {
+      id: string
+      /** @enum {string} */
+      kind: "announcement" | "marketing"
+      subject: string
+      preheader: string | null
+      bodyMd: string
+      ctaLabel: string | null
+      ctaUrl: string | null
+      audience:
+        | {
+            /** @enum {string} */
+            type: "all"
+          }
+        | {
+            /** @enum {string} */
+            type: "owners"
+          }
+        | {
+            /** @enum {string} */
+            type: "plan"
+            /** @enum {string} */
+            plan: "free" | "pro" | "team"
+          }
+        | {
+            /** @enum {string} */
+            type: "emails"
+            emails: string[]
+          }
+      /** @enum {string} */
+      status: "draft" | "scheduled" | "sending" | "sent" | "cancelled"
+      /** Format: date-time */
+      scheduledAt: string | null
+      /** Format: date-time */
+      startedAt: string | null
+      /** Format: date-time */
+      sentAt: string | null
+      createdBy: {
+        name: string
+        email: string
+      } | null
+      counts: {
+        total: number
+        queued: number
+        sent: number
+        failed: number
+        skipped: number
+      }
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
+    AudienceCountQueryDto: {
+      /** @enum {string} */
+      kind: "announcement" | "marketing"
+      audience:
+        | {
+            /** @enum {string} */
+            type: "all"
+          }
+        | {
+            /** @enum {string} */
+            type: "owners"
+          }
+        | {
+            /** @enum {string} */
+            type: "plan"
+            /** @enum {string} */
+            plan: "free" | "pro" | "team"
+          }
+        | {
+            /** @enum {string} */
+            type: "emails"
+            emails: string[]
+          }
+    }
+    AudienceCountDto_Output: {
+      count: number
+      unknownEmails: string[]
+      excludedEmails: string[]
+    }
+    BroadcastPreviewDto_Output: {
+      subject: string
+      html: string
+      text: string
+    }
+    SendBroadcastDto: {
+      /** Format: date-time */
+      scheduledAt?: string | null
+    }
+    RecipientListDto_Output: {
+      items: {
+        id: string
+        email: string
+        /** @enum {string} */
+        status: "queued" | "sent" | "failed" | "skipped"
+        error: string | null
+        /** Format: date-time */
+        sentAt: string | null
+      }[]
+    }
+    EmailPreferencesDto_Output: {
+      marketing: boolean
+    }
+    EmailPreferencesDto: {
+      marketing: boolean
+    }
+    UnsubscribeResultDto_Output: {
+      email: string
+      marketing: boolean
     }
     DashboardDto_Output: {
       /** Format: date */
@@ -15443,7 +15831,13 @@ export interface operations {
   AdminController_jobs_v1: {
     parameters: {
       query?: {
-        queue?: "email" | "recurring" | "billing" | "exports" | "webhooks"
+        queue?:
+          | "email"
+          | "recurring"
+          | "billing"
+          | "exports"
+          | "webhooks"
+          | "broadcasts"
         state?: "failed" | "delayed" | "waiting" | "active" | "completed"
       }
       header?: never
@@ -15837,6 +16231,352 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["AdminSubscriptionPaymentDto_Output"]
+        }
+      }
+    }
+  }
+  BroadcastsController_list_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["BroadcastListDto_Output"]
+        }
+      }
+    }
+  }
+  BroadcastsController_create_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveBroadcastDto"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["BroadcastDto_Output"]
+        }
+      }
+    }
+  }
+  BroadcastsController_audience_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AudienceCountQueryDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["AudienceCountDto_Output"]
+        }
+      }
+    }
+  }
+  BroadcastsController_preview_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveBroadcastDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["BroadcastPreviewDto_Output"]
+        }
+      }
+    }
+  }
+  BroadcastsController_get_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["BroadcastDto_Output"]
+        }
+      }
+    }
+  }
+  BroadcastsController_update_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveBroadcastDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["BroadcastDto_Output"]
+        }
+      }
+    }
+  }
+  BroadcastsController_remove_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  BroadcastsController_test_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  BroadcastsController_send_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SendBroadcastDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["BroadcastDto_Output"]
+        }
+      }
+    }
+  }
+  BroadcastsController_cancel_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["BroadcastDto_Output"]
+        }
+      }
+    }
+  }
+  BroadcastsController_retryFailed_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["BroadcastDto_Output"]
+        }
+      }
+    }
+  }
+  BroadcastsController_recipients_v1: {
+    parameters: {
+      query?: {
+        status?: "queued" | "sent" | "failed" | "skipped"
+      }
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["RecipientListDto_Output"]
+        }
+      }
+    }
+  }
+  EmailPreferencesController_get_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["EmailPreferencesDto_Output"]
+        }
+      }
+    }
+  }
+  EmailPreferencesController_set_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmailPreferencesDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["EmailPreferencesDto_Output"]
+        }
+      }
+    }
+  }
+  PublicUnsubscribeController_lookup_v1: {
+    parameters: {
+      query: {
+        token: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["UnsubscribeResultDto_Output"]
+        }
+      }
+    }
+  }
+  PublicUnsubscribeController_unsubscribe_v1: {
+    parameters: {
+      query: {
+        token: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["UnsubscribeResultDto_Output"]
         }
       }
     }

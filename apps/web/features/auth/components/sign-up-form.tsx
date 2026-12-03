@@ -2,11 +2,12 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Button } from "@workspace/ui/components/button"
+import { Checkbox } from "@workspace/ui/components/checkbox"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useForm } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { toast } from "sonner"
 import { z } from "zod"
 
@@ -19,6 +20,7 @@ const schema = z.object({
   name: z.string().trim().min(2, "At least 2 characters"),
   email: z.email(),
   password: z.string().min(10, "At least 10 characters"),
+  marketingEmails: z.boolean(),
 })
 type Values = z.infer<typeof schema>
 
@@ -28,7 +30,10 @@ export function SignUpForm() {
   // Only same-origin relative paths, never protocol-relative URLs.
   const next =
     rawNext?.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null
-  const form = useForm<Values>({ resolver: zodResolver(schema) })
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { marketingEmails: false },
+  })
   const { errors } = form.formState
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -94,6 +99,26 @@ export function SignUpForm() {
               {errors.password.message}
             </p>
           ) : null}
+        </div>
+        <div className="flex items-start gap-2">
+          <Controller
+            control={form.control}
+            name="marketingEmails"
+            render={({ field }) => (
+              <Checkbox
+                id="marketingEmails"
+                checked={field.value}
+                onCheckedChange={(c) => field.onChange(Boolean(c))}
+              />
+            )}
+          />
+          <Label
+            htmlFor="marketingEmails"
+            className="text-sm leading-snug font-normal text-muted-foreground"
+          >
+            Send me product news and tips (a few times a year; unsubscribe any
+            time)
+          </Label>
         </div>
         <Button type="submit" disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? "Creating account…" : "Create account"}
