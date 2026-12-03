@@ -16,6 +16,7 @@ import {
   ListGroup,
   ListItem,
   SectionHeader,
+  SegmentedControl,
   showActions,
   SkeletonRows,
   SwitchRow,
@@ -214,6 +215,32 @@ export default function BookSettingsScreen() {
                   shorter.
                 </Text>
               </View>
+
+              {manage ? (
+                <View>
+                  <SectionHeader title="Logo on PDF statements" />
+                  <SegmentedControl
+                    options={[
+                      { value: "workspace", label: "Workspace" },
+                      { value: "billleaf", label: "Billleaf" },
+                    ]}
+                    value={b.pdfLogo}
+                    onChange={(pdfLogo) =>
+                      pdfLogo !== b.pdfLogo &&
+                      patch(
+                        { pdfLogo },
+                        pdfLogo === "billleaf"
+                          ? "Statements show the Billleaf logo"
+                          : "Statements show your workspace logo"
+                      )
+                    }
+                  />
+                  <Text variant="caption" tone="muted" style={styles.hint}>
+                    Workspace uses your business logo on paid plans, and your
+                    initials otherwise.
+                  </Text>
+                </View>
+              ) : null}
 
               <Options bookId={id} kind="categories" canEdit={manage} />
               <Options bookId={id} kind="modes" canEdit={manage} />

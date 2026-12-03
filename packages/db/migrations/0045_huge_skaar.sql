@@ -1,0 +1,1 @@
+ALTER TABLE "cashbooks" ADD COLUMN "pdf_logo" text DEFAULT 'workspace' NOT NULL;

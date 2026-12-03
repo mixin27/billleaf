@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises"
+
 import { Injectable } from "@nestjs/common"
 import {
   type CashbookEntry,
@@ -20,6 +22,22 @@ import { renderCashbookStatementPdf } from "./cashbook-statement-pdf.js"
 import { signed } from "./cashbook.service.js"
 
 type Totals = { totalIn: number; totalOut: number }
+
+// apps/api/assets/brand, resolved relative to this file in src/ and dist/
+// (written by `pnpm --filter @workspace/brand assets`).
+const BILLLEAF_MARK = new URL(
+  "../../../assets/brand/billleaf-mark.png",
+  import.meta.url
+)
+let billleafMark: Promise<Buffer> | undefined
+/** The Billleaf mark, for books whose statements show Billleaf's logo. */
+export function billleafMarkPng(): Promise<Buffer> {
+  billleafMark ??= readFile(BILLLEAF_MARK).catch((err: unknown) => {
+    billleafMark = undefined
+    throw err
+  })
+  return billleafMark
+}
 
 /** Only a date range: the opening balance is the book's real balance. */
 const dateOnly = (q: CashbookFilter) =>
@@ -112,8 +130,9 @@ export class CashbookReportsService {
       generatedAt: new Date(),
       timezone: profile.timezone,
       locale: profile.locale,
-      brandColor: branding.brandColor,
-      logo: branding.logo,
+      ...(book.pdfLogo === "billleaf"
+        ? { brandColor: null, logo: await billleafMarkPng() }
+        : { brandColor: branding.brandColor, logo: branding.logo }),
       cjk,
     })
     return {

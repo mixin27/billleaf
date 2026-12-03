@@ -174,6 +174,16 @@ describe("cashbook", () => {
     })
     expect(pdf.statusCode).toBe(200)
     expect(pdf.rawPayload.subarray(0, 4).toString()).toBe("%PDF")
+    // Free plan, no logo: initials only. Choosing Billleaf's logo draws it.
+    expect(pdf.rawPayload.toString("latin1")).not.toMatch(/\/Subtype\s*\/Image/)
+    const logo = await owner.patch(book, { pdfLogo: "billleaf" })
+    expect(logo.body.pdfLogo).toBe("billleaf")
+    const branded = await t.app.inject({
+      method: "GET",
+      url: `${book}/statement.pdf`,
+      headers: owner.headers(),
+    })
+    expect(branded.rawPayload.toString("latin1")).toMatch(/\/Subtype\s*\/Image/)
 
     // ── Members ────────────────────────────────────────────────────────
     await t.db

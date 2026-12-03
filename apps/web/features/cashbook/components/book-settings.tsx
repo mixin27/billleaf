@@ -3,6 +3,7 @@
 import {
   type Cashbook,
   type CashbookFields,
+  type CashbookPdfLogo,
   type CashbookRole,
   CASHBOOK_ROLES,
 } from "@workspace/contracts"
@@ -55,6 +56,11 @@ const ROLE_ITEMS = Object.fromEntries(
   ROLES.map((r) => [r, CASHBOOK_ROLES[r].label])
 )
 const onError = (e: unknown) => toast.error(errorMessage(e))
+
+const PDF_LOGOS: Record<CashbookPdfLogo, string> = {
+  workspace: "Workspace logo",
+  billleaf: "Billleaf logo",
+}
 
 /** Name, currency, entry fields, members, categories, modes, archive. */
 export function BookSettings({ book }: { book: Cashbook }) {
@@ -201,6 +207,39 @@ function General({ book }: { book: Cashbook }) {
           ))}
         </div>
       </div>
+      <Field
+        label="Logo on PDF statements"
+        htmlFor="book-settings-pdf-logo"
+        hint="Workspace logo uses the logo in Settings → General on paid plans, and your initials otherwise. Billleaf logo shows ours instead."
+      >
+        <Select
+          items={PDF_LOGOS}
+          value={book.pdfLogo}
+          disabled={update.isPending}
+          onValueChange={(v) =>
+            v &&
+            v !== book.pdfLogo &&
+            update.mutate(
+              { pdfLogo: v as CashbookPdfLogo },
+              {
+                onSuccess: () => toast.success("Statement logo saved"),
+                onError,
+              }
+            )
+          }
+        >
+          <SelectTrigger id="book-settings-pdf-logo" className="w-full sm:w-64">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {(Object.keys(PDF_LOGOS) as CashbookPdfLogo[]).map((k) => (
+              <SelectItem key={k} value={k}>
+                {PDF_LOGOS[k]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
     </Section>
   )
 }

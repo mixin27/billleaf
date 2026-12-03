@@ -44,6 +44,10 @@ export const cashbooks = pgTable(
       .$type<CashbookFields>()
       .notNull()
       .default({ contact: true, category: true, mode: true }),
+    /** Logo on PDF statements: the workspace's, or Billleaf's. */
+    pdfLogo: text({ enum: ["workspace", "billleaf"] })
+      .notNull()
+      .default("workspace"),
     archivedAt: timestamp({ withTimezone: true }),
     createdByMemberId: uuid().references(() => member.id, {
       onDelete: "set null",

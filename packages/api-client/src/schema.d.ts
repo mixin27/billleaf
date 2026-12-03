@@ -6370,6 +6370,8 @@ export interface components {
           category: boolean
           mode: boolean
         }
+        /** @enum {string} */
+        pdfLogo: "workspace" | "billleaf"
         /** Format: date-time */
         archivedAt: string | null
         /** @enum {string} */
@@ -6403,6 +6405,8 @@ export interface components {
         category: boolean
         mode: boolean
       }
+      /** @enum {string} */
+      pdfLogo: "workspace" | "billleaf"
       /** Format: date-time */
       archivedAt: string | null
       /** @enum {string} */
@@ -6425,6 +6429,8 @@ export interface components {
         category?: boolean
         mode?: boolean
       }
+      /** @enum {string} */
+      pdfLogo?: "workspace" | "billleaf"
       archived?: boolean
     }
     CashbookMemberListDto_Output: {

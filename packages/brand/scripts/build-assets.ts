@@ -207,11 +207,45 @@ async function main() {
     )
   )
 
-  // Email header: lockup at 2× for a 160-wide display.
+  // Email header, at 2× for a 160-wide lockup. The light version sits on a
+  // white pill so the dark wordmark still reads when a mail client darkens
+  // the page but not the image (Gmail, Outlook). Clients that honour
+  // prefers-color-scheme swap in the dark version (white wordmark).
+  const emailW = 320
+  const emailH = Math.round((lockH / lockW) * emailW)
+  const padX = 24
+  const padY = 14
+  const pillW = emailW + padX * 2
+  const pillH = emailH + padY * 2
   await write(
     "email-logo.png",
-    png(lock, 320, Math.round((lockH / lockW) * 320))
+    png(
+      svgDoc(
+        pillW,
+        pillH,
+        `<rect width="${pillW}" height="${pillH}" rx="${pillH / 2}" fill="#FFFFFF"/><svg x="${padX}" y="${padY}" width="${emailW}" height="${emailH}" viewBox="0 0 ${lockW} ${lockH}">${bodyOf(lock)}</svg>`
+      ),
+      pillW,
+      pillH
+    )
   )
+  const lockDark = read("lockup-dark.svg")
+  await write(
+    "email-logo-dark.png",
+    png(
+      svgDoc(
+        pillW,
+        pillH,
+        `<svg x="${padX}" y="${padY}" width="${emailW}" height="${emailH}" viewBox="0 0 ${lockW} ${lockH}">${bodyOf(lockDark)}</svg>`
+      ),
+      pillW,
+      pillH
+    )
+  )
+
+  // API (cashbook PDF statements that show Billleaf instead of the
+  // workspace logo): the bare mark.
+  await write("billleaf-mark-256.png", png(bare(256), 256))
 
   // Mobile (Expo): icon on a white square, adaptive foreground in the safe
   // zone (background colour: white), splash mark.
@@ -244,6 +278,8 @@ function sync() {
     ["icon-512.png", "apps/web/public/brand/icon-512.png"],
     ["maskable-512.png", "apps/web/public/brand/maskable-512.png"],
     ["email-logo.png", "apps/web/public/brand/email-logo.png"],
+    ["email-logo-dark.png", "apps/web/public/brand/email-logo-dark.png"],
+    ["billleaf-mark-256.png", "apps/api/assets/brand/billleaf-mark.png"],
     ["icon.svg", "apps/docs/app/icon.svg"],
     ["favicon.ico", "apps/docs/app/favicon.ico"],
     ["apple-touch-icon.png", "apps/docs/app/apple-icon.png"],
