@@ -2,7 +2,7 @@
   "expo": {
     "name": "Billleaf",
     "slug": "billleaf",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "default",
     "icon": "../../packages/brand/assets/app-icon-1024.png",
     "scheme": "billleaf",
@@ -17,6 +17,7 @@
       }
     },
     "android": {
+      "versionCode": 2,
       "package": "com.billleaf.app",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
