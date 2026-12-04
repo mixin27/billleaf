@@ -70,6 +70,8 @@ export const workspaceProfiles = pgTable("workspace_profiles", {
   /** Basis points: 700 = 7.00% */
   defaultTaxRateBps: integer().notNull().default(0),
   documentFooter: text(),
+  /** Issue and email a quote's deposit invoice as soon as it's accepted. */
+  autoSendDepositInvoices: boolean().notNull().default(false),
   brandColor: text(),
   /** PNG/JPEG shown in the app and on documents. */
   logoFileId: uuid().references(() => files.id, { onDelete: "set null" }),

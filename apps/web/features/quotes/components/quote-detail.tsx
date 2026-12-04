@@ -1,6 +1,6 @@
 "use client"
 
-import type { Quote } from "@workspace/contracts"
+import { depositLabel, type Quote } from "@workspace/contracts"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -125,6 +125,17 @@ function QuoteDetailView({ quote }: { quote: Quote }) {
                   href={`/${slug}/invoices/${quote.invoiceId}`}
                 >
                   {quote.invoiceNumber ?? "draft invoice"}
+                </Link>
+              </p>
+            ) : null}
+            {quote.depositInvoiceId ? (
+              <p className="mt-1 text-sm">
+                Deposit invoice{" "}
+                <Link
+                  className="underline"
+                  href={`/${slug}/invoices/${quote.depositInvoiceId}`}
+                >
+                  {quote.depositInvoiceNumber ?? "draft"}
                 </Link>
               </p>
             ) : null}
@@ -280,6 +291,16 @@ function QuoteDetailView({ quote }: { quote: Quote }) {
         discountTotal={quote.discountTotal}
         taxTotal={quote.taxTotal}
         total={quote.total}
+        extraTotals={
+          quote.depositAmount > 0
+            ? [
+                {
+                  label: depositLabel(quote.deposit),
+                  amount: quote.depositAmount,
+                },
+              ]
+            : []
+        }
         notes={quote.notes}
         terms={quote.terms}
         footer={profile.data?.documentFooter}

@@ -4837,6 +4837,7 @@ export interface components {
       portalTime: "off" | "hours" | "amounts"
       defaultTaxRateBps: number
       documentFooter: string | null
+      autoSendDepositInvoices: boolean
       brandColor: string | null
       logoUrl: string | null
       /** Format: date-time */
@@ -4864,6 +4865,7 @@ export interface components {
       portalTime?: "off" | "hours" | "amounts"
       defaultTaxRateBps?: number
       documentFooter?: string | null
+      autoSendDepositInvoices?: boolean
       brandColor?: (string | null) | ""
       addressLine1?: string | null
       addressLine2?: string | null
@@ -4982,6 +4984,10 @@ export interface components {
       /** Format: date-time */
       updatedAt: string
       quoteNumber: string | null
+      depositInvoice: {
+        id: string
+        number: string | null
+      } | null
       recurringId: string | null
       recurringPeriod: string | null
       notes: string | null
@@ -5559,6 +5565,21 @@ export interface components {
         discountTotal: number
         taxTotal: number
         total: number
+        deposit:
+          | (
+              | {
+                  /** @enum {string} */
+                  type: "percent"
+                  value: number
+                }
+              | {
+                  /** @enum {string} */
+                  type: "amount"
+                  value: number
+                }
+            )
+          | null
+        depositAmount: number
         /** Format: date-time */
         createdAt: string
         /** Format: date-time */
@@ -5600,6 +5621,21 @@ export interface components {
       discountTotal: number
       taxTotal: number
       total: number
+      deposit:
+        | (
+            | {
+                /** @enum {string} */
+                type: "percent"
+                value: number
+              }
+            | {
+                /** @enum {string} */
+                type: "amount"
+                value: number
+              }
+          )
+        | null
+      depositAmount: number
       /** Format: date-time */
       createdAt: string
       /** Format: date-time */
@@ -5644,6 +5680,8 @@ export interface components {
       } | null
       invoiceId: string | null
       invoiceNumber: string | null
+      depositInvoiceId: string | null
+      depositInvoiceNumber: string | null
       projectId: string | null
       projectName: string | null
     }
@@ -5680,6 +5718,20 @@ export interface components {
               }
           )
         | null
+      deposit?:
+        | (
+            | {
+                /** @enum {string} */
+                type: "percent"
+                value: number
+              }
+            | {
+                /** @enum {string} */
+                type: "amount"
+                value: number
+              }
+          )
+        | null
     }
     UpdateQuoteDto: {
       /** Format: uuid */
@@ -5700,6 +5752,20 @@ export interface components {
         taxRateBps: number
       }[]
       discount?:
+        | (
+            | {
+                /** @enum {string} */
+                type: "percent"
+                value: number
+              }
+            | {
+                /** @enum {string} */
+                type: "amount"
+                value: number
+              }
+          )
+        | null
+      deposit?:
         | (
             | {
                 /** @enum {string} */
@@ -6710,6 +6776,10 @@ export interface components {
       /** Format: date-time */
       updatedAt: string
       quoteNumber: string | null
+      depositInvoice: {
+        id: string
+        number: string | null
+      } | null
       recurringId: string | null
       recurringPeriod: string | null
       notes: string | null
@@ -8345,6 +8415,21 @@ export interface components {
         taxId?: string | null
         addressLines: string[]
       } | null
+      deposit:
+        | (
+            | {
+                /** @enum {string} */
+                type: "percent"
+                value: number
+              }
+            | {
+                /** @enum {string} */
+                type: "amount"
+                value: number
+              }
+          )
+        | null
+      depositAmount: number
       /** Format: date-time */
       acceptedAt: string | null
       /** Format: date-time */

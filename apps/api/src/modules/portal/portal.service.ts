@@ -293,6 +293,8 @@ export class PortalService {
       notes: q.notes,
       terms: q.terms,
       lines: q.lines,
+      deposit: q.deposit,
+      depositAmount: q.depositAmount,
       issuer: q.issuerSnapshot,
       client: q.clientSnapshot,
       acceptedAt: q.acceptedAt,
@@ -399,6 +401,8 @@ export class PortalService {
         subtotal: q.subtotal,
         taxTotal: q.taxTotal,
         total: q.total,
+        // Only quotes with a deposit add it, so older hashes still match.
+        deposit: q.depositAmount || undefined,
         lines: q.lines.map((l) => [
           l.description,
           l.quantity,

@@ -343,7 +343,14 @@ function InvoiceDetailView({ invoice }: { invoice: Invoice }) {
                   ? [{ label: "Credited", amount: invoice.amountCredited }]
                   : []),
                 ...(invoice.amountApplied > 0
-                  ? [{ label: "Credit applied", amount: invoice.amountApplied }]
+                  ? [
+                      {
+                        label: invoice.depositInvoice
+                          ? "Deposit applied"
+                          : "Credit applied",
+                        amount: invoice.amountApplied,
+                      },
+                    ]
                   : []),
                 {
                   label: "Amount due",

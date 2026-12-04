@@ -2,10 +2,13 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
+  type OnModuleInit,
 } from "@nestjs/common"
 import {
   type CreateInvoiceInput,
+  discountLabel,
   documentTotals,
   formatMoney,
   type Invoice,
@@ -16,6 +19,7 @@ import {
   invoiceState,
   type InvoiceSummary,
   type PartySnapshot,
+  type Quote,
   type UpdateInvoiceInput,
 } from "@workspace/contracts"
 import { documentEmail, invoiceReminderEmail } from "@workspace/emails"
@@ -90,11 +94,13 @@ function toInvoice(
   lines: InvoiceLineRow[],
   today: string,
   reminders: { offsetDays: number; sentTo: string; sentAt: Date }[] = [],
-  creditNotes: Invoice["creditNotes"] = []
+  creditNotes: Invoice["creditNotes"] = [],
+  depositInvoice: Invoice["depositInvoice"] = null
 ): Invoice {
   return {
     ...toInvoiceSummary(inv, today),
     quoteNumber: inv.quoteNumber ?? null,
+    depositInvoice,
     recurringId: inv.recurringId,
     recurringPeriod: inv.recurringPeriod,
     notes: inv.notes,
@@ -123,7 +129,9 @@ function toInvoice(
  * comes from `amountPaid` (Payments module). Inputs are parsed by the Zod pipe.
  */
 @Injectable()
-export class InvoicesService {
+export class InvoicesService implements OnModuleInit {
+  private readonly logger = new Logger(InvoicesService.name)
+
   constructor(
     private readonly repo: InvoicesRepository,
     private readonly clients: ClientsRepository,
@@ -139,6 +147,58 @@ export class InvoicesService {
     private readonly webhooks: WebhooksService,
     private readonly credit: ClientCreditLedger
   ) {}
+
+  onModuleInit() {
+    // Accepting a quote with a deposit makes its deposit invoice (ADR-0029).
+    this.quotes.onAccepted(async (quote) => {
+      await this.createDepositInvoice(quote)
+    })
+  }
+
+  /**
+   * The deposit invoice for an accepted quote: a draft, or issued and
+   * emailed when the workspace turned that on. Never fails the acceptance.
+   */
+  async createDepositInvoice(quote: Quote): Promise<Invoice | null> {
+    if (quote.depositAmount <= 0) return null
+    if (await this.repo.findByQuote(quote.id, "deposit")) return null
+    let invoice: Invoice
+    try {
+      const pct = quote.deposit ? discountLabel(quote.deposit) : null
+      invoice = await this.create(
+        {
+          clientId: quote.clientId,
+          currency: quote.currency,
+          title: quote.title ? `Deposit: ${quote.title}` : "Deposit",
+          lines: [
+            {
+              description:
+                `Deposit${pct ? ` (${pct})` : ""} for quote ${quote.number ?? ""}`.trim(),
+              quantity: 1,
+              unitPrice: quote.depositAmount,
+              taxRateBps: 0,
+            },
+          ],
+        },
+        { quoteId: quote.id, kind: "deposit" }
+      )
+    } catch (err) {
+      this.logger.error({ err, quoteId: quote.id }, "Deposit invoice failed")
+      return null
+    }
+    if (!(await this.profile.get()).autoSendDepositInvoices) return invoice
+    try {
+      await this.issue(invoice.id)
+      return await this.send(invoice.id, {})
+    } catch (err) {
+      // Left as a draft (or issued, not emailed) for the owner to finish.
+      this.logger.warn(
+        { err, invoiceId: invoice.id },
+        "Deposit invoice not sent automatically"
+      )
+      return this.get(invoice.id)
+    }
+  }
 
   /**
    * "How to pay" for an issued invoice with a balance: the workspace's
@@ -185,7 +245,18 @@ export class InvoicesService {
       this.repo.reminders(id),
       this.repo.creditNotes(id),
     ])
-    return toInvoice(invoice, lines, today, reminders, credits)
+    const deposit =
+      invoice.kind === "standard" && invoice.quoteId
+        ? await this.repo.findByQuote(invoice.quoteId, "deposit")
+        : null
+    return toInvoice(
+      invoice,
+      lines,
+      today,
+      reminders,
+      credits,
+      deposit ? { id: deposit.id, number: deposit.number } : null
+    )
   }
 
   async create(
@@ -358,9 +429,19 @@ export class InvoicesService {
         clientSnapshot: partySnapshot(client),
         issuerSnapshot: partySnapshot(profile),
       })
-      // "Use credit automatically" on the client (ADR-0029).
+      // The quote's paid deposit comes off its final invoice (ADR-0029).
+      if (invoice.kind === "standard" && invoice.quoteId) {
+        const deposit = await this.repo.findByQuote(
+          invoice.quoteId,
+          "deposit",
+          tx
+        )
+        if (deposit?.status === "issued" && deposit.amountPaid > 0)
+          applied += await this.credit.apply(tx, id, "max", deposit.amountPaid)
+      }
+      // "Use credit automatically" on the client.
       if (invoice.kind === "standard" && client.autoApplyCredit)
-        applied = await this.credit.apply(tx, id, "max")
+        applied += await this.credit.apply(tx, id, "max")
     })
     await this.audit.record("invoice.issued", {
       resourceType: "invoice",
@@ -507,6 +588,9 @@ export class InvoicesService {
       amountPaid: invoice.amountPaid,
       amountCredited: invoice.amountCredited,
       amountApplied: invoice.amountApplied,
+      amountAppliedLabel: invoice.depositInvoice
+        ? "Deposit applied"
+        : undefined,
       amountDue: invoice.amountDue,
       notes: invoice.notes,
       terms: invoice.terms,

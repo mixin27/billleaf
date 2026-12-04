@@ -20,6 +20,7 @@ const draft = (over: Partial<DocumentDraft> = {}): DocumentDraft => ({
     { description: "Print", quantity: "1", unitPrice: "40", taxRate: "10" },
   ],
   discount: { discountType: "percent", discountValue: "10" },
+  deposit: { discountType: "none", discountValue: "" },
   taxBps: 0,
   dirty: true,
   ...over,
@@ -100,5 +101,29 @@ describe("documentPayload", () => {
       })
     )
     expect(t.total).toBe(10000)
+  })
+
+  it("sends a quote's deposit, and refuses one it can't read", () => {
+    const p = documentPayload(
+      draft({
+        kind: "quote",
+        deposit: { discountType: "percent", discountValue: "50" },
+      })
+    )
+    expect(p.ok && p.body.deposit).toEqual({ type: "percent", value: 5000 })
+    const none = documentPayload(draft({ kind: "quote" }))
+    expect(none.ok && none.body.deposit).toBeNull()
+    expect(
+      documentPayload(draft()).ok &&
+        "deposit" in (documentPayload(draft()) as { body: object }).body
+    ).toBe(false)
+    expect(
+      documentPayload(
+        draft({
+          kind: "quote",
+          deposit: { discountType: "amount", discountValue: "abc" },
+        })
+      )
+    ).toEqual({ ok: false, problem: "Check the deposit" })
   })
 })

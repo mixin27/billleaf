@@ -20,6 +20,19 @@ description: Send a quote, let the client accept it online, and turn it into wor
 
 Numbers are given in order with no gaps when a quote is sent, not when it's drafted.
 
+## Deposits
+
+To take part of the price before work starts, set a **Deposit** on the quote: a percentage of the total (for example 50%) or a fixed amount. The quote, its PDF and the client portal show "Deposit due on acceptance".
+
+When the quote is accepted, Billleaf makes a **deposit invoice** for that amount:
+
+- By default it's a **draft**, so you can check it and then issue and send it.
+- To issue and email it straight away, turn on **Settings → Workspace → Send deposit invoices automatically**.
+
+When the client pays the deposit, the money is kept as [client credit](/docs/getting-paid/retainers-and-credit). When you later **Create invoice** from the quote and issue it, the paid deposit comes off it as **Deposit applied**, so the client only owes the rest.
+
+If the deposit is paid after the final invoice was issued, use **Use credit** on the final invoice.
+
 ## Accepted or declined
 
 Your client can **accept** (typing their name) or **decline** (with an optional reason) from the portal. You're emailed either way. If they reply by email instead, record it yourself from the quote's **More** menu.
@@ -28,7 +41,7 @@ Your client can **accept** (typing their name) or **decline** (with an optional 
 
 From an accepted quote you can:
 
-- **Create invoice** — copies the lines into a new draft invoice (once per quote).
+- **Create invoice** — copies the lines into a new draft invoice (once per quote, besides its deposit invoice).
 - **Start project** — creates a fixed-price project budgeted at the quote total.
 - **Draft contract** — fills a contract template with the quote's details.
 
@@ -36,4 +49,4 @@ Sent quotes can't be edited. To change one, duplicate it and send the new versio
 
 ## On your phone
 
-In the [mobile app](/docs/getting-started/mobile-app#quotes), quotes are in the **Invoices** tab. You can write, edit and duplicate quotes, mark a draft as sent, email or share the PDF, record the client's answer, and turn an accepted quote into an invoice or a project.
+In the [mobile app](/docs/getting-started/mobile-app#quotes), quotes are in the **Invoices** tab. You can write, edit and duplicate quotes (with a deposit), mark a draft as sent, email or share the PDF, record the client's answer, and turn an accepted quote into an invoice or a project.

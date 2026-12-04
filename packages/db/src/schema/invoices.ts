@@ -90,7 +90,8 @@ export const invoices = pgTable(
   },
   (t) => [
     unique().on(t.workspaceId, t.number),
-    unique().on(t.quoteId),
+    // One standard and one deposit invoice per quote (ADR-0029).
+    unique().on(t.quoteId, t.kind),
     // Idempotency: one invoice per schedule period, however often the job retries.
     unique().on(t.recurringId, t.recurringPeriod),
     index().on(t.workspaceId, t.id),

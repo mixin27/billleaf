@@ -22,6 +22,8 @@ export type DocumentBody = {
   terms: string | null
   lines: LineItemInput[]
   discount: Discount | null
+  /** Quotes only. */
+  deposit?: Discount | null
 }
 
 /** What the editor sends, or what stops it (shown on the form). */
@@ -49,6 +51,11 @@ export function documentPayload(d: DocumentDraft): DocumentPayload {
   const discount = parseDiscount(d.discount, d.currency, normalizeAmount)
   if (discount === undefined)
     return { ok: false, problem: "Check the discount" }
+  const deposit =
+    d.kind === "quote"
+      ? parseDiscount(d.deposit, d.currency, normalizeAmount)
+      : null
+  if (deposit === undefined) return { ok: false, problem: "Check the deposit" }
   const end = d.endDate
     ? d.kind === "invoice"
       ? { dueDate: d.endDate }
@@ -66,6 +73,7 @@ export function documentPayload(d: DocumentDraft): DocumentPayload {
       terms: d.terms.trim() || null,
       lines,
       discount,
+      ...(d.kind === "quote" ? { deposit } : {}),
     },
     totals: documentTotals(lines, discount),
   }

@@ -161,6 +161,9 @@ const documentBody = {
 
 export const portalQuoteSchema = portalQuoteSummarySchema.extend({
   ...documentBody,
+  /** Deposit due when the client accepts (ADR-0029); 0 = none. */
+  deposit: discountSchema.nullable(),
+  depositAmount: z.number().int(),
   acceptedAt: z.iso.datetime().nullable(),
   declinedAt: z.iso.datetime().nullable(),
   respondedByName: z.string().nullable(),

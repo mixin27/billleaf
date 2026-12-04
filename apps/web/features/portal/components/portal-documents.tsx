@@ -1,6 +1,6 @@
 "use client"
 
-import { PAYMENT_STATUS_LABELS } from "@workspace/contracts"
+import { depositLabel, PAYMENT_STATUS_LABELS } from "@workspace/contracts"
 import { Button } from "@workspace/ui/components/button"
 import { Card, CardContent } from "@workspace/ui/components/card"
 import { Skeleton } from "@workspace/ui/components/skeleton"
@@ -88,6 +88,18 @@ export function PortalQuoteView({ slug, id }: { slug: string; id: string }) {
               : d.title
         }
       />
+      {d.status === "sent" && d.depositAmount > 0 ? (
+        <p
+          className="mb-4 rounded-lg border bg-background p-4 text-sm"
+          data-testid="quote-deposit"
+        >
+          A deposit of{" "}
+          <span className="font-medium">
+            {money(d.depositAmount, d.currency)}
+          </span>{" "}
+          is due when you accept. You&apos;ll get an invoice for it.
+        </p>
+      ) : null}
       {d.status === "sent" ? (
         <div className="mb-4">
           <QuoteResponse
@@ -121,6 +133,11 @@ export function PortalQuoteView({ slug, id }: { slug: string; id: string }) {
         discountTotal={d.discountTotal}
         taxTotal={d.taxTotal}
         total={d.total}
+        extraTotals={
+          d.depositAmount > 0
+            ? [{ label: depositLabel(d.deposit), amount: d.depositAmount }]
+            : []
+        }
         notes={d.notes}
         terms={d.terms}
       />
