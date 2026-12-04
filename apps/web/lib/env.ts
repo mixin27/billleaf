@@ -14,9 +14,15 @@ export const env = z
     NEXT_PUBLIC_APP_URL: url("http://localhost:3000"),
     /** The help & developer docs site (apps/docs). */
     NEXT_PUBLIC_DOCS_URL: url("http://localhost:3001"),
+    /** The hosted status page (status.billleaf.com). Unset hides "Status" links. */
+    NEXT_PUBLIC_STATUS_URL: z.preprocess(
+      (v) => (v === "" ? undefined : v),
+      z.url().optional()
+    ),
   })
   .parse({
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_DOCS_URL: process.env.NEXT_PUBLIC_DOCS_URL,
+    NEXT_PUBLIC_STATUS_URL: process.env.NEXT_PUBLIC_STATUS_URL,
   })

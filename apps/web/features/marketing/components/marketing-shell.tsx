@@ -5,6 +5,7 @@ import Link from "next/link"
 import { docsUrl } from "@/lib/docs"
 
 import { siteConfig } from "@/config/site"
+import { NoticeBanner, StatusLink } from "@/features/status"
 
 import { hasSessionCookie } from "../lib/signed-in"
 
@@ -17,6 +18,7 @@ export async function MarketingShell({
   const signedIn = await hasSessionCookie()
   return (
     <div className="flex min-h-svh flex-col bg-background">
+      <NoticeBanner />
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6">
           <Link href="/" aria-label="billleaf home">
@@ -101,6 +103,7 @@ export async function MarketingShell({
             <Link href="/contact" className="hover:text-foreground">
               Contact
             </Link>
+            <StatusLink className="hover:text-foreground" />
           </nav>
         </div>
       </footer>

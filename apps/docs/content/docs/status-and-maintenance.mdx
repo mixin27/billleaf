@@ -1,0 +1,54 @@
+---
+title: Status and maintenance
+description: Where to check whether Billleaf is working, and what happens during planned maintenance.
+---
+
+## Is Billleaf down?
+
+The status page, **status.billleaf.com**, shows whether the web app, the API and these docs are up. It's hosted somewhere else, so it keeps working when Billleaf doesn't. Outages and planned maintenance are posted there as they happen.
+
+You'll find a **Status** link:
+
+- at the bottom of billleaf.com and of the client portal;
+- in the account menu in the app (**Billleaf status**);
+- on the "Can't reach Billleaf" message in the mobile app;
+- on the maintenance screen.
+
+## Notices
+
+When something affects everyone, a banner appears at the top of the app, the client portal, the website, and Home in the mobile app:
+
+- **Maintenance:** planned work, with the time it starts and ends in your own time zone.
+- **Incident:** something isn't working right now. It stays until it's fixed.
+- **News:** something worth knowing.
+
+Close a maintenance or news banner with **×**. It stays closed in that browser or on that phone.
+
+For maintenance that takes Billleaf offline, we also email every user ahead of time.
+
+## During maintenance
+
+While Billleaf is being updated, the app shows **Down for maintenance**, with when we expect to be back. Your data is safe: nothing is lost.
+
+The screen checks again every 30 seconds and goes away by itself when Billleaf is back. You can also tap **Try again**.
+
+Clients who open your portal during maintenance see the same screen.
+
+On the phone, entries you make in the cashbook or the timer while offline wait on the phone and sync once Billleaf is back, just as when you have no signal.
+
+### The API
+
+During maintenance the API answers every request with `503 Service Unavailable`, a `Retry-After` header and this body:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Down for maintenance",
+  "status": 503,
+  "detail": "Upgrading the database.",
+  "code": "maintenance",
+  "until": "2026-12-07T02:30:00.000Z"
+}
+```
+
+Integrations should wait and retry. `GET /v1/public/status` keeps answering, with the current notices and `maintenance.on`.

@@ -91,7 +91,7 @@ The app images run as a **non-root** user. Valkey uses `noeviction`, so BullMQ j
 
 - **Build:** `pnpm turbo build --filter=docs` → `apps/docs/out`. Set `NEXT_PUBLIC_APP_URL` (links back to the app) at build time.
 - **Host:** Cloudflare Pages (free, commercial use allowed): build command above, output directory `apps/docs/out`. Vercel works too, but commercial use needs the Pro plan ($20/month).
-- **Domain:** e.g. `docs.<your-domain>` via Cloudflare DNS. Then set the `DOCS_URL` GitHub variable so the web app's Help and Docs links point there (`NEXT_PUBLIC_DOCS_URL`, baked in at build).
+- **Domain:** e.g. `docs.<your-domain>` via Cloudflare DNS. Then set the `DOCS_URL` GitHub variable so the web app's Help and Docs links point there (`NEXT_PUBLIC_DOCS_URL`, baked in at build). Likewise `STATUS_URL` for the status page ([status page](status-page.md)).
 - **API reference:** after API route changes, run `pnpm gen:api-client && pnpm --filter docs gen:api` and commit the result.
 
 ## First-time setup

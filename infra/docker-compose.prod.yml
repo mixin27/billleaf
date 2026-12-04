@@ -44,6 +44,7 @@ x-api-env: &api-env
   BILLING_PROVIDER: ${BILLING_PROVIDER:-test}
   BILLING_WEBHOOK_SECRET: ${BILLING_WEBHOOK_SECRET:?}
   HEALTH_CHECK_TOKEN: ${HEALTH_CHECK_TOKEN:-}
+  STATUS_URL: ${STATUS_URL:-}
   # Cloudflare Turnstile on the portfolio's Hire me form (both, or neither).
   TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
   TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}

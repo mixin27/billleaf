@@ -33,8 +33,9 @@ export const apiEnv: Record<string, string> = {
   S3_BUCKET: "billleaf-e2e",
   S3_FORCE_PATH_STYLE: "true",
   SENTRY_DSN: "",
-  // The admin portal journey (admin-emails.spec.ts).
-  PLATFORM_ADMIN_EMAILS: "platform.admin@e2e.test",
+  // The admin portal journeys (admin-emails, notices).
+  PLATFORM_ADMIN_EMAILS: "platform.admin@e2e.test,notices.admin@e2e.test",
+  STATUS_URL: "https://status.example.test",
   // One browser makes every request from one IP.
   THROTTLE_LIMIT: "100000",
   PDF_FONT_CACHE_DIR: fileURLToPath(
@@ -47,4 +48,5 @@ export const webEnv: Record<string, string> = {
   NEXT_DIST_DIR: ".next-e2e",
   NEXT_PUBLIC_API_URL: API_URL,
   NEXT_PUBLIC_APP_URL: WEB_URL,
+  NEXT_PUBLIC_STATUS_URL: "https://status.example.test",
 }

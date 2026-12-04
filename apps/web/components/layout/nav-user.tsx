@@ -2,6 +2,7 @@
 
 import {
   ComputerIcon,
+  Activity01Icon,
   HelpCircleIcon,
   Logout01Icon,
   Shield01Icon,
@@ -38,6 +39,7 @@ import { useTheme } from "next-themes"
 
 import { useSignOut } from "@/features/auth"
 import { docsUrl } from "@/lib/docs"
+import { env } from "@/lib/env"
 import { useMe, useWorkspaceStore } from "@/features/workspace"
 
 import { initials } from "./initials"
@@ -126,6 +128,20 @@ export function NavUser() {
               <HugeiconsIcon icon={HelpCircleIcon} className="size-4" />
               Help & docs
             </DropdownMenuItem>
+            {env.NEXT_PUBLIC_STATUS_URL ? (
+              <DropdownMenuItem
+                render={
+                  <a
+                    href={env.NEXT_PUBLIC_STATUS_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                  />
+                }
+              >
+                <HugeiconsIcon icon={Activity01Icon} className="size-4" />
+                Billleaf status
+              </DropdownMenuItem>
+            ) : null}
             {user?.isPlatformAdmin ? (
               <DropdownMenuItem render={<Link href="/admin" />}>
                 <HugeiconsIcon icon={Shield01Icon} className="size-4" />

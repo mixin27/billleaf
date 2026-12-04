@@ -14,6 +14,13 @@ import {
   PublicUnsubscribeController,
 } from "./broadcasts/email-preferences.controller.js"
 import { EmailPreferencesService } from "./broadcasts/email-preferences.service.js"
+import { MaintenanceService } from "./notices/maintenance.service.js"
+import {
+  MaintenanceController,
+  NoticesController,
+  PublicStatusController,
+} from "./notices/notices.controller.js"
+import { NoticesService } from "./notices/notices.service.js"
 
 /** Platform admin portal API (/v1/admin). */
 @Module({
@@ -24,7 +31,17 @@ import { EmailPreferencesService } from "./broadcasts/email-preferences.service.
     BroadcastsController,
     EmailPreferencesController,
     PublicUnsubscribeController,
+    NoticesController,
+    MaintenanceController,
+    PublicStatusController,
   ],
-  providers: [AdminService, BroadcastsService, EmailPreferencesService],
+  providers: [
+    AdminService,
+    BroadcastsService,
+    EmailPreferencesService,
+    NoticesService,
+    MaintenanceService,
+  ],
+  exports: [MaintenanceService],
 })
 export class AdminModule {}

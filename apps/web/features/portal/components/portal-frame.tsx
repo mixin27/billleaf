@@ -15,6 +15,8 @@ import {
   usePortalSignOut,
   usePortalWorkspace,
 } from "../api/queries"
+import { NoticeBanner, StatusLink } from "@/features/status"
+
 import { PortalSignIn } from "./portal-sign-in"
 
 const NAV = [
@@ -55,6 +57,7 @@ export function PortalFooter({ workspace }: { workspace?: PortalWorkspace }) {
           </>
         ) : null}
       </span>
+      <StatusLink className="hover:text-foreground">Billleaf status</StatusLink>
       {workspace?.showBadge ? (
         <a
           href="https://billleaf.com"
@@ -98,6 +101,7 @@ export function PortalFrame({
   const brand = workspace.data?.brandColor
   return (
     <div className="flex min-h-svh flex-col bg-muted/30">
+      <NoticeBanner />
       <header
         className="border-b bg-background"
         style={brand ? { borderTop: `3px solid ${brand}` } : undefined}

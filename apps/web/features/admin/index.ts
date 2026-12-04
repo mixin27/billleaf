@@ -11,3 +11,4 @@ export {
 export { ImpersonationBanner } from "./components/impersonation-banner"
 export { AdminPricing } from "./components/admin-pricing"
 export { AdminEmail, AdminEmails } from "./components/admin-emails"
+export { AdminNotices } from "./components/admin-notices"

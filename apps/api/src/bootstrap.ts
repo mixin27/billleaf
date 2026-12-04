@@ -15,6 +15,7 @@ import Fastify from "fastify"
 import { Logger } from "nestjs-pino"
 import { cleanupOpenApiDoc } from "nestjs-zod"
 
+import { registerMaintenanceGate } from "./admin/notices/maintenance-gate.js"
 import { AppModule } from "./app.module.js"
 import { ENV, type Env } from "./core/config/env.js"
 import { setClientIpHeader, TRUSTED_PROXIES } from "./core/http/client-ip.js"
@@ -83,6 +84,8 @@ export async function createApp() {
     }
     done()
   })
+
+  registerMaintenanceGate(fastify, app)
 
   const http = new NestLogger("HTTP")
   fastify.addHook("onResponse", (req, reply, done) => {
