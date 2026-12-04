@@ -1,6 +1,7 @@
 {
   "name": "@workspace/brand",
   "version": "0.0.0",
+  "license": "FSL-1.1-ALv2",
   "type": "module",
   "private": true,
   "description": "Billleaf logo: SVG sources, generated icons/images for web, email and mobile, and React Logo components.",
