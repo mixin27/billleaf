@@ -22,6 +22,7 @@ import {
   RequireWorkspace,
 } from "../../common/decorators/require-permission.decorator.js"
 import { readMultipart } from "../../common/http/multipart.js"
+import { RequireFeature } from "../../platform/require-feature.js"
 import { ReceiptScanService } from "./receipt-scan.service.js"
 
 class ReceiptScanDto extends createZodDto(receiptScanSchema) {}
@@ -64,6 +65,7 @@ export class ReceiptScanController {
    */
   @Post("expenses/receipt-scan")
   @RequirePermission("expense.create")
+  @RequireFeature("receiptScanning")
   @Throttle(SCAN_THROTTLE)
   @ApiConsumes("multipart/form-data")
   @ZodResponse({ status: 201, type: ReceiptScanDto })
@@ -78,6 +80,7 @@ export class ReceiptScanController {
    */
   @Post("cashbooks/:bookId/receipt-scan")
   @RequireWorkspace()
+  @RequireFeature("receiptScanning")
   @Throttle(SCAN_THROTTLE)
   @ApiConsumes("multipart/form-data")
   @ZodResponse({ status: 201, type: ReceiptScanDto })

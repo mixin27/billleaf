@@ -1,5 +1,7 @@
 import { createApiClient } from "@workspace/api-client"
-import { PUSH_TOKEN_HEADER } from "@workspace/contracts"
+import { CLIENT_HEADER, PUSH_TOKEN_HEADER } from "@workspace/contracts"
+import Constants from "expo-constants"
+import { Platform } from "react-native"
 
 import { authClient } from "./auth-client"
 import { API_URL } from "./config"
@@ -44,13 +46,19 @@ export const api = createApiClient({
   getWorkspaceId: () => workspaceId,
 })
 
+/** "ios/1.4.0": lets the API target app versions (ADR-0030). */
+const CLIENT = `${Platform.OS}/${Constants.expoConfig?.version ?? "0.0.0"}`
+
 /**
  * Headers every API call needs: the session cookie from the keychain,
  * `expo-origin` (as the auth client sends) and the active workspace.
  * Exported for the few calls the typed client can't make (file uploads).
  */
 export async function apiHeaders(): Promise<Record<string, string>> {
-  const h: Record<string, string> = { "expo-origin": "billleaf://" }
+  const h: Record<string, string> = {
+    "expo-origin": "billleaf://",
+    [CLIENT_HEADER]: CLIENT,
+  }
   const cookie = await authClient.getCookie()
   if (cookie) h.cookie = cookie
   if (workspaceId) h["x-workspace-id"] = workspaceId

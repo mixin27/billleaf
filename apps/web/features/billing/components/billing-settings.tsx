@@ -5,6 +5,8 @@ import {
   type BillingOverview,
   FEATURE_LABELS,
   type FeatureKey,
+  flagForLimit,
+  isFeatureOn,
   LIMIT_LABELS,
   type LimitKey,
   type PaidPlanKey,
@@ -20,7 +22,7 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { usePermissions } from "@/components/permissions/can"
-import { useWorkspaceProfile } from "@/features/workspace"
+import { useMe, useWorkspaceProfile } from "@/features/workspace"
 import { errorMessage } from "@/lib/api"
 import { formatDate, money } from "@/lib/format"
 
@@ -45,6 +47,15 @@ const LIMITS: LimitKey[] = [
   "cashbooks",
   "receiptScansPerMonth",
 ]
+
+/** Plan limits to show: a limit is hidden while its feature flag is off. */
+function useVisibleLimits(): LimitKey[] {
+  const features = useMe().data?.features
+  return LIMITS.filter((k) => {
+    const flag = flagForLimit(k)
+    return !flag || isFeatureOn(features?.[flag])
+  })
+}
 
 /** "1 member", "5 active clients", "5 GB of file storage", "Unlimited …". */
 export function limitText(key: LimitKey, max: number | null) {
@@ -148,6 +159,7 @@ export function BillingSettings() {
   const billing = useBillingOverview()
   const locale = useWorkspaceProfile().data?.locale
   const { can } = usePermissions()
+  const limits = useVisibleLimits()
   const checkout = useCheckout()
   const change = useChangePlan()
   const portal = usePortal()
@@ -221,7 +233,7 @@ export function BillingSettings() {
           ) : null}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          {LIMITS.map((k) => (
+          {limits.map((k) => (
             <Meter
               key={k}
               label={METER_LABELS[k]}
@@ -282,7 +294,7 @@ export function BillingSettings() {
                     </span>
                   </p>
                   <ul className="flex flex-1 flex-col gap-1.5 text-sm">
-                    {LIMITS.map((k) => (
+                    {limits.map((k) => (
                       <li key={k}>{limitText(k, plan.limits[k])}</li>
                     ))}
                     {(Object.keys(plan.features) as FeatureKey[])

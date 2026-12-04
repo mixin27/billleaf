@@ -15,6 +15,7 @@ import { ENV, type Env } from "../../core/config/env.js"
 import { InjectRedis } from "../../core/cache/redis.module.js"
 import { InjectDb, type Database } from "../../core/database/database.module.js"
 import { AuditService } from "../../iam/audit/audit.service.js"
+import { FeatureFlagsService } from "../../platform/feature-flags.service.js"
 import { MaintenanceService } from "./maintenance.service.js"
 
 type Row = typeof siteNotices.$inferSelect
@@ -61,7 +62,8 @@ export class NoticesService {
     @Inject(ENV) private readonly env: Env,
     private readonly ctx: RequestContext,
     private readonly audit: AuditService,
-    private readonly maintenance: MaintenanceService
+    private readonly maintenance: MaintenanceService,
+    private readonly flags: FeatureFlagsService
   ) {}
 
   // ── Public ────────────────────────────────────────────────────────────
@@ -80,6 +82,7 @@ export class NoticesService {
       notices,
       maintenance: await this.maintenance.get(),
       statusUrl: this.env.STATUS_URL ?? null,
+      features: await this.flags.publicFeatures(),
     }
   }
 

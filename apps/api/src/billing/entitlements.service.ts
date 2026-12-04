@@ -24,11 +24,11 @@ export class EntitlementsService {
     private readonly ctx: RequestContext
   ) {}
 
-  async subscription() {
+  async subscription(workspaceId = this.ctx.workspaceId) {
     const [row] = await this.db
       .select()
       .from(workspaceSubscriptions)
-      .where(eq(workspaceSubscriptions.workspaceId, this.ctx.workspaceId))
+      .where(eq(workspaceSubscriptions.workspaceId, workspaceId))
       .limit(1)
     return row ?? null
   }
@@ -36,6 +36,11 @@ export class EntitlementsService {
   /** The plan whose entitlements apply right now. */
   async plan(now = new Date()): Promise<PlanKey> {
     return effectivePlan(await this.subscription(), now)
+  }
+
+  /** Another workspace's plan (platform admin tools). */
+  async planFor(workspaceId: string, now = new Date()): Promise<PlanKey> {
+    return effectivePlan(await this.subscription(workspaceId), now)
   }
 
   async hasFeature(feature: FeatureKey) {

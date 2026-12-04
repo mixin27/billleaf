@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { Permission } from "@workspace/contracts"
+import {
+  type FeatureState,
+  type FlagKey,
+  isFeatureOn,
+  type Permission,
+} from "@workspace/contracts"
 
 import { api, unwrap } from "@/lib/api"
 import { useWorkspaceStore } from "@/stores/workspace-store"
@@ -20,6 +25,19 @@ export function useCan() {
   const me = useMe()
   return (permission: Permission) =>
     me.data?.permissions.includes(permission) ?? false
+}
+
+/**
+ * A feature flag for this workspace (ADR-0030); hidden while loading.
+ * Cosmetic only: the API enforces flags. Beta counts as on.
+ */
+export function useFeature(key: FlagKey): {
+  state: FeatureState
+  on: boolean
+  beta: boolean
+} {
+  const state = useMe().data?.features?.[key] ?? "hidden"
+  return { state, on: isFeatureOn(state), beta: state === "beta" }
 }
 
 const emailPrefsKey = ["me", "email-preferences"] as const

@@ -35,7 +35,7 @@ import {
   useExpenseCategories,
   useUpdateExpense,
 } from "@/features/expenses"
-import { useMe } from "@/features/me"
+import { useFeature, useMe } from "@/features/me"
 import { useReceiptScanStatus, useScanReceipt } from "@/features/receipt-scan"
 import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
@@ -112,7 +112,9 @@ export function ExpenseForm({ expense }: { expense?: Expense }) {
   // already saved; it's attached by id instead of uploaded again.
   const scanStatus = useReceiptScanStatus(!editing)
   const scanner = useScanReceipt()
-  const canScan = !editing && Boolean(scanStatus.data?.enabled)
+  const scanFeature = useFeature("receiptScanning")
+  const canScan =
+    !editing && scanFeature.on && Boolean(scanStatus.data?.enabled)
   const [scan, setScan] = React.useState<{
     uri: string
     result: ReceiptScan

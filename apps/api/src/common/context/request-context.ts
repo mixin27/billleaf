@@ -14,6 +14,8 @@ export interface RequestContextStore extends ClsStore {
   userAgent?: string
   /** The phone's own push token (x-push-token), so it isn't pushed its own change. */
   pushToken?: string
+  /** The mobile app and its version (x-billleaf-client), for feature flags. */
+  client?: { platform: "ios" | "android"; version: string }
   /** Client-portal requests: the signed-in client (set by PortalGuard). */
   portalClientId?: string
   portalEmail?: string
@@ -79,6 +81,11 @@ export class RequestContext {
   /** The calling phone's push token, if it sent one. */
   get pushToken(): string | null {
     return this.cls.get("pushToken") ?? null
+  }
+
+  /** The calling mobile app, or null (web, API keys, old app builds). */
+  get client(): { platform: "ios" | "android"; version: string } | null {
+    return this.cls.get("client") ?? null
   }
 
   get hasWorkspace(): boolean {

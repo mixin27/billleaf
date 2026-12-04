@@ -7,6 +7,7 @@ import { ZodSerializerInterceptor, ZodValidationPipe } from "nestjs-zod"
 
 import { AuthModule } from "./auth/auth.module.js"
 import { BillingModule } from "./billing/billing.module.js"
+import { PlatformModule } from "./platform/platform.module.js"
 import { ProblemDetailsFilter } from "./common/filters/problem-details.filter.js"
 import { CoreModule } from "./core/core.module.js"
 import { REDIS } from "./core/cache/redis.module.js"
@@ -56,6 +57,7 @@ import { WorkspaceProfileModule } from "./modules/workspace/workspace-profile.mo
     AuthModule,
     IamModule,
     BillingModule,
+    PlatformModule,
     HealthModule,
     // Business modules
     WorkspaceProfileModule,

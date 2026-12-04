@@ -5,6 +5,7 @@ import {
   type BillingInterval,
   FEATURE_LABELS,
   type FeatureKey,
+  flagForLimit,
   type LimitKey,
   PLANS,
   type PlanKey,
@@ -22,6 +23,7 @@ import {
   pickInterval,
   priceIntervals,
 } from "@/features/billing"
+import { usePublicStatus } from "@/features/status"
 import { api, unwrap } from "@/lib/api"
 import { money } from "@/lib/format"
 
@@ -102,6 +104,12 @@ export function Pricing({ signedIn = false }: { signedIn?: boolean }) {
     queryFn: () => unwrap(api.GET("/v1/billing/pricing")),
     staleTime: 5 * 60_000,
     retry: 1,
+  })
+  // Limits of features not open to everyone (ADR-0030) aren't advertised.
+  const open = usePublicStatus().data?.features
+  const limits = LIMITS.filter((k) => {
+    const flag = flagForLimit(k)
+    return !flag || open?.[flag] === true
   })
   const [wanted, setInterval] = React.useState<BillingInterval>("month")
   const [currency, setCurrency] = React.useState<string | null>(null)
@@ -192,7 +200,7 @@ export function Pricing({ signedIn = false }: { signedIn?: boolean }) {
                 )}
               />
               <ul className="flex flex-1 flex-col gap-1.5 text-sm">
-                {LIMITS.map((k) => (
+                {limits.map((k) => (
                   <li key={k}>{limitText(k, plan.limits[k])}</li>
                 ))}
                 {(Object.keys(plan.features) as FeatureKey[])

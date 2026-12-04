@@ -34,7 +34,8 @@ export const apiEnv: Record<string, string> = {
   S3_FORCE_PATH_STYLE: "true",
   SENTRY_DSN: "",
   // The admin portal journeys (admin-emails, notices).
-  PLATFORM_ADMIN_EMAILS: "platform.admin@e2e.test,notices.admin@e2e.test",
+  PLATFORM_ADMIN_EMAILS:
+    "platform.admin@e2e.test,notices.admin@e2e.test,features.admin@e2e.test",
   STATUS_URL: "https://status.example.test",
   RECEIPT_SCANNER: "fake",
   // One browser makes every request from one IP.

@@ -14,6 +14,7 @@ import { createZodDto, ZodResponse } from "nestjs-zod"
 
 import { EntitlementsService } from "../../billing/entitlements.service.js"
 import { AdminAccessService } from "../../admin/admin-access.service.js"
+import { FeatureFlagsService } from "../../platform/feature-flags.service.js"
 import { RequestContext } from "../../common/context/request-context.js"
 import {
   RequireWorkspace,
@@ -32,7 +33,8 @@ export class MeController {
     @InjectDb() private readonly db: Database,
     private readonly ctx: RequestContext,
     private readonly entitlements: EntitlementsService,
-    private readonly adminAccess: AdminAccessService
+    private readonly adminAccess: AdminAccessService,
+    private readonly flags: FeatureFlagsService
   ) {}
 
   /** Current user, active workspace and effective permissions (for UI gating). */
@@ -41,6 +43,7 @@ export class MeController {
   @ZodResponse({ status: 200, type: MeDto })
   async me(@Session() session: UserSession): Promise<Me> {
     const plan = await this.entitlements.plan()
+    const isPlatformAdmin = this.adminAccess.isAdminEmail(session.user.email)
     const [ws] = await this.db
       .select({
         id: organization.id,
@@ -56,7 +59,7 @@ export class MeController {
         name: session.user.name,
         email: session.user.email,
         image: session.user.image ?? null,
-        isPlatformAdmin: this.adminAccess.isAdminEmail(session.user.email),
+        isPlatformAdmin,
         impersonatedBy:
           (session.session as { impersonatedBy?: string | null })
             .impersonatedBy ?? null,
@@ -64,6 +67,7 @@ export class MeController {
       workspace: ws ?? null,
       permissions: [...this.ctx.permissions],
       plan: { key: plan, features: { ...PLANS[plan].features } },
+      features: await this.flags.evaluateAll(isPlatformAdmin),
     }
   }
 

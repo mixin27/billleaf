@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common"
 import {
+  isFeatureOn,
   PLANS,
   RECEIPT_SCAN_MAX_BYTES,
   type ReceiptScan,
@@ -23,6 +24,7 @@ import { EntitlementsService } from "../../billing/entitlements.service.js"
 import { UsageService } from "../../billing/usage.service.js"
 import { RequestContext } from "../../common/context/request-context.js"
 import { InjectDb, type Database } from "../../core/database/database.module.js"
+import { FeatureFlagsService } from "../../platform/feature-flags.service.js"
 import { CashbookAccess } from "../cashbook/cashbook-access.service.js"
 import { FilesService } from "../files/files.service.js"
 import { WorkspaceProfileService } from "../workspace/workspace-profile.service.js"
@@ -53,18 +55,21 @@ export class ReceiptScanService {
     private readonly entitlements: EntitlementsService,
     private readonly usage: UsageService,
     private readonly profile: WorkspaceProfileService,
-    private readonly access: CashbookAccess
+    private readonly access: CashbookAccess,
+    private readonly flags: FeatureFlagsService
   ) {}
 
   async status(): Promise<ReceiptScanStatus> {
     const { timezone } = await this.profile.get()
-    const [plan, used] = await Promise.all([
+    const [plan, used, flag] = await Promise.all([
       this.entitlements.plan(),
       this.usage.receiptScansPerMonth(timezone),
+      this.flags.evaluate("receiptScanning"),
     ])
     const limit = PLANS[plan].limits.receiptScansPerMonth
     return {
-      enabled: this.scanner.enabled,
+      // The flag (ADR-0030) includes whether the server is set up.
+      enabled: this.scanner.enabled && isFeatureOn(flag.state),
       limit,
       used,
       scansLeft: limit === null ? null : Math.max(0, limit - used),

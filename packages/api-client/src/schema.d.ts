@@ -388,6 +388,54 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/admin/features": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["FeaturesController_list_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/features/{key}": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations["FeaturesController_save_v1"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/features/{key}/check": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["FeaturesController_check_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/health/live": {
     parameters: {
       query?: never
@@ -4316,6 +4364,9 @@ export interface components {
           portfolioShowcase: boolean
         }
       }
+      features: {
+        [key: string]: "on" | "beta" | "locked" | "hidden"
+      }
     }
     PermissionDto_Output: {
       /** @enum {string} */
@@ -4806,6 +4857,107 @@ export interface components {
       periodEnd: string | null
       /** Format: date-time */
       createdAt: string
+    }
+    AdminFeatureListDto_Output: {
+      items: {
+        /** @enum {string} */
+        key: "receiptScanning"
+        label: string
+        description: string
+        /** @enum {string} */
+        kind: "release" | "ops"
+        /** @enum {string} */
+        defaultStage: "off" | "internal" | "beta" | "ga"
+        setUp: boolean | null
+        setUpHint: string | null
+        rule: {
+          /** @enum {string} */
+          stage: "off" | "internal" | "beta" | "ga"
+          /** @default [] */
+          allow: string[]
+          /** @default [] */
+          deny: string[]
+          /** @default null */
+          note: string | null
+        }
+        saved: boolean
+        allow: {
+          id: string
+          name: string
+          slug: string
+        }[]
+        deny: {
+          id: string
+          name: string
+          slug: string
+        }[]
+        /** Format: date-time */
+        updatedAt: string | null
+      }[]
+    }
+    SaveFlagRuleDto: {
+      /** @enum {string} */
+      stage: "off" | "internal" | "beta" | "ga"
+      /** @default [] */
+      allow: string[]
+      /** @default [] */
+      deny: string[]
+      /** @default null */
+      note: string | null
+    }
+    AdminFeatureDto_Output: {
+      /** @enum {string} */
+      key: "receiptScanning"
+      label: string
+      description: string
+      /** @enum {string} */
+      kind: "release" | "ops"
+      /** @enum {string} */
+      defaultStage: "off" | "internal" | "beta" | "ga"
+      setUp: boolean | null
+      setUpHint: string | null
+      rule: {
+        /** @enum {string} */
+        stage: "off" | "internal" | "beta" | "ga"
+        /** @default [] */
+        allow: string[]
+        /** @default [] */
+        deny: string[]
+        /** @default null */
+        note: string | null
+      }
+      saved: boolean
+      allow: {
+        id: string
+        name: string
+        slug: string
+      }[]
+      deny: {
+        id: string
+        name: string
+        slug: string
+      }[]
+      /** Format: date-time */
+      updatedAt: string | null
+    }
+    FeatureCheckDto_Output: {
+      workspace: {
+        id: string
+        name: string
+        slug: string
+      }
+      /** @enum {string} */
+      state: "on" | "beta" | "locked" | "hidden"
+      /** @enum {string} */
+      reason:
+        | "capability_missing"
+        | "disabled"
+        | "denied"
+        | "not_targeted"
+        | "internal"
+        | "targeted"
+        | "default"
+        | "plan"
     }
     WorkspaceProfileDto_Output: {
       workspaceId: string
@@ -9756,6 +9908,9 @@ export interface components {
         until: string | null
       }
       statusUrl: string | null
+      features: {
+        [key: string]: boolean
+      }
     }
     DashboardDto_Output: {
       /** Format: date */
@@ -10488,6 +10643,73 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["SubscriptionPaymentDto_Output"]
+        }
+      }
+    }
+  }
+  FeaturesController_list_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["AdminFeatureListDto_Output"]
+        }
+      }
+    }
+  }
+  FeaturesController_save_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        key: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveFlagRuleDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["AdminFeatureDto_Output"]
+        }
+      }
+    }
+  }
+  FeaturesController_check_v1: {
+    parameters: {
+      query: {
+        workspace: string
+      }
+      header?: never
+      path: {
+        key: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["FeatureCheckDto_Output"]
         }
       }
     }

@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { publicFeaturesSchema } from "../features/flags.js"
+
 /**
  * Banners Billleaf staff show everyone (web app, client portal, marketing
  * site, mobile), and maintenance mode. Managed at `/v1/admin/notices` and
@@ -101,5 +103,7 @@ export const publicStatusSchema = z.object({
   maintenance: maintenanceSchema,
   /** The hosted status page, when there is one. */
   statusUrl: z.string().nullable(),
+  /** Features open to everyone (ADR-0030), for the pricing page. */
+  features: publicFeaturesSchema,
 })
 export type PublicStatus = z.infer<typeof publicStatusSchema>

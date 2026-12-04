@@ -46,6 +46,11 @@ invalidated via `PermissionResolver.invalidateWorkspace`) and fills
 - Better Auth plugins live in `src/auth/auth.plugins.ts`. After changing them run
   `pnpm --filter api auth:generate && pnpm db:generate`.
 - Public routes: `@AllowAnonymous()` from `@thallesp/nestjs-better-auth`.
+- Feature flags (ADR-0030): add the flag to `FEATURE_FLAGS` in
+  `packages/contracts/src/features/flags.ts`, put `@RequireFeature(key)` on
+  its routes (`src/platform/require-feature.ts`), and gate the UI with
+  `useFeature(key)` (web and mobile). Admins set who gets it in
+  Admin → Features. Delete a `release` flag once it reaches `ga`.
 
 ## Testing
 
