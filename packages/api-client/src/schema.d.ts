@@ -436,6 +436,38 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/labs": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["LabsController_list_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/labs/{key}": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put: operations["LabsController_set_v1"]
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/health/live": {
     parameters: {
       query?: never
@@ -4877,6 +4909,12 @@ export interface components {
           allow: string[]
           /** @default [] */
           deny: string[]
+          /** @default 0 */
+          rolloutPercent: number
+          /** @default false */
+          labs: boolean
+          /** @default null */
+          minAppVersion: string | null
           /** @default null */
           note: string | null
         }
@@ -4891,6 +4929,7 @@ export interface components {
           name: string
           slug: string
         }[]
+        optIns: number
         /** Format: date-time */
         updatedAt: string | null
       }[]
@@ -4902,6 +4941,12 @@ export interface components {
       allow: string[]
       /** @default [] */
       deny: string[]
+      /** @default 0 */
+      rolloutPercent: number
+      /** @default false */
+      labs: boolean
+      /** @default null */
+      minAppVersion: string | null
       /** @default null */
       note: string | null
     }
@@ -4923,6 +4968,12 @@ export interface components {
         allow: string[]
         /** @default [] */
         deny: string[]
+        /** @default 0 */
+        rolloutPercent: number
+        /** @default false */
+        labs: boolean
+        /** @default null */
+        minAppVersion: string | null
         /** @default null */
         note: string | null
       }
@@ -4937,6 +4988,7 @@ export interface components {
         name: string
         slug: string
       }[]
+      optIns: number
       /** Format: date-time */
       updatedAt: string | null
     }
@@ -4956,8 +5008,25 @@ export interface components {
         | "not_targeted"
         | "internal"
         | "targeted"
+        | "opted_in"
+        | "rollout"
         | "default"
+        | "app_too_old"
         | "plan"
+    }
+    LabsListDto_Output: {
+      items: {
+        /** @enum {string} */
+        key: "receiptScanning"
+        label: string
+        description: string
+        enabled: boolean
+        /** @enum {string} */
+        state: "on" | "beta" | "locked" | "hidden"
+      }[]
+    }
+    SetLabsFeatureDto: {
+      enabled: boolean
     }
     WorkspaceProfileDto_Output: {
       workspaceId: string
@@ -10710,6 +10779,50 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["FeatureCheckDto_Output"]
+        }
+      }
+    }
+  }
+  LabsController_list_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["LabsListDto_Output"]
+        }
+      }
+    }
+  }
+  LabsController_set_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        key: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetLabsFeatureDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["LabsListDto_Output"]
         }
       }
     }

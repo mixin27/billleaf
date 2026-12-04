@@ -50,7 +50,8 @@ invalidated via `PermissionResolver.invalidateWorkspace`) and fills
   `packages/contracts/src/features/flags.ts`, put `@RequireFeature(key)` on
   its routes (`src/platform/require-feature.ts`), and gate the UI with
   `useFeature(key)` (web and mobile). Admins set who gets it in
-  Admin → Features. Delete a `release` flag once it reaches `ga`.
+  Admin → Features (stage, allow/deny lists, rollout %, Labs opt-in,
+  minimum app version). Delete a `release` flag once it reaches `ga`.
 
 ## Testing
 

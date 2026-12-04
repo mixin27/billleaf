@@ -92,10 +92,16 @@ We build feature flags in-house:
   separate databases, so that is enough.
 - Every request that asks for flags reads cached settings: Valkey at most
   every 5 s per process per flag.
-- Follow-up (PR 2):
-  - a workspace **Labs** page to opt in to betas;
-  - percentage rollouts by a stable hash of the workspace id;
-  - a minimum mobile app version per flag.
+- Added in a second PR, as part of this decision:
+  - **Labs:** a beta can be opened to opt-ins (`labs`). Owners and admins
+    (`workspace.update`) turn it on in **Settings → Labs**. Opt-ins are
+    stored in `workspace_feature_optins` and audited (`feature.labs.on/off`).
+  - **Percentage rollouts:** `rolloutPercent` gives a beta to that share of
+    workspaces, chosen by FNV-1a of `key:workspaceId`. A workspace keeps its
+    place, so raising the percentage only adds workspaces.
+  - **Minimum app version:** `minAppVersion` is compared with the
+    `x-billleaf-client` version. Older mobile builds get `hidden` with
+    reason `app_too_old`; the web isn't affected.
 
 ## Alternatives considered
 
