@@ -35,6 +35,8 @@ export const clients = pgTable(
     country: text(),
     currency: text(),
     paymentTermsDays: integer(),
+    /** Use the client's credit on new invoices when they're issued (ADR-0029). */
+    autoApplyCredit: boolean().notNull().default(false),
     notes: text(),
     archivedAt: timestamp({ withTimezone: true }),
     ...timestamps,

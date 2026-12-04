@@ -13,13 +13,27 @@ import {
 /**
  * Stored lifecycle: draft → issued → void.
  * Payment state is derived from `amountPaid` (Payments module) and
- * `amountCredited` (issued credit notes): unpaid → partially_paid → paid. "Overdue" = issued, not fully paid,
+ * `amountCredited` (issued credit notes) and `amountApplied` (client credit,
+ * ADR-0029): unpaid → partially_paid → paid. "Overdue" = issued, not fully paid,
  *   dueDate before today (workspace timezone).
  * Issuing assigns the number (INV-0001, gap-free per workspace) and freezes
  * client/issuer snapshots; issued invoices are never edited, only voided.
  */
 export const invoiceStatusSchema = z.enum(["draft", "issued", "void"])
 export type InvoiceStatus = z.infer<typeof invoiceStatusSchema>
+
+/**
+ * `retainer` and `deposit` invoices collect money up front: what's paid on
+ * them becomes the client's credit (ADR-0029), used on later invoices.
+ */
+export const invoiceKindSchema = z.enum(["standard", "retainer", "deposit"])
+export type InvoiceKind = z.infer<typeof invoiceKindSchema>
+
+export const INVOICE_KIND_LABELS: Record<InvoiceKind, string> = {
+  standard: "Invoice",
+  retainer: "Retainer",
+  deposit: "Deposit",
+}
 
 export const invoicePaymentStatusSchema = z.enum([
   "unpaid",
@@ -45,6 +59,7 @@ export const invoiceSummarySchema = z.object({
   id: z.string(),
   number: z.string().nullable(),
   status: invoiceStatusSchema,
+  kind: invoiceKindSchema,
   paymentStatus: invoicePaymentStatusSchema,
   displayStatus: invoiceDisplayStatusSchema,
   isOverdue: z.boolean(),
@@ -64,6 +79,8 @@ export const invoiceSummarySchema = z.object({
   amountPaid: z.number().int(),
   /** Issued credit notes applied to the balance. */
   amountCredited: z.number().int(),
+  /** Client credit used on this invoice (ADR-0029). Not a payment. */
+  amountApplied: z.number().int(),
   amountDue: z.number().int(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -175,6 +192,29 @@ export type ListInvoicesQuery = z.input<typeof listInvoicesQuerySchema>
 export const invoiceListSchema = paged(invoiceSummarySchema)
 export type InvoiceList = z.infer<typeof invoiceListSchema>
 
+/**
+ * What's been settled on an invoice: paid, credited (credit notes) and
+ * applied (client credit). The one place the sum is written; the API's
+ * SQL twin is `invoiceSettledSql` (apps/api, invoices/invoice-balance.ts).
+ */
+export function invoiceSettled(inv: {
+  amountPaid: number
+  amountCredited?: number
+  amountApplied?: number
+}): number {
+  return inv.amountPaid + (inv.amountCredited ?? 0) + (inv.amountApplied ?? 0)
+}
+
+/** What's still owed on an invoice (never below 0). */
+export function invoiceDue(inv: {
+  total: number
+  amountPaid: number
+  amountCredited?: number
+  amountApplied?: number
+}): number {
+  return Math.max(0, inv.total - invoiceSettled(inv))
+}
+
 /** Derive payment/display state (shared by API and tests). */
 export function invoiceState(
   inv: {
@@ -182,11 +222,12 @@ export function invoiceState(
     total: number
     amountPaid: number
     amountCredited?: number
+    amountApplied?: number
     dueDate: string | null
   },
   today: string
 ) {
-  const settled = inv.amountPaid + (inv.amountCredited ?? 0)
+  const settled = invoiceSettled(inv)
   const paymentStatus: InvoicePaymentStatus =
     settled <= 0 ? "unpaid" : settled >= inv.total ? "paid" : "partially_paid"
   const isOverdue =

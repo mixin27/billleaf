@@ -36,6 +36,7 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { Can, usePermissions } from "@/components/permissions/can"
+import { ClientRetainerCard } from "@/features/client-credit"
 import { ClientInvoices } from "@/features/invoices"
 import { ClientExpenses } from "@/features/expenses"
 import { ClientProjects } from "@/features/projects"
@@ -204,6 +205,12 @@ function ClientDetailView({ client }: { client: ClientDetailData }) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <ClientInvoices clientId={client.id} canCreate={!archived} />
+        <ClientRetainerCard
+          clientId={client.id}
+          currency={client.currency ?? profile.data?.defaultCurrency ?? "USD"}
+          disabled={archived}
+          locale={profile.data?.locale}
+        />
         <ClientQuotes clientId={client.id} canCreate={!archived} />
         <ClientProjects clientId={client.id} canCreate={!archived} />
         <ClientExpenses clientId={client.id} canCreate={!archived} />

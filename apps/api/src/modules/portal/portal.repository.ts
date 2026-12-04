@@ -208,6 +208,7 @@ export class PortalRepository {
         total: invoices.total,
         amountPaid: invoices.amountPaid,
         amountCredited: invoices.amountCredited,
+        amountApplied: invoices.amountApplied,
       })
       .from(invoices)
       .where(

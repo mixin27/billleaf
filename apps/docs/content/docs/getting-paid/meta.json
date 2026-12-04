@@ -7,6 +7,7 @@
     "payments-and-receipts",
     "reminders",
     "recurring-invoices",
-    "credit-notes"
+    "credit-notes",
+    "retainers-and-credit"
   ]
 }

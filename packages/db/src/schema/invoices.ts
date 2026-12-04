@@ -51,6 +51,13 @@ export const invoices = pgTable(
     status: text({ enum: ["draft", "issued", "void"] })
       .notNull()
       .default("draft"),
+    /**
+     * `retainer` / `deposit`: money paid on it becomes the client's credit
+     * (ADR-0029) instead of paying for work.
+     */
+    kind: text({ enum: ["standard", "retainer", "deposit"] })
+      .notNull()
+      .default("standard"),
     title: text(),
     currency: text().notNull(),
     issueDate: date({ mode: "string" }).notNull(),
@@ -68,6 +75,8 @@ export const invoices = pgTable(
     amountPaid: bigint({ mode: "number" }).notNull().default(0),
     /** Sum of issued credit notes applied to this invoice's balance. */
     amountCredited: bigint({ mode: "number" }).notNull().default(0),
+    /** Client credit used on this invoice (ADR-0029). Not a payment. */
+    amountApplied: bigint({ mode: "number" }).notNull().default(0),
     clientSnapshot: jsonb().$type<PartySnapshot>(),
     issuerSnapshot: jsonb().$type<PartySnapshot>(),
     issuedAt: timestamp({ withTimezone: true }),

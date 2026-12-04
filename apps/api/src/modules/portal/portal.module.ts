@@ -1,3 +1,4 @@
+import { ClientCreditLedgerModule } from "../client-credit/client-credit-ledger.module.js"
 import { Module } from "@nestjs/common"
 
 import { BillingModule } from "../../billing/billing.module.js"
@@ -27,6 +28,7 @@ import { PortalService } from "./portal.service.js"
     WorkspaceProfileModule,
     PortfolioModule,
     TimeModule,
+    ClientCreditLedgerModule,
   ],
   controllers: [PortalController],
   providers: [PortalRepository, PortalService, PortalGuard],

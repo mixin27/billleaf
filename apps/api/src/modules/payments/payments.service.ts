@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common"
 import {
   formatMoney,
+  invoiceDue,
   PAYMENT_METHOD_LABELS,
   type Payment,
   type PaymentList,
@@ -15,6 +16,7 @@ import {
 import { documentEmail } from "@workspace/emails"
 
 import { type PageArgs } from "../../common/pagination.js"
+import { ClientCreditLedger } from "../client-credit/client-credit-ledger.js"
 import type { Transaction } from "@workspace/db"
 
 import { RequestContext } from "../../common/context/request-context.js"
@@ -84,7 +86,8 @@ export class PaymentsService {
     private readonly audit: AuditService,
     private readonly invoicesService: InvoicesService,
     private readonly webhooks: WebhooksService,
-    private readonly events: DomainEvents
+    private readonly events: DomainEvents,
+    private readonly credit: ClientCreditLedger
   ) {}
 
   async list(
@@ -128,7 +131,7 @@ export class PaymentsService {
         "Payments can only be recorded on issued invoices"
       )
     }
-    const due = invoice.total - invoice.amountPaid - invoice.amountCredited
+    const due = invoiceDue(invoice)
     if (due <= 0)
       throw new ConflictException({
         message: "This invoice is already paid",
@@ -155,6 +158,11 @@ export class PaymentsService {
     })
     await this.invoices.update(tx, invoiceId, {
       amountPaid: invoice.amountPaid + input.amount,
+    })
+    // On a retainer or deposit invoice, the money becomes client credit.
+    await this.credit.paymentRecorded(tx, invoice, {
+      id: payment.id,
+      amount: input.amount,
     })
     await this.repo.insertReceipt(tx, {
       paymentId: payment.id,
@@ -230,6 +238,8 @@ export class PaymentsService {
         forUpdate: true,
       })
       if (!invoice) throw new NotFoundException("Invoice not found")
+      // Refused when the credit this payment funded is already used.
+      await this.credit.paymentReversed(tx, invoice, payment)
 
       const now = new Date()
       await this.repo.updatePayment(

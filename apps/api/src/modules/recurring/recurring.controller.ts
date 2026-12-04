@@ -41,6 +41,7 @@ class HistoryDto extends createZodDto(
       total: z.number().int(),
       amountPaid: z.number().int(),
       amountCredited: z.number().int(),
+      amountApplied: z.number().int(),
       currency: z.string(),
       dueDate: z.string().nullable(),
     })

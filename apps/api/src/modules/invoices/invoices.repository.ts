@@ -30,6 +30,7 @@ import { RequestContext } from "../../common/context/request-context.js"
 import { offsetOf, orderBy, type PageArgs } from "../../common/pagination.js"
 import { InjectDb, type Database } from "../../core/database/database.module.js"
 import type { StoredLine } from "../documents/line-values.js"
+import { invoiceDueSql, invoiceSettledSql } from "./invoice-balance.js"
 
 export type InvoiceRow = typeof invoices.$inferSelect
 export type InvoiceLineRow = typeof invoiceLines.$inferSelect
@@ -62,7 +63,7 @@ export class InvoicesRepository {
   /** SQL equivalent of invoiceState().displayStatus. */
   private statusFilter(status: InvoiceDisplayStatus, today: string): SQL {
     const issued = eq(invoices.status, "issued")
-    const settled = sql`(${invoices.amountPaid} + ${invoices.amountCredited})`
+    const settled = invoiceSettledSql
     const late = and(
       lt(invoices.dueDate, today),
       sql`${settled} < ${invoices.total}`
@@ -130,7 +131,7 @@ export class InvoicesRepository {
               issueDate: invoices.issueDate,
               dueDate: invoices.dueDate,
               total: invoices.total,
-              amountDue: sql`${invoices.total} - ${invoices.amountPaid} - ${invoices.amountCredited}`,
+              amountDue: invoiceDueSql,
               createdAt: invoices.createdAt,
             },
             invoices.id

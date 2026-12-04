@@ -88,6 +88,7 @@ Customer and developer help pages are **not** here: they live in `apps/docs/cont
 | [0026](adr/0026-time-share-links.md)                      | Time shared by link, and an opt-in portal Time tab                      | Accepted |
 | [0027](adr/0027-crypto-payments-manual.md)                | Crypto wallets: a manual, proof-based payment method                    | Accepted |
 | [0028](adr/0028-receipt-scanning-with-ai.md)              | Receipt scanning with AI (Claude), metered per plan                     | Accepted |
+| [0029](adr/0029-client-credit-and-retainers.md)           | Client credit and retainers as a ledger                                 | Accepted |
 
 New ADR: copy [the template](adr/template.md).
 

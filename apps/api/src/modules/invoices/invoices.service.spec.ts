@@ -12,6 +12,7 @@ const invoice = (over: Partial<InvoiceWithRefs> = {}): InvoiceWithRefs => ({
   id: "i1",
   workspaceId: "w1",
   clientId: "c1",
+  kind: "standard",
   clientName: "Acme",
   quoteId: null,
   quoteNumber: null,
@@ -33,6 +34,7 @@ const invoice = (over: Partial<InvoiceWithRefs> = {}): InvoiceWithRefs => ({
   total: 10_000,
   amountPaid: 0,
   amountCredited: 0,
+  amountApplied: 0,
   clientSnapshot: null,
   issuerSnapshot: null,
   issuedAt: null,
@@ -164,7 +166,8 @@ function setup(
     { assertWithinLimit: vi.fn() } as never,
     { invoicesPerMonth: vi.fn().mockResolvedValue(0) } as never,
     { forCurrency: vi.fn().mockResolvedValue([]), qrImage: vi.fn() } as never,
-    { emit: vi.fn() } as never
+    { emit: vi.fn() } as never,
+    { apply: vi.fn().mockResolvedValue(0) } as never
   )
   return { service, repo, numbering, mail, tx }
 }

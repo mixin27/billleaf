@@ -43,6 +43,8 @@ export const clientSchema = z.object({
   currency: z.string().nullable(),
   /** null → use the workspace default payment terms. */
   paymentTermsDays: z.number().int().nullable(),
+  /** Use the client's credit on new invoices when issued (ADR-0029). */
+  autoApplyCredit: z.boolean(),
   notes: z.string().nullable(),
   status: clientStatusSchema,
   archivedAt: z.iso.datetime().nullable(),
@@ -75,6 +77,7 @@ const clientFields = {
     .nullish()
     .transform((v) => v ?? null),
   notes: optionalText(5000),
+  autoApplyCredit: z.boolean().optional(),
   ...addressSchema.shape,
 }
 

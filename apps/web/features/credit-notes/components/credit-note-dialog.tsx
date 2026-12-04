@@ -78,6 +78,7 @@ export function CreditNoteDialog({
     total: invoice.total,
     amountPaid: invoice.amountPaid,
     amountCredited: invoice.amountCredited,
+    amountApplied: invoice.amountApplied,
   })
   const valid =
     reason.trim().length >= 3 &&

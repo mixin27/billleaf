@@ -1588,6 +1588,86 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/clients/{id}/credit": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["ClientCreditController_get_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/clients/{id}/credit/adjustments": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["ClientCreditController_adjust_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/clients/{id}/retainer-invoices": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["ClientCreditController_retainer_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/invoices/{id}/apply-credit": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["ClientCreditController_apply_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/invoices/{id}/credit": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete: operations["ClientCreditController_release_v1"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/v1/expense-categories": {
     parameters: {
       query?: never
@@ -4806,6 +4886,8 @@ export interface components {
         /** @enum {string} */
         status: "draft" | "issued" | "void"
         /** @enum {string} */
+        kind: "standard" | "retainer" | "deposit"
+        /** @enum {string} */
         paymentStatus: "unpaid" | "partially_paid" | "paid"
         /** @enum {string} */
         displayStatus:
@@ -4840,6 +4922,7 @@ export interface components {
         total: number
         amountPaid: number
         amountCredited: number
+        amountApplied: number
         amountDue: number
         /** Format: date-time */
         createdAt: string
@@ -4855,6 +4938,8 @@ export interface components {
       number: string | null
       /** @enum {string} */
       status: "draft" | "issued" | "void"
+      /** @enum {string} */
+      kind: "standard" | "retainer" | "deposit"
       /** @enum {string} */
       paymentStatus: "unpaid" | "partially_paid" | "paid"
       /** @enum {string} */
@@ -4890,6 +4975,7 @@ export interface components {
       total: number
       amountPaid: number
       amountCredited: number
+      amountApplied: number
       amountDue: number
       /** Format: date-time */
       createdAt: string
@@ -5289,6 +5375,7 @@ export interface components {
         country: string | null
         currency: string | null
         paymentTermsDays: number | null
+        autoApplyCredit: boolean
         notes: string | null
         /** @enum {string} */
         status: "active" | "archived"
@@ -5321,6 +5408,7 @@ export interface components {
       country: string | null
       currency: string | null
       paymentTermsDays: number | null
+      autoApplyCredit: boolean
       notes: string | null
       /** @enum {string} */
       status: "active" | "archived"
@@ -5356,6 +5444,7 @@ export interface components {
       currency?: (string | null) | ""
       paymentTermsDays?: number | null
       notes?: string | null
+      autoApplyCredit?: boolean
       addressLine1?: string | null
       addressLine2?: string | null
       city?: string | null
@@ -5381,6 +5470,7 @@ export interface components {
       country: string | null
       currency: string | null
       paymentTermsDays: number | null
+      autoApplyCredit: boolean
       notes: string | null
       /** @enum {string} */
       status: "active" | "archived"
@@ -5402,6 +5492,7 @@ export interface components {
       currency?: (string | null) | ""
       paymentTermsDays?: number | null
       notes?: string | null
+      autoApplyCredit?: boolean
       addressLine1?: string | null
       addressLine2?: string | null
       city?: string | null
@@ -6249,6 +6340,7 @@ export interface components {
       total: number
       amountPaid: number
       amountCredited: number
+      amountApplied: number
       currency: string
       dueDate: string | null
     }[]
@@ -6392,6 +6484,41 @@ export interface components {
       invoiceId: string | null
       invoiceNumber: string | null
       sent: boolean
+    }
+    ClientCreditDto_Output: {
+      clientId: string
+      balances: {
+        currency: string
+        amount: number
+      }[]
+      entries: {
+        id: string
+        /** @enum {string} */
+        kind: "received" | "applied" | "released" | "reversed" | "adjustment"
+        amount: number
+        currency: string
+        invoiceId: string | null
+        invoiceNumber: string | null
+        paymentId: string | null
+        note: string | null
+        /** Format: date-time */
+        createdAt: string
+      }[]
+      autoApplyCredit: boolean
+    }
+    CreditAdjustmentDto: {
+      currency: string
+      amount: number
+      note: string
+    }
+    CreateRetainerInvoiceDto: {
+      amount: number
+      currency?: string
+      title?: string | null
+      description?: string | null
+    }
+    ApplyCreditDto: {
+      amount: number
     }
     ExpenseCategoryListDto_Output: {
       items: {
@@ -6540,6 +6667,8 @@ export interface components {
       /** @enum {string} */
       status: "draft" | "issued" | "void"
       /** @enum {string} */
+      kind: "standard" | "retainer" | "deposit"
+      /** @enum {string} */
       paymentStatus: "unpaid" | "partially_paid" | "paid"
       /** @enum {string} */
       displayStatus:
@@ -6574,6 +6703,7 @@ export interface components {
       total: number
       amountPaid: number
       amountCredited: number
+      amountApplied: number
       amountDue: number
       /** Format: date-time */
       createdAt: string
@@ -8081,6 +8211,10 @@ export interface components {
         overdueInvoices: number
         quotesAwaitingReply: number
         contractsAwaitingSignature: number
+        credit: {
+          currency: string
+          amount: number
+        }[]
       }
     }
     PortalTimeDto_Output: {
@@ -8239,6 +8373,7 @@ export interface components {
         total: number
         amountPaid: number
         amountCredited: number
+        amountApplied: number
         amountDue: number
       }[]
     }
@@ -8256,6 +8391,7 @@ export interface components {
       total: number
       amountPaid: number
       amountCredited: number
+      amountApplied: number
       amountDue: number
       notes: string | null
       terms: string | null
@@ -12652,6 +12788,123 @@ export interface operations {
         }
         content: {
           "application/json": components["schemas"]["RunResultDto_Output"]
+        }
+      }
+    }
+  }
+  ClientCreditController_get_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ClientCreditDto_Output"]
+        }
+      }
+    }
+  }
+  ClientCreditController_adjust_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreditAdjustmentDto"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ClientCreditDto_Output"]
+        }
+      }
+    }
+  }
+  ClientCreditController_retainer_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateRetainerInvoiceDto"]
+      }
+    }
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["InvoiceDto_Output"]
+        }
+      }
+    }
+  }
+  ClientCreditController_apply_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApplyCreditDto"]
+      }
+    }
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["InvoiceDto_Output"]
+        }
+      }
+    }
+  }
+  ClientCreditController_release_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["InvoiceDto_Output"]
         }
       }
     }

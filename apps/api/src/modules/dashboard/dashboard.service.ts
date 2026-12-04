@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common"
 import {
   AGING_BUCKETS,
   type Dashboard,
+  invoiceDue,
   invoiceState,
 } from "@workspace/contracts"
 
@@ -100,7 +101,7 @@ export class DashboardService {
         number: i.number,
         clientName: i.clientName,
         currency: i.currency,
-        amountDue: i.total - i.amountPaid - i.amountCredited,
+        amountDue: invoiceDue(i),
         dueDate: i.dueDate!,
         daysOverdue: Number(i.daysOverdue),
         displayStatus: invoiceState(
@@ -109,6 +110,7 @@ export class DashboardService {
             total: i.total,
             amountPaid: i.amountPaid,
             amountCredited: i.amountCredited,
+            amountApplied: i.amountApplied,
             dueDate: i.dueDate,
           },
           today

@@ -144,6 +144,7 @@ export class RecurringRepository {
         total: invoices.total,
         amountPaid: invoices.amountPaid,
         amountCredited: invoices.amountCredited,
+        amountApplied: invoices.amountApplied,
         currency: invoices.currency,
         dueDate: invoices.dueDate,
       })

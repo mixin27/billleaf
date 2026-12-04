@@ -251,6 +251,19 @@ export function PortalOverview({ slug }: { slug: string }) {
         />
       </div>
 
+      {s?.credit.length ? (
+        <p
+          className="rounded-lg border bg-muted/40 px-4 py-3 text-sm"
+          data-testid="portal-credit"
+        >
+          You have{" "}
+          <span className="font-medium">
+            {s.credit.map((c) => money(c.amount, c.currency)).join(" · ")}
+          </span>{" "}
+          of credit. It is used on your invoices.
+        </p>
+      ) : null}
+
       <PortalTestimonialCard slug={slug} />
       {nothing ? (
         <Empty>You’re all caught up. Nothing needs your attention.</Empty>

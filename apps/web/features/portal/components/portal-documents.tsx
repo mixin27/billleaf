@@ -163,13 +163,16 @@ export function PortalInvoiceView({ slug, id }: { slug: string; id: string }) {
           taxTotal={d.taxTotal}
           total={d.total}
           extraTotals={
-            d.amountPaid > 0 || d.amountCredited > 0
+            d.amountPaid > 0 || d.amountCredited > 0 || d.amountApplied > 0
               ? [
                   ...(d.amountPaid > 0
                     ? [{ label: "Paid", amount: -d.amountPaid }]
                     : []),
                   ...(d.amountCredited > 0
                     ? [{ label: "Credited", amount: -d.amountCredited }]
+                    : []),
+                  ...(d.amountApplied > 0
+                    ? [{ label: "Credit applied", amount: -d.amountApplied }]
                     : []),
                   { label: "Amount due", amount: d.amountDue, strong: true },
                 ]
