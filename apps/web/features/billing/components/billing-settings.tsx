@@ -35,6 +35,7 @@ const METER_LABELS: Record<LimitKey, string> = {
   invoicesPerMonth: "Invoices issued this month",
   storageMb: "File storage (MB)",
   cashbooks: "Cashbooks",
+  receiptScansPerMonth: "Receipts scanned this month",
 }
 const LIMITS: LimitKey[] = [
   "members",
@@ -42,6 +43,7 @@ const LIMITS: LimitKey[] = [
   "invoicesPerMonth",
   "storageMb",
   "cashbooks",
+  "receiptScansPerMonth",
 ]
 
 /** "1 member", "5 active clients", "5 GB of file storage", "Unlimited …". */

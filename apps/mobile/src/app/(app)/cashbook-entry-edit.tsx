@@ -4,6 +4,7 @@ import {
   type CreateCashbookEntryInput,
   displayDigits,
   fromMinorUnits,
+  type ReceiptScan,
   toMinorUnits,
 } from "@workspace/contracts"
 import { router, useLocalSearchParams } from "expo-router"
@@ -13,6 +14,7 @@ import { uuidv7 } from "uuidv7"
 import { create } from "zustand"
 
 import { PhotoThumb } from "@/components/cashbook/photo-thumb"
+import { ScanNotice } from "@/components/scan-notice"
 import {
   Button,
   Chip,
@@ -51,6 +53,7 @@ import { normalizeAmount } from "@/lib/amount"
 import { errorMessage } from "@/lib/api"
 import { nowIn } from "@/lib/cashbook"
 import { haptic } from "@/lib/haptics"
+import { useReceiptScanStatus, useScanReceipt } from "@/features/receipt-scan"
 import { pickReceiptPhoto, type ReceiptPhoto } from "@/lib/receipt-photo"
 import { useWorkspaceStore } from "@/stores/workspace-store"
 
@@ -110,6 +113,14 @@ export default function CashbookEntryEditScreen() {
   const [categoryId, setCategoryId] = React.useState<string | null>(null)
   const [modeId, setModeId] = React.useState<string | null>(null)
   const [photos, setPhotos] = React.useState<ReceiptPhoto[]>([])
+  // "Fill from photo" (ADR-0028), new entries only. Scanned photos are
+  // saved already and attached by id on save (keyed by photo uri).
+  const scanStatus = useReceiptScanStatus(!editing)
+  const scanner = useScanReceipt()
+  const canScan = !editing && Boolean(scanStatus.data?.enabled)
+  const [scans, setScans] = React.useState<
+    Record<string, { result: ReceiptScan; filled: string[] }>
+  >({})
   const [picking, setPicking] = React.useState(false)
   const [newCategory, setNewCategory] = React.useState<string | null>(null)
   const [touched, setTouched] = React.useState(false)
@@ -164,6 +175,9 @@ export default function CashbookEntryEditScreen() {
       if (p) {
         setPhotos((ps) => [...ps, p])
         setDirty(true)
+        // Nothing typed yet: read it straight away.
+        if (canScan && scanStatus.data?.scansLeft !== 0 && !amount.trim())
+          runScan(p)
       }
     } catch (e) {
       toast.error(errorMessage(e))
@@ -172,7 +186,53 @@ export default function CashbookEntryEditScreen() {
     }
   }
 
+  const runScan = (p: ReceiptPhoto) =>
+    scanner.mutate(
+      { target: { kind: "cashbook", bookId }, photo: p },
+      {
+        onSuccess: (result) => {
+          const f = result.fields
+          const filled: string[] = []
+          if (f.amount !== null && (!f.currency || f.currency === currency)) {
+            setAmount(fromMinorUnits(f.amount, currency))
+            filled.push("amount")
+          }
+          if (f.date) {
+            setDate(f.date)
+            filled.push("date")
+          }
+          const text = [f.vendor, f.description].filter(Boolean).join(" · ")
+          if (text) {
+            setRemark((r) => r || text.slice(0, 500))
+            filled.push("remark")
+          }
+          if (fields.contact && f.vendor) {
+            const vendor = f.vendor.slice(0, 120)
+            setContact((c) => c || vendor)
+            filled.push("contact")
+          }
+          if (fields.category && f.categoryId) {
+            setCategoryId(f.categoryId)
+            filled.push("category")
+          }
+          if (fields.mode && f.modeId) {
+            setModeId(f.modeId)
+            filled.push("payment mode")
+          }
+          setScans((s) => ({ ...s, [p.uri]: { result, filled } }))
+        },
+        onError: (e) => toast.error(errorMessage(e)),
+      }
+    )
+  const lastPhoto = photos.at(-1)
+  const lastScan = lastPhoto ? scans[lastPhoto.uri] : undefined
+  const scannedIds = photos
+    .map((p) => scans[p.uri]?.result.fileId)
+    .filter((id): id is string => Boolean(id))
+  const toUpload = photos.filter((p) => !scans[p.uri])
+
   const reset = () => {
+    setScans({})
     setAmount("")
     setRemark("")
     setContact("")
@@ -200,6 +260,9 @@ export default function CashbookEntryEditScreen() {
       contactName: fields.contact ? contact.trim() || null : undefined,
       categoryId: fields.category ? categoryId : undefined,
       modeId: fields.mode ? modeId : undefined,
+      ...(!editing && scannedIds.length
+        ? { attachmentFileIds: scannedIds }
+        : {}),
     } satisfies CreateCashbookEntryInput
     const current = existing.data
     // Made here, so the entry keeps the same id if it has to wait offline.
@@ -223,7 +286,7 @@ export default function CashbookEntryEditScreen() {
       remember(bookId, { categoryId, modeId })
       haptic.success()
       toast.info(
-        photos.length
+        toUpload.length
           ? "Saved on this phone without the photo. It syncs when you're online; add the photo then."
           : "Saved on this phone. It syncs when you're back online."
       )
@@ -241,7 +304,7 @@ export default function CashbookEntryEditScreen() {
         body: editing
           ? { ...body, expectedUpdatedAt: current?.updatedAt }
           : { ...body, id: newId },
-        photos,
+        photos: toUpload,
       },
       {
         onSuccess: ({ attachmentError }) => {
@@ -505,6 +568,15 @@ export default function CashbookEntryEditScreen() {
                 />
               </View>
             </View>
+            {canScan && lastPhoto ? (
+              <ScanNotice
+                scansLeft={scanStatus.data?.scansLeft ?? null}
+                scanning={scanner.isPending}
+                filled={lastScan?.filled ?? null}
+                warnings={lastScan?.result.warnings ?? []}
+                onScan={() => runScan(lastPhoto)}
+              />
+            ) : null}
           </View>
         </ScrollView>
         <SheetFooter>

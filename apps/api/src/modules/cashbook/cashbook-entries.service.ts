@@ -50,6 +50,7 @@ import { InjectDb, type Database } from "../../core/database/database.module.js"
 import { StorageService } from "../../core/storage/storage.service.js"
 import { AuditService } from "../../iam/audit/audit.service.js"
 import { todayIn } from "../documents/party-snapshot.js"
+import { ScannedFiles } from "../files/scanned-files.service.js"
 import { FilesService } from "../files/files.service.js"
 import { WorkspaceProfileService } from "../workspace/workspace-profile.service.js"
 import { CashbookAccess, type CashbookRow } from "./cashbook-access.service.js"
@@ -93,7 +94,8 @@ export class CashbookEntriesService {
     private readonly profile: WorkspaceProfileService,
     private readonly files: FilesService,
     private readonly storage: StorageService,
-    private readonly audit: AuditService
+    private readonly audit: AuditService,
+    private readonly scanned: ScannedFiles
   ) {}
 
   /**
@@ -169,6 +171,9 @@ export class CashbookEntriesService {
       if (saved) return saved
     }
     await this.assertOptions(bookId, input)
+    // Receipts saved by a scan (ADR-0028), attached now.
+    const fileIds = [...new Set(input.attachmentFileIds ?? [])]
+    await this.scanned.assertClaimable(fileIds, "cashbook_attachment")
     const profile = await this.profile.get()
     const [row] = await this.db
       .insert(e)
@@ -194,6 +199,15 @@ export class CashbookEntriesService {
       if (saved) return saved
       throw idTaken()
     }
+    if (fileIds.length)
+      await this.db.insert(cashbookEntryFiles).values(
+        fileIds.map((fileId, position) => ({
+          workspaceId: this.ctx.workspaceId,
+          entryId: row.id,
+          fileId,
+          position,
+        }))
+      )
     await this.audit.record("cashbook.entry_created", {
       resourceType: "cashbook_entry",
       resourceId: row!.id,

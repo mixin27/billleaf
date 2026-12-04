@@ -324,6 +324,12 @@ export function PrivacyPolicy() {
         <li>server hosting, databases, file storage and backups;</li>
         <li>email delivery: Resend;</li>
         <li>
+          Anthropic, only when you use <strong>Scan receipt</strong>: the photo
+          or PDF you scan is sent to Anthropic&apos;s Claude API to read the
+          amount, date and shop. Anthropic doesn&apos;t use it to train its
+          models;
+        </li>
+        <li>
           push notifications: Expo, which passes notifications to Apple Push
           Notification service and Firebase Cloud Messaging (Google);
         </li>

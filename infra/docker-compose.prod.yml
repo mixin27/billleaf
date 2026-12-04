@@ -51,6 +51,10 @@ x-api-env: &api-env
   # Push notifications (ADR-0018): "log" until the mobile app points here.
   PUSH_PROVIDER: ${PUSH_PROVIDER:-log}
   EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+  # Receipt scanning with AI (ADR-0028).
+  RECEIPT_SCANNER: ${RECEIPT_SCANNER:-off}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  RECEIPT_SCAN_MODEL: ${RECEIPT_SCAN_MODEL:-claude-opus-5-5}
   SENTRY_DSN: ${SENTRY_DSN:-}
   SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
   SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.1}

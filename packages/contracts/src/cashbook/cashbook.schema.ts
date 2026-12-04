@@ -256,6 +256,11 @@ export const createCashbookEntrySchema = z.object({
    * already saved instead of adding another (ADR-0020).
    */
   id: z.uuid().optional(),
+  /**
+   * Files saved by a receipt scan (`/v1/cashbooks/{bookId}/receipt-scan`),
+   * attached on save.
+   */
+  attachmentFileIds: z.array(z.uuid()).max(CASHBOOK_MAX_ATTACHMENTS).optional(),
 })
 export type CreateCashbookEntryInput = z.input<typeof createCashbookEntrySchema>
 

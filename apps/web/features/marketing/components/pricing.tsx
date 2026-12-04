@@ -32,6 +32,7 @@ const LIMITS: LimitKey[] = [
   "invoicesPerMonth",
   "storageMb",
   "cashbooks",
+  "receiptScansPerMonth",
 ]
 
 const FAQ: { q: string; a: string }[] = [

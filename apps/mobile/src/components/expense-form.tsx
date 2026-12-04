@@ -4,6 +4,7 @@ import {
   EXPENSE_PAYMENT_METHOD_LABELS,
   type ExpensePaymentMethod,
   fromMinorUnits,
+  type ReceiptScan,
   toMinorUnits,
 } from "@workspace/contracts"
 import { Image } from "expo-image"
@@ -25,6 +26,7 @@ import {
   TextField,
   toast,
 } from "@/components/ui"
+import { ScanNotice } from "@/components/scan-notice"
 import { Radius, Space } from "@/constants/theme"
 import { useDashboard } from "@/features/dashboard"
 import {
@@ -34,6 +36,7 @@ import {
   useUpdateExpense,
 } from "@/features/expenses"
 import { useMe } from "@/features/me"
+import { useReceiptScanStatus, useScanReceipt } from "@/features/receipt-scan"
 import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
 import { normalizeAmount } from "@/lib/amount"
@@ -105,6 +108,16 @@ export function ExpenseForm({ expense }: { expense?: Expense }) {
           filename: existing.filename,
         }
       : null
+  // "Fill from photo" (ADR-0028): new expenses only. A scanned photo is
+  // already saved; it's attached by id instead of uploaded again.
+  const scanStatus = useReceiptScanStatus(!editing)
+  const scanner = useScanReceipt()
+  const canScan = !editing && Boolean(scanStatus.data?.enabled)
+  const [scan, setScan] = React.useState<{
+    uri: string
+    result: ReceiptScan
+    filled: string[]
+  } | null>(null)
   const [picking, setPicking] = React.useState(false)
   const [touched, setTouched] = React.useState(false)
   const [dirty, setDirty] = React.useState(false)
@@ -128,7 +141,16 @@ export function ExpenseForm({ expense }: { expense?: Expense }) {
       const p = await pickReceiptPhoto(source)
       if (p) {
         setPhoto(p)
+        setScan(null)
         setDirty(true)
+        // Nothing typed yet: read it straight away.
+        if (
+          canScan &&
+          scanStatus.data?.scansLeft !== 0 &&
+          !amount.trim() &&
+          !vendor.trim()
+        )
+          runScan(p)
       }
     } catch (e) {
       toast.error(errorMessage(e))
@@ -136,6 +158,48 @@ export function ExpenseForm({ expense }: { expense?: Expense }) {
       setPicking(false)
     }
   }
+
+  const runScan = (p: ReceiptPhoto) =>
+    scanner.mutate(
+      { target: { kind: "expense" }, photo: p },
+      {
+        onSuccess: (result) => {
+          const f = result.fields
+          const filled: string[] = []
+          if (f.amount !== null && (!f.currency || f.currency === currency)) {
+            setAmount(fromMinorUnits(f.amount, currency))
+            filled.push("amount")
+          }
+          if (f.date) {
+            setSpentOn(f.date)
+            filled.push("date")
+          }
+          if (f.vendor) {
+            setVendor(f.vendor)
+            filled.push("paid to")
+          }
+          if (
+            f.categoryId &&
+            categories.data?.some((c) => c.id === f.categoryId)
+          ) {
+            setCategoryId(f.categoryId)
+            filled.push("category")
+          }
+          if (f.paymentMethod) {
+            setMethod(f.paymentMethod)
+            filled.push("paid with")
+          }
+          if (f.description) {
+            setNote(f.description)
+            filled.push("note")
+          }
+          setScan({ uri: p.uri, result, filled })
+        },
+        onError: (e) => toast.error(errorMessage(e)),
+      }
+    )
+  const scannedId =
+    scan && photo && scan.uri === photo.uri ? scan.result.fileId : null
 
   const submit = () => {
     setTouched(true)
@@ -151,8 +215,9 @@ export function ExpenseForm({ expense }: { expense?: Expense }) {
           description: note.trim() || null,
           categoryId,
           paymentMethod: method,
+          ...(scannedId ? { receiptFileId: scannedId } : {}),
         },
-        photo,
+        photo: scannedId ? null : photo,
       },
       {
         onSuccess: ({ receiptError }) => {
@@ -198,6 +263,7 @@ export function ExpenseForm({ expense }: { expense?: Expense }) {
 
   const removeReceipt = () => {
     setPhoto(null)
+    setScan(null)
     setRemoved(true)
     setDirty(true)
   }
@@ -329,6 +395,16 @@ export function ExpenseForm({ expense }: { expense?: Expense }) {
                 </View>
               </View>
             )
+          ) : null}
+
+          {canScan && photo ? (
+            <ScanNotice
+              scansLeft={scanStatus.data?.scansLeft ?? null}
+              scanning={scanner.isPending}
+              filled={scan?.uri === photo.uri ? scan.filled : null}
+              warnings={scan?.uri === photo.uri ? scan.result.warnings : []}
+              onScan={() => runScan(photo)}
+            />
           ) : null}
 
           <MoneyInput

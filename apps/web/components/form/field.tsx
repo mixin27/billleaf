@@ -7,6 +7,7 @@ export function Field({
   htmlFor,
   error,
   hint,
+  badge,
   className,
   children,
 }: {
@@ -14,12 +15,21 @@ export function Field({
   htmlFor?: string
   error?: string
   hint?: string
+  /** Shown after the label (e.g. "from receipt"). */
+  badge?: React.ReactNode
   className?: string
   children: React.ReactNode
 }) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <Label htmlFor={htmlFor}>{label}</Label>
+      {badge ? (
+        <div className="flex items-center gap-2">
+          <Label htmlFor={htmlFor}>{label}</Label>
+          {badge}
+        </div>
+      ) : (
+        <Label htmlFor={htmlFor}>{label}</Label>
+      )}
       {children}
       {error ? (
         <p className="text-xs text-destructive">{error}</p>

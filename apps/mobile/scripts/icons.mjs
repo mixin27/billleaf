@@ -78,6 +78,7 @@ const ICONS = {
   cloudOff: "CloudOffIcon",
   cloudDone: "CloudSavingDone01Icon",
   cloudUpload: "CloudUploadIcon",
+  scan: "AiScanIcon",
 }
 
 const out = path.join(

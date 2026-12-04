@@ -125,7 +125,11 @@ const taxWithinAmount = (v: { amount?: number; taxAmount?: number }) =>
   v.amount === undefined || (v.taxAmount ?? 0) <= v.amount
 
 export const createExpenseSchema = z
-  .object(expenseFields)
+  .object({
+    ...expenseFields,
+    /** A receipt saved by a scan (`/v1/expenses/receipt-scan`), attached on save. */
+    receiptFileId: optionalId,
+  })
   .refine(taxWithinAmount, {
     message: "Tax can't be more than the amount",
     path: ["taxAmount"],

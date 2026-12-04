@@ -87,6 +87,7 @@ Customer and developer help pages are **not** here: they live in `apps/docs/cont
 | [0025](adr/0025-live-timer-sync-sse.md)                   | Live timer sync: Server-Sent Events + Valkey pub/sub, silent push       | Accepted |
 | [0026](adr/0026-time-share-links.md)                      | Time shared by link, and an opt-in portal Time tab                      | Accepted |
 | [0027](adr/0027-crypto-payments-manual.md)                | Crypto wallets: a manual, proof-based payment method                    | Accepted |
+| [0028](adr/0028-receipt-scanning-with-ai.md)              | Receipt scanning with AI (Claude), metered per plan                     | Accepted |
 
 New ADR: copy [the template](adr/template.md).
 
