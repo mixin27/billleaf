@@ -74,9 +74,11 @@ api.use({
     return request
   },
   // Maintenance mode: 503 {code: "maintenance"} shows MaintenanceScreen.
+  // Returns nothing: openapi-fetch treats a returned value as a replacement
+  // and requires `instanceof Response`, which React Native's fetch
+  // responses aren't, so returning it failed every call on the phone.
   async onResponse({ response }) {
     if (response.status === 503) await noticeMaintenance(response)
-    return response
   },
 })
 
