@@ -46,6 +46,8 @@ export type EditableDocument = {
   terms: string | null
   lines: LineItem[]
   discount: Discount | null
+  /** Quotes: deposit due on acceptance. */
+  deposit?: Discount | null
 }
 
 function draftOf(
@@ -66,6 +68,7 @@ function draftOf(
     terms: d.terms ?? "",
     lines: toLineFormValues(d.lines, d.currency),
     discount: toDiscountFormValues(d.discount, d.currency),
+    deposit: toDiscountFormValues(d.deposit, d.currency),
     taxBps,
   }
 }
@@ -150,6 +153,7 @@ export function DocumentEditor({
         terms: "",
         lines: [],
         discount: { discountType: "none", discountValue: "" },
+        deposit: { discountType: "none", discountValue: "" },
         taxBps,
       })
       if (!c) router.push("/client-pick")

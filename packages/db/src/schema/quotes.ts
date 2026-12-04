@@ -55,6 +55,13 @@ export const quotes = pgTable(
     discountTotal: bigint({ mode: "number" }).notNull().default(0),
     taxTotal: bigint({ mode: "number" }).notNull().default(0),
     total: bigint({ mode: "number" }).notNull().default(0),
+    /**
+     * Deposit due on acceptance (ADR-0029): percent of the total in bps, or
+     * a fixed amount in minor units. `depositAmount` is the computed amount.
+     */
+    depositType: text({ enum: ["percent", "amount"] }),
+    depositValue: bigint({ mode: "number" }),
+    depositAmount: bigint({ mode: "number" }).notNull().default(0),
     clientSnapshot: jsonb().$type<PartySnapshot>(),
     issuerSnapshot: jsonb().$type<PartySnapshot>(),
     sentAt: timestamp({ withTimezone: true }),

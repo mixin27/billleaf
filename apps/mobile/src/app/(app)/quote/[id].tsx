@@ -1,4 +1,9 @@
-import { discountLabel, formatMoney, type Quote } from "@workspace/contracts"
+import {
+  depositLabel,
+  discountLabel,
+  formatMoney,
+  type Quote,
+} from "@workspace/contracts"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import * as React from "react"
 import { ScrollView, StyleSheet, View } from "react-native"
@@ -417,6 +422,12 @@ export default function QuoteScreen() {
                   <Total label="Tax" value={money(q.taxTotal)} />
                 ) : null}
                 <Total label="Total" value={money(q.total)} bold />
+                {q.depositAmount ? (
+                  <Total
+                    label={depositLabel(q.deposit)}
+                    value={money(q.depositAmount)}
+                  />
+                ) : null}
               </LineItems>
             </View>
 

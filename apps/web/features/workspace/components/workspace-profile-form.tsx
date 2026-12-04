@@ -2,6 +2,7 @@
 
 import type { WorkspaceProfile } from "@workspace/contracts"
 import { Button } from "@workspace/ui/components/button"
+import { Checkbox } from "@workspace/ui/components/checkbox"
 import { Input } from "@workspace/ui/components/input"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Textarea } from "@workspace/ui/components/textarea"
@@ -40,6 +41,7 @@ type Values = {
   taxRatePercent: string
   documentFooter: string
   brandColor: string
+  autoSendDepositInvoices: boolean
 }
 
 const TEXT_FIELDS = [
@@ -67,6 +69,7 @@ function toValues(p: WorkspaceProfile): Values {
     defaultCurrency: p.defaultCurrency,
     paymentTermsDays: String(p.paymentTermsDays),
     taxRatePercent: (p.defaultTaxRateBps / 100).toString(),
+    autoSendDepositInvoices: p.autoSendDepositInvoices,
   } as Values
 }
 
@@ -105,6 +108,7 @@ export function WorkspaceProfileForm() {
         defaultCurrency: v.defaultCurrency,
         paymentTermsDays: Number.parseInt(v.paymentTermsDays || "0", 10),
         defaultTaxRateBps: Number.isFinite(taxBps) ? taxBps : 0,
+        autoSendDepositInvoices: v.autoSendDepositInvoices,
       })
       reset(toValues(saved))
       toast.success("Workspace profile saved")
@@ -308,6 +312,26 @@ export function WorkspaceProfileForm() {
               {...register("documentFooter")}
             />
           </Field>
+          <Controller
+            control={form.control}
+            name="autoSendDepositInvoices"
+            render={({ field }) => (
+              <label className="flex items-start gap-2 text-sm sm:col-span-2">
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={(c) => field.onChange(Boolean(c))}
+                />
+                <span>
+                  Send deposit invoices automatically
+                  <span className="block text-xs text-muted-foreground">
+                    When a client accepts a quote with a deposit, issue the
+                    deposit invoice and email it to them. Off: it&apos;s made as
+                    a draft for you to check first.
+                  </span>
+                </span>
+              </label>
+            )}
+          />
         </FormSection>
       </fieldset>
 

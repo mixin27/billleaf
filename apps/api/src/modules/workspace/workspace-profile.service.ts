@@ -46,6 +46,7 @@ export function toProfileDto(
     portalTime: r.portalTime,
     defaultTaxRateBps: r.defaultTaxRateBps,
     documentFooter: r.documentFooter,
+    autoSendDepositInvoices: r.autoSendDepositInvoices,
     brandColor: r.brandColor,
     logoUrl,
     updatedAt: r.updatedAt.toISOString(),

@@ -43,6 +43,10 @@ export interface DocumentPdfData {
   amountCredited?: number
   /** Invoices: client credit used (ADR-0029). */
   amountApplied?: number
+  /** Label for `amountApplied` (default "Credit applied"). */
+  amountAppliedLabel?: string
+  /** Quotes: deposit due on acceptance, under the total. */
+  deposit?: { label: string; amount: number } | null
   amountDue?: number
   /** Replace the standard Subtotal/Tax/Total block (e.g. receipts). */
   totals?: { label: string; amount: number; bold?: boolean }[]
@@ -414,7 +418,9 @@ export async function renderDocumentPdf(d: DocumentPdfData): Promise<Buffer> {
     if (d.amountCredited !== undefined && d.amountCredited > 0)
       totalRow("Credited", money(d.amountCredited))
     if (d.amountApplied !== undefined && d.amountApplied > 0)
-      totalRow("Credit applied", money(d.amountApplied))
+      totalRow(d.amountAppliedLabel ?? "Credit applied", money(d.amountApplied))
+    if (d.deposit && d.deposit.amount > 0)
+      totalRow(d.deposit.label, money(d.deposit.amount))
     if (d.amountDue !== undefined)
       totalRow("Amount due", money(d.amountDue), true)
   }

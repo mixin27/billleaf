@@ -197,11 +197,22 @@ export class InvoicesRepository {
     return row ?? null
   }
 
-  async findByQuote(quoteId: string): Promise<InvoiceRow | null> {
-    const [row] = await this.db
+  /** The quote's standard (final) or deposit invoice. */
+  async findByQuote(
+    quoteId: string,
+    kind: "standard" | "deposit" = "standard",
+    tx: Database | Transaction = this.db
+  ): Promise<InvoiceRow | null> {
+    const [row] = await tx
       .select()
       .from(invoices)
-      .where(and(this.scope(), eq(invoices.quoteId, quoteId)))
+      .where(
+        and(
+          this.scope(),
+          eq(invoices.quoteId, quoteId),
+          eq(invoices.kind, kind)
+        )
+      )
       .limit(1)
     return row ?? null
   }

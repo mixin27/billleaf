@@ -1,4 +1,5 @@
 import {
+  depositAmount,
   discountLabel,
   lineAmounts,
   formatMoney,
@@ -52,6 +53,8 @@ export function DocumentForm({ draft: d }: { draft: DocumentDraft }) {
   const totals = draftTotals(d)
   const discount = parseDiscount(d.discount, d.currency, normalizeAmount)
   const isQuote = d.kind === "quote"
+  const deposit = parseDiscount(d.deposit, d.currency, normalizeAmount)
+  const depositDue = depositAmount(totals.total, deposit ?? null)
 
   return (
     <View style={styles.form}>
@@ -188,6 +191,47 @@ export function DocumentForm({ draft: d }: { draft: DocumentDraft }) {
           />
         ) : null}
       </View>
+
+      {isQuote ? (
+        <View style={styles.gapSm}>
+          <Text variant="label" tone="muted">
+            Deposit due on acceptance
+          </Text>
+          <SegmentedControl
+            options={[...DISCOUNTS]}
+            value={d.deposit.discountType}
+            onChange={(discountType) =>
+              patch({ deposit: { ...d.deposit, discountType } })
+            }
+          />
+          {d.deposit.discountType !== "none" ? (
+            <TextField
+              label={
+                d.deposit.discountType === "percent"
+                  ? "Deposit %"
+                  : `Deposit (${d.currency})`
+              }
+              value={d.deposit.discountValue}
+              onChangeText={(discountValue) =>
+                patch({ deposit: { ...d.deposit, discountValue } })
+              }
+              keyboardType="decimal-pad"
+              error={
+                d.deposit.discountValue.trim() && deposit === undefined
+                  ? d.deposit.discountType === "percent"
+                    ? "Between 0.01 and 100"
+                    : "Enter an amount"
+                  : undefined
+              }
+            />
+          ) : null}
+          {depositDue > 0 ? (
+            <Text variant="caption" tone="muted">
+              {`${money(depositDue)} is invoiced when the client accepts, and comes off the final invoice once paid.`}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
 
       <TextField
         label="Notes (optional)"

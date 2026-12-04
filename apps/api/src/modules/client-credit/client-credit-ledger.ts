@@ -162,7 +162,9 @@ export class ClientCreditLedger {
   async apply(
     tx: Tx,
     invoiceId: string,
-    amount: number | "max"
+    amount: number | "max",
+    /** With `"max"`: use at most this much (a quote's deposit). */
+    cap = Number.POSITIVE_INFINITY
   ): Promise<number> {
     const inv = await this.lockInvoice(tx, invoiceId)
     if (inv.status !== "issued")
@@ -178,7 +180,7 @@ export class ClientCreditLedger {
     await this.lockClient(tx, inv.clientId)
     const available = await this.balance(tx, inv.clientId, inv.currency)
     const due = invoiceDue(inv)
-    const use = amount === "max" ? Math.min(available, due) : amount
+    const use = amount === "max" ? Math.min(available, due, cap) : amount
     if (amount === "max" && use <= 0) return 0
     if (use > due)
       throw new BadRequestException({

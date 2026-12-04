@@ -6452,6 +6452,21 @@
             "type": "string",
             "nullable": true
           },
+          "depositInvoice": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "number": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": ["id", "number"],
+            "additionalProperties": false,
+            "nullable": true
+          },
           "recurringId": {
             "type": "string",
             "nullable": true
@@ -6715,6 +6730,7 @@
           "createdAt",
           "updatedAt",
           "quoteNumber",
+          "depositInvoice",
           "recurringId",
           "recurringPeriod",
           "notes",
@@ -7874,6 +7890,48 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "deposit": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": ["percent"]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000
+                        }
+                      },
+                      "required": ["type", "value"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": ["amount"]
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000000000
+                        }
+                      },
+                      "required": ["type", "value"],
+                      "additionalProperties": false
+                    }
+                  ],
+                  "nullable": true
+                },
+                "depositAmount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 "createdAt": {
                   "type": "string",
                   "format": "date-time",
@@ -7901,6 +7959,8 @@
                 "discountTotal",
                 "taxTotal",
                 "total",
+                "deposit",
+                "depositAmount",
                 "createdAt",
                 "updatedAt"
               ],
@@ -8020,6 +8080,48 @@
             "maximum": 9007199254740991
           },
           "total": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "deposit": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["percent"]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  }
+                },
+                "required": ["type", "value"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["amount"]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000000000
+                  }
+                },
+                "required": ["type", "value"],
+                "additionalProperties": false
+              }
+            ],
+            "nullable": true
+          },
+          "depositAmount": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -8200,6 +8302,14 @@
             "type": "string",
             "nullable": true
           },
+          "depositInvoiceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "depositInvoiceNumber": {
+            "type": "string",
+            "nullable": true
+          },
           "projectId": {
             "type": "string",
             "nullable": true
@@ -8225,6 +8335,8 @@
           "discountTotal",
           "taxTotal",
           "total",
+          "deposit",
+          "depositAmount",
           "createdAt",
           "updatedAt",
           "notes",
@@ -8240,6 +8352,8 @@
           "issuerSnapshot",
           "invoiceId",
           "invoiceNumber",
+          "depositInvoiceId",
+          "depositInvoiceNumber",
           "projectId",
           "projectName"
         ],
@@ -8352,6 +8466,41 @@
               }
             ],
             "nullable": true
+          },
+          "deposit": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["percent"]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  }
+                },
+                "required": ["type", "value"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["amount"]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000000000
+                  }
+                },
+                "required": ["type", "value"]
+              }
+            ],
+            "nullable": true
           }
         },
         "required": ["clientId"]
@@ -8429,6 +8578,41 @@
             }
           },
           "discount": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["percent"]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  }
+                },
+                "required": ["type", "value"]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["amount"]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000000000
+                  }
+                },
+                "required": ["type", "value"]
+              }
+            ],
+            "nullable": true
+          },
+          "deposit": {
             "oneOf": [
               {
                 "type": "object",
@@ -11787,6 +11971,21 @@
             "type": "string",
             "nullable": true
           },
+          "depositInvoice": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "number": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": ["id", "number"],
+            "additionalProperties": false,
+            "nullable": true
+          },
           "recurringId": {
             "type": "string",
             "nullable": true
@@ -12050,6 +12249,7 @@
           "createdAt",
           "updatedAt",
           "quoteNumber",
+          "depositInvoice",
           "recurringId",
           "recurringPeriod",
           "notes",

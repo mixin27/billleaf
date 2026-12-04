@@ -6,6 +6,9 @@ import {
 } from "@nestjs/common"
 import {
   type CreateQuoteInput,
+  type Deposit,
+  depositAmount,
+  depositLabel,
   documentTotals,
   type Quote,
   type QuoteList,
@@ -40,12 +43,34 @@ import {
 import { WorkspaceProfileService } from "../workspace/workspace-profile.service.js"
 import {
   type QuoteLineRow,
+  type QuoteRow,
   QuotesRepository,
   type QuoteWithClient,
 } from "./quotes.repository.js"
 import { DomainEvents } from "../events/domain-events.service.js"
 
 const DEFAULT_VALIDITY_DAYS = 30
+
+function depositOf(q: QuoteRow): Deposit | null {
+  return q.depositType && q.depositValue
+    ? ({ type: q.depositType, value: q.depositValue } as Deposit)
+    : null
+}
+
+function depositColumns(deposit: Deposit | null, total: number) {
+  return {
+    depositType: deposit?.type ?? null,
+    depositValue: deposit?.value ?? null,
+    depositAmount: depositAmount(total, deposit),
+  }
+}
+
+/**
+ * Called after a quote is accepted, outside its transaction. The invoices
+ * module registers one to make the deposit invoice (ADR-0029); a hook
+ * avoids a module cycle (invoices already depend on quotes).
+ */
+export type QuoteAcceptedHook = (quote: Quote) => Promise<void>
 
 export function toQuoteSummary(
   q: QuoteWithClient,
@@ -68,6 +93,8 @@ export function toQuoteSummary(
     discountTotal: q.discountTotal,
     taxTotal: q.taxTotal,
     total: q.total,
+    deposit: depositOf(q),
+    depositAmount: q.depositAmount,
     createdAt: q.createdAt.toISOString(),
     updatedAt: q.updatedAt.toISOString(),
   }
@@ -93,6 +120,8 @@ function toQuote(
     issuerSnapshot: q.issuerSnapshot ?? null,
     invoiceId: q.invoiceId ?? null,
     invoiceNumber: q.invoiceNumber ?? null,
+    depositInvoiceId: q.depositInvoiceId ?? null,
+    depositInvoiceNumber: q.depositInvoiceNumber ?? null,
     projectId: q.projectId ?? null,
     projectName: q.projectName ?? null,
   }
@@ -115,6 +144,13 @@ export class QuotesService {
     private readonly portalLinks: PortalLinksService,
     private readonly events: DomainEvents
   ) {}
+
+  private acceptedHooks: QuoteAcceptedHook[] = []
+
+  /** Run `hook` after every acceptance (see QuoteAcceptedHook). */
+  onAccepted(hook: QuoteAcceptedHook) {
+    this.acceptedHooks.push(hook)
+  }
 
   private async today() {
     return todayIn((await this.profile.get()).timezone)
@@ -154,6 +190,7 @@ export class QuotesService {
     const issueDate = input.issueDate ?? todayIn(profile.timezone)
     const discount = input.discount ?? null
     const lines = toLineValues((input.lines ?? []) as ParsedLine[], discount)
+    const totals = documentTotals(lines, discount)
     const id = await this.repo.create(
       {
         clientId: client.id,
@@ -167,7 +204,8 @@ export class QuotesService {
         notes: input.notes ?? null,
         terms: input.terms ?? null,
         ...discountColumns(discount),
-        ...documentTotals(lines, discount),
+        ...totals,
+        ...depositColumns(input.deposit ?? null, totals.total),
       },
       lines
     )
@@ -190,7 +228,12 @@ export class QuotesService {
       if (input.clientId && input.clientId !== quote.clientId) {
         await this.activeClient(input.clientId)
       }
-      const { lines: inputLines, discount: inputDiscount, ...fields } = input
+      const {
+        lines: inputLines,
+        discount: inputDiscount,
+        deposit: inputDeposit,
+        ...fields
+      } = input
       // New lines or a new discount: recompute every line's tax and the totals.
       const recompute = inputLines !== undefined || inputDiscount !== undefined
       const discount =
@@ -202,16 +245,18 @@ export class QuotesService {
             discount
           )
         : undefined
+      const totals = lines ? documentTotals(lines, discount) : null
+      const deposit =
+        inputDeposit !== undefined ? inputDeposit : depositOf(quote)
       await this.repo.update(
         tx,
         id,
         {
           ...(fields as object),
-          ...(lines
-            ? {
-                ...discountColumns(discount),
-                ...documentTotals(lines, discount),
-              }
+          ...(totals ? { ...discountColumns(discount), ...totals } : {}),
+          // The deposit follows the total when either changes.
+          ...(totals || inputDeposit !== undefined
+            ? depositColumns(deposit, totals?.total ?? quote.total)
             : {}),
         },
         lines
@@ -289,6 +334,8 @@ export class QuotesService {
           ? { via: "portal", name: by.name, email: by.email }
           : undefined,
     })
+    if (outcome === "accepted")
+      for (const hook of this.acceptedHooks) await hook(await this.get(id))
     const quote = await this.get(id)
     await this.events.publish(`quote.${outcome}`, quote)
     return quote
@@ -317,6 +364,7 @@ export class QuotesService {
       notes: source.notes,
       terms: source.terms,
       discount: source.discount,
+      deposit: source.deposit,
       lines: source.lines.map(
         ({ description, quantity, unitPrice, taxRateBps }) => ({
           description,
@@ -384,6 +432,9 @@ export class QuotesService {
       discountTotal: quote.discountTotal,
       taxTotal: quote.taxTotal,
       total: quote.total,
+      deposit: quote.depositAmount
+        ? { label: depositLabel(quote.deposit), amount: quote.depositAmount }
+        : null,
       notes: quote.notes,
       terms: quote.terms,
       ...(await this.profile.documentBranding()),

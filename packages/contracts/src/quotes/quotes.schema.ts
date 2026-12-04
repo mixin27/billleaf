@@ -4,6 +4,8 @@ import { currencyCodeSchema } from "../common/money.js"
 import { paged, pageQuerySchema, sortQuery } from "../common/pagination.js"
 import { optionalText } from "../common/locale.js"
 import {
+  discountAmount,
+  discountLabel,
   discountSchema,
   lineItemsSchema,
   lineItemSchema,
@@ -26,6 +28,30 @@ export type QuoteStatus = z.infer<typeof quoteStatusSchema>
 
 const isoDate = z.iso.date()
 
+/**
+ * Deposit due when the client accepts (ADR-0029): `percent` of the total
+ * in basis points (5000 = 50%), or a fixed `amount` in minor units, capped
+ * at the total. Same shape as a discount.
+ */
+export const depositSchema = discountSchema
+export type Deposit = z.infer<typeof depositSchema>
+
+/** The deposit in minor units for a quote total. */
+export function depositAmount(
+  total: number,
+  deposit: Deposit | null | undefined
+): number {
+  return discountAmount(total, deposit)
+}
+
+/** "Deposit due on acceptance (50%)", for documents and the portal. */
+export function depositLabel(deposit: Deposit | null | undefined): string {
+  const pct = deposit ? discountLabel(deposit) : null
+  return pct
+    ? `Deposit due on acceptance (${pct})`
+    : "Deposit due on acceptance"
+}
+
 export const quoteSummarySchema = z.object({
   id: z.string(),
   number: z.string().nullable(),
@@ -43,6 +69,10 @@ export const quoteSummarySchema = z.object({
   discountTotal: z.number().int(),
   taxTotal: z.number().int(),
   total: z.number().int(),
+  /** Deposit due on acceptance; null = none. */
+  deposit: depositSchema.nullable(),
+  /** The deposit in minor units (0 = none). */
+  depositAmount: z.number().int(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
@@ -65,6 +95,9 @@ export const quoteSchema = quoteSummarySchema.extend({
   /** Set once an accepted quote has been converted to an invoice. */
   invoiceId: z.string().nullable(),
   invoiceNumber: z.string().nullable(),
+  /** The deposit invoice made when the quote was accepted. */
+  depositInvoiceId: z.string().nullable(),
+  depositInvoiceNumber: z.string().nullable(),
   /** Set once a project was started from this accepted quote. */
   projectId: z.string().nullable(),
   projectName: z.string().nullable(),
@@ -84,6 +117,7 @@ export const createQuoteSchema = z.object({
   terms: optionalText(5000),
   lines: lines.default([]),
   discount: discountSchema.nullish(),
+  deposit: depositSchema.nullish(),
 })
 export type CreateQuoteInput = z.input<typeof createQuoteSchema>
 
@@ -100,6 +134,8 @@ export const updateQuoteSchema = z
     lines,
     /** null removes the discount. */
     discount: discountSchema.nullable(),
+    /** null removes the deposit. */
+    deposit: depositSchema.nullable(),
   })
   .partial()
 export type UpdateQuoteInput = z.input<typeof updateQuoteSchema>

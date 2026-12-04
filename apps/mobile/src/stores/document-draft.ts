@@ -29,6 +29,8 @@ export type DocumentDraft = {
   terms: string
   lines: LineFormValues[]
   discount: DiscountFormValues
+  /** Quotes: deposit due on acceptance (same shape as the discount). */
+  deposit: DiscountFormValues
   /** The workspace's default tax rate (bps) for new lines. */
   taxBps: number
   dirty: boolean

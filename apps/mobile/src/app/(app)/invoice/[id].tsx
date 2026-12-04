@@ -380,7 +380,9 @@ export default function InvoiceScreen() {
                 ) : null}
                 {inv.amountApplied ? (
                   <Total
-                    label="Credit applied"
+                    label={
+                      inv.depositInvoice ? "Deposit applied" : "Credit applied"
+                    }
                     value={`−${money(inv.amountApplied)}`}
                   />
                 ) : null}

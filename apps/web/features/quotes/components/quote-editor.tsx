@@ -1,12 +1,6 @@
 "use client"
 
-import {
-  documentTotals,
-  fromMinorUnits,
-  lineAmounts,
-  type Quote,
-  toMinorUnits,
-} from "@workspace/contracts"
+import { depositAmount, documentTotals, type Quote } from "@workspace/contracts"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import {
@@ -21,7 +15,7 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import * as React from "react"
-import { Controller, useForm, useWatch } from "react-hook-form"
+import { type Control, Controller, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 
 import {
@@ -29,6 +23,7 @@ import {
   emptyLine,
   type LineFormValues,
   parseDiscount,
+  parseLine,
   toApiLines,
   toDiscountFormValues,
   toLineFormValues,
@@ -56,7 +51,25 @@ type Values = {
   notes: string
   terms: string
   lines: LineFormValues[]
+  /** Deposit due on acceptance, same shape as the discount fields. */
+  depositType: DiscountFormValues["discountType"]
+  depositValue: string
 } & DiscountFormValues
+
+const DEPOSIT_TYPES = {
+  none: "No deposit",
+  percent: "Deposit %",
+  amount: "Deposit amount",
+}
+
+const parseDeposit = (
+  v: Pick<Values, "depositType" | "depositValue">,
+  currency: string
+) =>
+  parseDiscount(
+    { discountType: v.depositType, discountValue: v.depositValue },
+    currency
+  )
 
 function toValues(q: Quote): Values {
   return {
@@ -69,6 +82,10 @@ function toValues(q: Quote): Values {
     terms: q.terms ?? "",
     lines: toLineFormValues(q.lines, q.currency),
     ...toDiscountFormValues(q.discount, q.currency),
+    ...(() => {
+      const d = toDiscountFormValues(q.deposit, q.currency)
+      return { depositType: d.discountType, depositValue: d.discountValue }
+    })(),
   }
 }
 
@@ -102,6 +119,8 @@ export function QuoteEditor({
           lines: [emptyLine()],
           discountType: "none",
           discountValue: "",
+          depositType: "none",
+          depositValue: "",
         },
   })
   const { register, control, handleSubmit, formState, setValue } = form
@@ -151,6 +170,11 @@ export function QuoteEditor({
       toast.error("Fix the discount")
       return
     }
+    const deposit = parseDeposit(v, currency)
+    if (deposit === undefined) {
+      toast.error("Fix the deposit")
+      return
+    }
     const body = {
       clientId: v.clientId,
       title: v.title,
@@ -162,6 +186,7 @@ export function QuoteEditor({
       terms: v.terms,
       lines: apiLines,
       discount,
+      deposit,
     }
     try {
       const saved = quote
@@ -292,6 +317,8 @@ export function QuoteEditor({
         submitted={formState.isSubmitted}
       />
 
+      <DepositField control={control} currency={currency} locale={locale} />
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="Notes"
@@ -326,5 +353,105 @@ export function QuoteEditor({
         </Button>
       </div>
     </form>
+  )
+}
+
+/** Deposit due on acceptance: none, a percent of the total, or an amount. */
+function DepositField({
+  control,
+  currency,
+  locale,
+}: {
+  control: Control<Values>
+  currency: string
+  locale?: string
+}) {
+  const [lines, discountType, discountValue, depositType, depositValue] =
+    useWatch({
+      control,
+      name: [
+        "lines",
+        "discountType",
+        "discountValue",
+        "depositType",
+        "depositValue",
+      ],
+    })
+  const total = documentTotals(
+    (lines ?? []).map((l) => {
+      const p = parseLine(l, currency)
+      return {
+        quantity: p.quantity ?? 0,
+        unitPrice: p.unitPrice ?? 0,
+        taxRateBps: p.taxRateBps ?? 0,
+      }
+    }),
+    parseDiscount({ discountType, discountValue }, currency) ?? null
+  ).total
+  const deposit = parseDeposit({ depositType, depositValue }, currency)
+  const amount = depositAmount(total, deposit ?? null)
+
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-sm font-medium">Deposit</h2>
+      <div className="flex flex-wrap items-center gap-2">
+        <Controller
+          control={control}
+          name="depositType"
+          render={({ field }) => (
+            <Select
+              items={DEPOSIT_TYPES}
+              value={field.value ?? "none"}
+              onValueChange={(v) =>
+                field.onChange((v ?? "none") as Values["depositType"])
+              }
+            >
+              <SelectTrigger aria-label="Deposit" className="w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(DEPOSIT_TYPES).map(([k, label]) => (
+                  <SelectItem key={k} value={k}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        {depositType && depositType !== "none" ? (
+          <Controller
+            control={control}
+            name="depositValue"
+            render={({ field }) => (
+              <Input
+                aria-label={
+                  depositType === "percent"
+                    ? "Deposit percent"
+                    : `Deposit amount in ${currency}`
+                }
+                inputMode="decimal"
+                placeholder={depositType === "percent" ? "50" : "0.00"}
+                className="w-28"
+                aria-invalid={deposit === undefined}
+                {...field}
+              />
+            )}
+          />
+        ) : null}
+        {depositType === "percent" ? (
+          <span className="text-sm text-muted-foreground">%</span>
+        ) : null}
+        {amount > 0 ? (
+          <span className="text-sm text-muted-foreground">
+            {money(amount, currency, locale)} due when the client accepts
+          </span>
+        ) : null}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        When the quote is accepted, a deposit invoice is made for this amount.
+        Once it&apos;s paid, it comes off the final invoice.
+      </p>
+    </section>
   )
 }

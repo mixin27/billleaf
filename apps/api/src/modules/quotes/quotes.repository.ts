@@ -8,6 +8,7 @@ import {
   type Transaction,
 } from "@workspace/db"
 import { and, asc, count, eq, ilike, or, type SQL, sql } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 
 import { RequestContext } from "../../common/context/request-context.js"
 import { offsetOf, orderBy, type PageArgs } from "../../common/pagination.js"
@@ -20,6 +21,9 @@ export type QuoteWithClient = QuoteRow & {
   /** Present on detail lookups once converted to an invoice. */
   invoiceId?: string | null
   invoiceNumber?: string | null
+  /** Present on detail lookups once its deposit invoice was made. */
+  depositInvoiceId?: string | null
+  depositInvoiceNumber?: string | null
   /** Present on detail lookups once a project was started from it. */
   projectId?: string | null
   projectName?: string | null
@@ -32,6 +36,8 @@ export type LineValues = Omit<
   typeof quoteLines.$inferInsert,
   "id" | "workspaceId" | "quoteId"
 >
+
+const depositInvoices = alias(invoices, "deposit_invoices")
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
 
@@ -116,12 +122,24 @@ export class QuotesRepository {
         clientName: clients.name,
         invoiceId: invoices.id,
         invoiceNumber: invoices.number,
+        depositInvoiceId: depositInvoices.id,
+        depositInvoiceNumber: depositInvoices.number,
         projectId: projects.id,
         projectName: projects.name,
       })
       .from(quotes)
       .innerJoin(clients, eq(clients.id, quotes.clientId))
-      .leftJoin(invoices, eq(invoices.quoteId, quotes.id))
+      .leftJoin(
+        invoices,
+        and(eq(invoices.quoteId, quotes.id), eq(invoices.kind, "standard"))
+      )
+      .leftJoin(
+        depositInvoices,
+        and(
+          eq(depositInvoices.quoteId, quotes.id),
+          eq(depositInvoices.kind, "deposit")
+        )
+      )
       .leftJoin(projects, eq(projects.quoteId, quotes.id))
       .where(and(this.scope(), eq(quotes.id, id)))
       .limit(1)
@@ -134,6 +152,8 @@ export class QuotesRepository {
           clientName: row.clientName,
           invoiceId: row.invoiceId,
           invoiceNumber: row.invoiceNumber,
+          depositInvoiceId: row.depositInvoiceId,
+          depositInvoiceNumber: row.depositInvoiceNumber,
           projectId: row.projectId,
           projectName: row.projectName,
         }

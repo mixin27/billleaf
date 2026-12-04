@@ -54,6 +54,8 @@ export const workspaceProfileSchema = z.object({
   portalTime: z.enum(PORTAL_TIME),
   defaultTaxRateBps: z.number().int(),
   documentFooter: z.string().nullable(),
+  /** Issue and email a quote's deposit invoice as soon as it's accepted. */
+  autoSendDepositInvoices: z.boolean(),
   brandColor: z.string().nullable(),
   /** Short-lived presigned URL; null when no logo is set. */
   logoUrl: z.string().nullable(),
@@ -110,6 +112,7 @@ export const updateWorkspaceProfileSchema = z
     portalTime: z.enum(PORTAL_TIME),
     defaultTaxRateBps: z.number().int().min(0).max(10_000),
     documentFooter: optionalText(1000),
+    autoSendDepositInvoices: z.boolean(),
     brandColor: z
       .string()
       .regex(/^#[0-9a-fA-F]{6}$/, "Hex color like #142B2B")

@@ -59,8 +59,14 @@ invoice PDFs and totals, and the client's credit in the portal.
 
 ## Consequences
 
-- Deposits (PR 6) reuse this: a deposit invoice is paid into credit, which
-  the final invoice uses.
+- Deposits reuse this: a quote has an optional deposit (`deposit_type`
+  percent | amount, `deposit_value`, computed `deposit_amount`). Accepting
+  it makes a `deposit` invoice (a draft, or issued and emailed when the
+  workspace sets `auto_send_deposit_invoices`). Its payment is credit; when
+  the quote's standard invoice is issued, up to the deposit's paid amount is
+  applied. `unique(quote_id)` on invoices became `unique(quote_id, kind)`.
+  `QuotesService.onAccepted` hooks let the invoices module react without a
+  module cycle (invoices already depend on quotes).
 - The balance formula has one home in TypeScript and one in SQL; a new
   settlement source changes two functions, not eight places.
 - A credit note on an invoice paid by credit reports its excess as a cash
