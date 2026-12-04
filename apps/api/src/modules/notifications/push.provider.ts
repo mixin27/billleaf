@@ -24,6 +24,14 @@ export interface PushTicket {
   error?: string
 }
 
+/** A delivery result: no error means Apple or Google took it. */
+export interface PushReceipt {
+  /** e.g. "DeviceNotRegistered", "InvalidCredentials", "MismatchSenderId". */
+  error?: string
+  /** Expo's explanation, for the log. */
+  message?: string
+}
+
 /**
  * Where pushes go (ADR-0018). Expo's service today; a direct APNs/FCM
  * adapter would implement the same two calls.
@@ -31,7 +39,7 @@ export interface PushTicket {
 export interface PushProvider {
   send(messages: PushMessage[]): Promise<PushTicket[]>
   /** Delivery results for earlier tickets, by id: ok or an error code. */
-  receipts(ids: string[]): Promise<Record<string, { error?: string }>>
+  receipts(ids: string[]): Promise<Record<string, PushReceipt>>
 }
 
 /** Sends through Expo's push service (free; 600 per second per project). */
@@ -82,12 +90,14 @@ export class ExpoPushProvider implements PushProvider {
   }
 
   async receipts(ids: string[]) {
-    const out: Record<string, { error?: string }> = {}
+    const out: Record<string, PushReceipt> = {}
     for (const chunk of this.expo.chunkPushNotificationReceiptIds(ids)) {
       const receipts = await this.expo.getPushNotificationReceiptsAsync(chunk)
       for (const [id, r] of Object.entries(receipts))
         out[id] =
-          r.status === "ok" ? {} : { error: r.details?.error ?? r.message }
+          r.status === "ok"
+            ? {}
+            : { error: r.details?.error ?? r.message, message: r.message }
     }
     return out
   }

@@ -60,6 +60,8 @@ export async function pushPermission(): Promise<PushPermission> {
 }
 
 let registered: string | null = null
+/** The quiet registration under way, so overlapping calls share it. */
+let quiet: Promise<PushPermission | "unavailable"> | null = null
 
 /**
  * Get this phone's push token and give it to Billleaf, so pushes for the
@@ -67,9 +69,17 @@ let registered: string | null = null
  * hasn't been answered; without, does nothing unless already allowed.
  * Sends the token once per launch (the API refreshes `lastSeenAt`).
  */
-export async function registerForPush({ ask = false } = {}): Promise<
+export function registerForPush({ ask = false } = {}): Promise<
   PushPermission | "unavailable"
 > {
+  if (ask) return register(true)
+  quiet ??= register(false).finally(() => {
+    quiet = null
+  })
+  return quiet
+}
+
+async function register(ask: boolean) {
   await setUpChannel()
   let permission = await pushPermission()
   if (permission === "undetermined" && ask)
@@ -123,10 +133,18 @@ export async function unregisterPush() {
   await SecureStore.deleteItemAsync(STORED_TOKEN).catch(() => {})
 }
 
-/** The OS rotated the token: register the new one. */
+/**
+ * The OS rotated the token: register the new one (its Expo token differs
+ * from the registered one). On Android, getting the Expo token reports the
+ * device token here too, so a token already seen is ignored; reacting to
+ * every report registers in a loop.
+ */
 export function onPushTokenChange() {
-  const sub = Notifications.addPushTokenListener(() => {
-    registered = null
+  let last: string | null = null
+  const sub = Notifications.addPushTokenListener(({ data }) => {
+    const device = typeof data === "string" ? data : JSON.stringify(data)
+    if (device === last) return
+    last = device
     registerForPush().catch(() => {})
   })
   return () => sub.remove()
