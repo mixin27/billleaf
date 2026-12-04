@@ -1,4 +1,5 @@
-import { Processor, WorkerHost } from "@nestjs/bullmq"
+import { OnWorkerEvent, Processor, WorkerHost } from "@nestjs/bullmq"
+import { Logger } from "@nestjs/common"
 import type { Job } from "bullmq"
 
 import { QUEUES } from "../core/queue/queue.module.js"
@@ -12,6 +13,8 @@ import type { SilentPushJob } from "../modules/realtime/realtime.service.js"
  */
 @Processor(QUEUES.push, { concurrency: 5 })
 export class PushProcessor extends WorkerHost {
+  private readonly logger = new Logger(PushProcessor.name)
+
   constructor(private readonly delivery: PushDeliveryService) {
     super()
   }
@@ -26,5 +29,14 @@ export class PushProcessor extends WorkerHost {
         (job.data as { tickets: { id: string; token: string }[] }).tickets
       )
     await this.delivery.send(job.data as PushJob)
+  }
+
+  /** Expo unreachable or refusing the access token: say so, every attempt. */
+  @OnWorkerEvent("failed")
+  onFailed(job: Job | undefined, err: Error) {
+    this.logger.error(
+      { err, job: job?.name, attempt: job?.attemptsMade },
+      "Push job failed"
+    )
   }
 }

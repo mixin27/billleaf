@@ -68,6 +68,10 @@ export class PushDeliveryService {
         "Some push notifications were refused"
       )
     const pending = tickets.filter((t) => t.id)
+    this.logger.log(
+      { accepted: pending.length, gone: gone.length, refused: other.length },
+      `Sent ${messages.length} push notification(s)`
+    )
     if (pending.length)
       await this.queue.add(
         "receipts",
@@ -85,5 +89,15 @@ export class PushDeliveryService {
       .map((t) => t.token)
     const removed = await this.repo.deleteTokens(gone)
     if (removed) this.logger.log(`Removed ${removed} unregistered push tokens`)
+    // Apple or Google refused them: usually the Expo project's credentials
+    // (FCM V1 key, APNs key), which only show up here.
+    const failed = Object.values(receipts).filter(
+      (r) => r.error && r.error !== GONE
+    )
+    if (failed.length)
+      this.logger.warn(
+        { errors: failed.map((r) => ({ error: r.error, message: r.message })) },
+        `${failed.length} push notification(s) weren't delivered`
+      )
   }
 }

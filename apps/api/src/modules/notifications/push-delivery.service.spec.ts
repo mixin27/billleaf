@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common"
 import { describe, expect, it, vi } from "vitest"
 
 import {
@@ -63,5 +64,34 @@ describe("PushDeliveryService", () => {
       { id: "r2", token: "b" },
     ])
     expect(repo.deleteTokens).toHaveBeenCalledWith(["b"])
+  })
+
+  it("logs receipts Apple or Google refused, such as missing credentials", async () => {
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {})
+    const receipts = vi.fn().mockResolvedValue({
+      r1: {},
+      r2: {
+        error: "InvalidCredentials",
+        message: "Unable to retrieve the FCM server key",
+      },
+    })
+    const { service, repo } = setup({ receipts })
+    await service.checkReceipts([
+      { id: "r1", token: "a" },
+      { id: "r2", token: "b" },
+    ])
+    expect(repo.deleteTokens).toHaveBeenCalledWith([])
+    expect(warn).toHaveBeenCalledWith(
+      {
+        errors: [
+          {
+            error: "InvalidCredentials",
+            message: "Unable to retrieve the FCM server key",
+          },
+        ],
+      },
+      "1 push notification(s) weren't delivered"
+    )
+    warn.mockRestore()
   })
 })
