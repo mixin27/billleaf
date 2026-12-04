@@ -1,8 +1,9 @@
 import type { ReceiptScanWarning } from "@workspace/contracts"
 import { StyleSheet, View } from "react-native"
 
-import { Button, Text } from "@/components/ui"
+import { Badge, Button, Text } from "@/components/ui"
 import { Radius, Space } from "@/constants/theme"
+import { useFeature } from "@/features/me"
 import { useTheme } from "@/hooks/use-theme"
 
 /**
@@ -24,6 +25,7 @@ export function ScanNotice({
   onScan: () => void
 }) {
   const t = useTheme()
+  const beta = useFeature("receiptScanning").beta
   if (filled) {
     return (
       <View
@@ -55,6 +57,7 @@ export function ScanNotice({
         disabled={scansLeft === 0}
         onPress={onScan}
       />
+      {beta ? <Badge label="Beta" tone="info" /> : null}
       <Text variant="caption" tone="muted" style={styles.flex}>
         {scansLeft === 0
           ? "No scans left this month on your plan."

@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import { planKeySchema } from "../billing/plans.js"
+import { featureStatesSchema } from "../features/flags.js"
 
 import { ALL_PERMISSION_KEYS, type Permission } from "./permissions.js"
 
@@ -76,6 +77,8 @@ export const meSchema = z.object({
       portfolioShowcase: z.boolean(),
     }),
   }),
+  /** Feature flags for this workspace and person (ADR-0030). */
+  features: featureStatesSchema,
 })
 export type Me = z.infer<typeof meSchema>
 

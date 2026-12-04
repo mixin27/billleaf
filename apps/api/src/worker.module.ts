@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common"
 
 import { BillingModule } from "./billing/billing.module.js"
+import { PlatformModule } from "./platform/platform.module.js"
 import { CoreModule } from "./core/core.module.js"
 import { BillingProcessor } from "./jobs/billing.processor.js"
 import { EmailProcessor } from "./jobs/email.processor.js"
@@ -26,6 +27,7 @@ import { FilesModule } from "./modules/files/files.module.js"
   imports: [
     CoreModule,
     BillingModule,
+    PlatformModule,
     RecurringModule,
     InvoicesModule,
     DataExportModule,

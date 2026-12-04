@@ -46,7 +46,7 @@ import {
   queueUpdateEntry,
   shouldQueue,
 } from "@/features/cashbook-offline"
-import { useMe } from "@/features/me"
+import { useFeature, useMe } from "@/features/me"
 import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
 import { normalizeAmount } from "@/lib/amount"
@@ -117,7 +117,9 @@ export default function CashbookEntryEditScreen() {
   // saved already and attached by id on save (keyed by photo uri).
   const scanStatus = useReceiptScanStatus(!editing)
   const scanner = useScanReceipt()
-  const canScan = !editing && Boolean(scanStatus.data?.enabled)
+  const scanFeature = useFeature("receiptScanning")
+  const canScan =
+    !editing && scanFeature.on && Boolean(scanStatus.data?.enabled)
   const [scans, setScans] = React.useState<
     Record<string, { result: ReceiptScan; filled: string[] }>
   >({})

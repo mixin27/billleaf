@@ -11,6 +11,7 @@ import { Button } from "@workspace/ui/components/button"
 import * as React from "react"
 import { toast } from "sonner"
 
+import { BetaBadge, useFeature } from "@/components/features/feature"
 import { errorMessage } from "@/lib/api"
 
 import {
@@ -24,7 +25,7 @@ const TYPES = "image/png,image/jpeg,application/pdf"
 /**
  * "Scan receipt": pick a photo or PDF, the server saves it and reads it
  * with AI (ADR-0028), and `onScanned` fills the form for review. Renders
- * nothing when the server has scanning off.
+ * nothing unless the receiptScanning flag is on (ADR-0030).
  */
 export function ScanReceiptButton({
   target,
@@ -37,8 +38,9 @@ export function ScanReceiptButton({
 }) {
   const status = useReceiptScanStatus()
   const scan = useScanReceipt()
+  const feature = useFeature("receiptScanning")
   const input = React.useRef<HTMLInputElement>(null)
-  if (!status.data?.enabled) return null
+  if (!feature.on || !status.data?.enabled) return null
   const left = status.data.scansLeft
   const none = left === 0
 
@@ -78,6 +80,7 @@ export function ScanReceiptButton({
         <HugeiconsIcon icon={AiScanIcon} strokeWidth={1.8} />
         {scan.isPending ? "Reading receipt…" : "Scan receipt"}
       </Button>
+      {feature.beta ? <BetaBadge /> : null}
       <p className="min-w-0 flex-1 text-xs text-muted-foreground">
         {none
           ? "No scans left this month on your plan."

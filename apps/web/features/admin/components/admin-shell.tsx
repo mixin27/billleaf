@@ -27,6 +27,7 @@ import {
   Task01Icon,
   UserGroupIcon,
   WorkHistoryIcon,
+  Flag01Icon,
   Mail01Icon,
   Megaphone01Icon,
 } from "@hugeicons/core-free-icons"
@@ -48,6 +49,7 @@ const NAV: { title: string; href: string; icon: IconSvgElement }[] = [
   { title: "Pricing", href: "/admin/pricing", icon: Tag01Icon },
   { title: "Emails", href: "/admin/emails", icon: Mail01Icon },
   { title: "Notices", href: "/admin/notices", icon: Megaphone01Icon },
+  { title: "Features", href: "/admin/features", icon: Flag01Icon },
   { title: "Jobs", href: "/admin/jobs", icon: Task01Icon },
   { title: "Audit log", href: "/admin/audit", icon: WorkHistoryIcon },
 ]
