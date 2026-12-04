@@ -64,6 +64,10 @@ export const STAGE_LABELS: Record<FlagStage, string> = {
 }
 
 const workspaceIds = z.array(z.uuid()).max(500)
+const appVersionSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+\.\d+\.\d+$/, "Use a version like 1.4.0")
 
 /** What a platform admin saves for a flag. */
 export const flagRuleSchema = z.object({
@@ -72,6 +76,12 @@ export const flagRuleSchema = z.object({
   allow: workspaceIds.default([]),
   /** Workspaces that never get it, whatever the stage. */
   deny: workspaceIds.default([]),
+  /** Beta: this share of all other workspaces gets it (stable per workspace). */
+  rolloutPercent: z.int().min(0).max(100).default(0),
+  /** Beta: workspaces may turn it on themselves in Settings → Labs. */
+  labs: z.boolean().default(false),
+  /** Mobile builds older than this never get it (web is unaffected). */
+  minAppVersion: appVersionSchema.nullable().default(null),
   note: z.string().trim().max(500).nullable().default(null),
 })
 export type FlagRule = z.infer<typeof flagRuleSchema>
@@ -82,8 +92,35 @@ export function defaultRule(key: FlagKey): FlagRule {
     stage: FEATURE_FLAGS[key].defaultStage,
     allow: [],
     deny: [],
+    rolloutPercent: 0,
+    labs: false,
+    minAppVersion: null,
     note: null,
   }
+}
+
+/** -1, 0 or 1, comparing "1.4.0"-style versions part by part. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split(".").map(Number)
+  const pb = b.split(".").map(Number)
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0)
+    if (d) return d < 0 ? -1 : 1
+  }
+  return 0
+}
+
+/**
+ * A workspace's place (0–99) in a flag's rollout: FNV-1a of key and id, so
+ * it never changes, and raising the percentage only adds workspaces.
+ */
+export function rolloutBucket(key: FlagKey, workspaceId: string): number {
+  let h = 0x811c9dc5
+  for (const ch of `${key}:${workspaceId}`) {
+    h ^= ch.charCodeAt(0)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return h % 100
 }
 
 /**
@@ -100,7 +137,10 @@ export const featureReasonSchema = z.enum([
   "not_targeted",
   "internal",
   "targeted",
+  "opted_in",
+  "rollout",
   "default",
+  "app_too_old",
   "plan",
 ])
 export type FeatureReason = z.infer<typeof featureReasonSchema>
@@ -110,6 +150,10 @@ export type FeatureContext = {
   isPlatformAdmin: boolean
   plan: PlanKey
   capabilities: ReadonlySet<Capability>
+  /** Betas this workspace turned on in Labs. */
+  optedIn: ReadonlySet<FlagKey>
+  /** The mobile app calling (x-billleaf-client); null for web. */
+  client: { platform: "ios" | "android"; version: string } | null
 }
 
 export type FeatureEvaluation = { state: FeatureState; reason: FeatureReason }
@@ -120,7 +164,7 @@ export const isFeatureOn = (state: FeatureState | undefined) =>
 
 /**
  * The one place a flag is decided. First match wins: server set up →
- * deny list → stage and targeting → plan → beta badge.
+ * deny list → app version → stage and targeting → plan → beta badge.
  */
 export function evaluateFeature(
   key: FlagKey,
@@ -136,6 +180,12 @@ export function evaluateFeature(
     return hidden("capability_missing")
   const ws = ctx.workspaceId
   if (ws && rule.deny.includes(ws)) return hidden("denied")
+  if (
+    ctx.client &&
+    rule.minAppVersion &&
+    compareVersions(ctx.client.version, rule.minAppVersion) < 0
+  )
+    return hidden("app_too_old")
 
   let reason: FeatureReason
   const listed = ws !== null && rule.allow.includes(ws)
@@ -149,6 +199,9 @@ export function evaluateFeature(
       break
     case "beta":
       if (listed) reason = "targeted"
+      else if (rule.labs && ctx.optedIn.has(key)) reason = "opted_in"
+      else if (ws && rolloutBucket(key, ws) < rule.rolloutPercent)
+        reason = "rollout"
       else if (ctx.isPlatformAdmin) reason = "internal"
       else return hidden("not_targeted")
       break
@@ -197,6 +250,8 @@ export const adminFeatureSchema = z.object({
   saved: z.boolean(),
   allow: z.array(workspaceRef),
   deny: z.array(workspaceRef),
+  /** Workspaces that turned it on in Labs. */
+  optIns: z.int(),
   updatedAt: z.iso.datetime().nullable(),
 })
 export type AdminFeature = z.infer<typeof adminFeatureSchema>
@@ -210,6 +265,9 @@ export const saveFlagRuleSchema = z.object({
   stage: flagStageSchema,
   allow: z.array(z.string().trim().min(1).max(100)).max(500).default([]),
   deny: z.array(z.string().trim().min(1).max(100)).max(500).default([]),
+  rolloutPercent: z.int().min(0).max(100).default(0),
+  labs: z.boolean().default(false),
+  minAppVersion: appVersionSchema.nullable().default(null),
   note: z.string().trim().max(500).nullable().default(null),
 })
 export type SaveFlagRuleInput = z.input<typeof saveFlagRuleSchema>
@@ -233,6 +291,9 @@ export const FEATURE_REASON_LABELS: Record<FeatureReason, string> = {
   not_targeted: "Not in this stage's audience",
   internal: "A platform admin's workspace",
   targeted: "On the allow list",
+  opted_in: "Turned on in Labs",
+  rollout: "In the rollout percentage",
+  app_too_old: "The mobile app is older than the minimum version",
   default: "On for everyone",
   plan: "The plan doesn't include it",
 }
@@ -243,3 +304,22 @@ export function flagForLimit(limit: LimitKey): FlagKey | undefined {
     (k) => (FEATURE_FLAGS[k] as FlagDefinition).planLimit === limit
   )
 }
+
+// ── Labs (workspace settings) ────────────────────────────────────────────
+
+/** A beta a workspace may turn on itself. */
+export const labsFeatureSchema = z.object({
+  key: flagKeySchema,
+  label: z.string(),
+  description: z.string(),
+  /** This workspace turned it on. */
+  enabled: z.boolean(),
+  /** What the workspace gets now (it may have it without opting in). */
+  state: featureStateSchema,
+})
+export type LabsFeature = z.infer<typeof labsFeatureSchema>
+
+export const labsListSchema = z.object({ items: z.array(labsFeatureSchema) })
+
+export const setLabsFeatureSchema = z.object({ enabled: z.boolean() })
+export type SetLabsFeatureInput = z.infer<typeof setLabsFeatureSchema>

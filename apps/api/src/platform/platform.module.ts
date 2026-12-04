@@ -4,6 +4,7 @@ import { AdminAccessModule } from "../admin/admin-access.module.js"
 import { IamModule } from "../iam/iam.module.js"
 import { FeatureFlagsService } from "./feature-flags.service.js"
 import { FeaturesController } from "./features.controller.js"
+import { LabsController } from "./labs.controller.js"
 import { PlatformSettingsService } from "./platform-settings.service.js"
 import { FeatureGuard } from "./require-feature.js"
 
@@ -14,7 +15,7 @@ import { FeatureGuard } from "./require-feature.js"
 @Global()
 @Module({
   imports: [IamModule, AdminAccessModule],
-  controllers: [FeaturesController],
+  controllers: [FeaturesController, LabsController],
   providers: [PlatformSettingsService, FeatureFlagsService, FeatureGuard],
   exports: [PlatformSettingsService, FeatureFlagsService, FeatureGuard],
 })

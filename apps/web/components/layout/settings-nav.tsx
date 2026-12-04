@@ -41,6 +41,7 @@ const items: { title: string; href: string; permission: Permission }[] = [
   },
   { title: "Billing", href: "/settings/billing", permission: "billing.read" },
   { title: "Audit log", href: "/settings/audit", permission: "audit.read" },
+  { title: "Labs", href: "/settings/labs", permission: "workspace.read" },
   { title: "Data", href: "/settings/data", permission: "workspace.export" },
 ]
 

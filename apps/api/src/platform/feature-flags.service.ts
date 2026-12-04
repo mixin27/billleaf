@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -18,12 +19,13 @@ import {
   type FlagRule,
   flagRuleSchema,
   isFeatureOn,
+  type LabsFeature,
   type PublicFeatures,
   type SaveFlagRuleInput,
   saveFlagRuleSchema,
 } from "@workspace/contracts"
-import { organization, user } from "@workspace/db"
-import { eq, inArray } from "drizzle-orm"
+import { organization, user, workspaceFeatureOptins } from "@workspace/db"
+import { and, count, eq, inArray } from "drizzle-orm"
 
 import { AdminAccessService } from "../admin/admin-access.service.js"
 import { EntitlementsService } from "../billing/entitlements.service.js"
@@ -85,17 +87,18 @@ export class FeatureFlagsService {
         ? this.entitlements.plan()
         : Promise.resolve("free" as const)
     )
+    const optedIn = lazy(() => this.optedIn())
     for (const key of FLAG_KEYS)
-      out[key] = (await this.evaluateWith(key, admin, plan)).state
+      out[key] = (await this.evaluateWith(key, { admin, plan, optedIn })).state
     return out
   }
 
   async evaluate(key: FlagKey): Promise<FeatureEvaluation> {
-    return this.evaluateWith(
-      key,
-      lazy(() => this.currentUserIsAdmin()),
-      lazy(() => this.entitlements.plan())
-    )
+    return this.evaluateWith(key, {
+      admin: lazy(() => this.currentUserIsAdmin()),
+      plan: lazy(() => this.entitlements.plan()),
+      optedIn: lazy(() => this.optedIn()),
+    })
   }
 
   /** Throws `feature_unavailable` unless the feature is on (beta counts). */
@@ -141,7 +144,15 @@ export class FeatureFlagsService {
       this.idsForSlugs(body.allow),
       this.idsForSlugs(body.deny),
     ])
-    const rule: FlagRule = { stage: body.stage, allow, deny, note: body.note }
+    const rule: FlagRule = {
+      stage: body.stage,
+      allow,
+      deny,
+      rolloutPercent: body.rolloutPercent,
+      labs: body.labs,
+      minAppVersion: body.minAppVersion,
+      note: body.note,
+    }
     const before = await this.rule(key)
     await this.settings.set(settingKey(key), rule)
     await this.audit.record("platform.feature.updated", {
@@ -153,6 +164,9 @@ export class FeatureFlagsService {
         previousStage: before.stage,
         allow: allow.length,
         deny: deny.length,
+        rolloutPercent: rule.rolloutPercent,
+        labs: rule.labs,
+        minAppVersion: rule.minAppVersion,
       },
     })
     return this.adminView(key, new Date(), true)
@@ -171,14 +185,19 @@ export class FeatureFlagsService {
       isPlatformAdmin: false,
       plan: await this.entitlements.planFor(ws.id),
       capabilities: this.caps,
+      optedIn: await this.optedIn(ws.id),
+      client: null,
     })
     return { workspace: ws, ...result }
   }
 
   private async evaluateWith(
     key: FlagKey,
-    admin: () => Promise<boolean>,
-    plan: () => ReturnType<EntitlementsService["plan"]>
+    lookups: {
+      admin: () => Promise<boolean>
+      plan: () => ReturnType<EntitlementsService["plan"]>
+      optedIn: () => Promise<ReadonlySet<FlagKey>>
+    }
   ): Promise<FeatureEvaluation> {
     const rule = await this.rule(key)
     const flag: { requires?: Capability } = FEATURE_FLAGS[key]
@@ -187,10 +206,89 @@ export class FeatureFlagsService {
     const ready = !flag.requires || this.caps.has(flag.requires)
     return evaluateFeature(key, rule, {
       workspaceId: this.ctx.hasWorkspace ? this.ctx.workspaceId : null,
-      isPlatformAdmin: ready && needsAdmin ? await admin() : false,
-      plan: ready && rule.stage !== "off" ? await plan() : "free",
+      isPlatformAdmin: ready && needsAdmin ? await lookups.admin() : false,
+      plan: ready && rule.stage !== "off" ? await lookups.plan() : "free",
       capabilities: this.caps,
+      optedIn:
+        ready && rule.stage === "beta" && rule.labs
+          ? await lookups.optedIn()
+          : new Set(),
+      client: this.ctx.client,
     })
+  }
+
+  /** Betas a workspace turned on in Labs (default: the current one). */
+  private async optedIn(workspaceId?: string): Promise<ReadonlySet<FlagKey>> {
+    const ws =
+      workspaceId ?? (this.ctx.hasWorkspace ? this.ctx.workspaceId : null)
+    if (!ws) return new Set()
+    const rows = await this.db
+      .select({ key: workspaceFeatureOptins.featureKey })
+      .from(workspaceFeatureOptins)
+      .where(eq(workspaceFeatureOptins.workspaceId, ws))
+    return new Set(
+      rows.map((r) => r.key).filter((k): k is FlagKey => k in FEATURE_FLAGS)
+    )
+  }
+
+  // ── Labs ───────────────────────────────────────────────────────────────
+
+  /** Betas open to opt-ins (set up on this server), for Settings → Labs. */
+  async labs(): Promise<LabsFeature[]> {
+    const mine = await this.optedIn()
+    const states = await this.evaluateAll()
+    const items: LabsFeature[] = []
+    for (const key of FLAG_KEYS) {
+      if (!(await this.inLabs(key))) continue
+      const flag = FEATURE_FLAGS[key]
+      items.push({
+        key,
+        label: flag.label,
+        description: flag.description,
+        enabled: mine.has(key),
+        state: states[key],
+      })
+    }
+    return items
+  }
+
+  async setLabs(key: FlagKey, enabled: boolean): Promise<LabsFeature[]> {
+    if (enabled && !(await this.inLabs(key)))
+      throw new ConflictException({
+        message: `${FEATURE_FLAGS[key].label} isn't open to try right now.`,
+        code: "feature_not_in_labs",
+      })
+    const workspaceId = this.ctx.workspaceId
+    if (enabled)
+      await this.db
+        .insert(workspaceFeatureOptins)
+        .values({
+          workspaceId,
+          featureKey: key,
+          enabledByUserId: this.ctx.optionalUserId,
+        })
+        .onConflictDoNothing()
+    else
+      await this.db
+        .delete(workspaceFeatureOptins)
+        .where(
+          and(
+            eq(workspaceFeatureOptins.workspaceId, workspaceId),
+            eq(workspaceFeatureOptins.featureKey, key)
+          )
+        )
+    await this.audit.record(enabled ? "feature.labs.on" : "feature.labs.off", {
+      resourceType: "feature",
+      resourceId: key,
+    })
+    return this.labs()
+  }
+
+  private async inLabs(key: FlagKey): Promise<boolean> {
+    const flag: { requires?: Capability } = FEATURE_FLAGS[key]
+    if (flag.requires && !this.caps.has(flag.requires)) return false
+    const rule = await this.rule(key)
+    return rule.stage === "beta" && rule.labs
   }
 
   private async currentUserIsAdmin(): Promise<boolean> {
@@ -227,8 +325,17 @@ export class FeatureFlagsService {
       saved,
       allow: pick(rule.allow),
       deny: pick(rule.deny),
+      optIns: await this.optInCount(key),
       updatedAt: updatedAt?.toISOString() ?? null,
     }
+  }
+
+  private async optInCount(key: FlagKey): Promise<number> {
+    const [row] = await this.db
+      .select({ n: count() })
+      .from(workspaceFeatureOptins)
+      .where(eq(workspaceFeatureOptins.featureKey, key))
+    return row?.n ?? 0
   }
 
   private async idsForSlugs(slugs: string[]): Promise<string[]> {

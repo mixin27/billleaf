@@ -17,7 +17,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
+import { Checkbox } from "@workspace/ui/components/checkbox"
 import { Input } from "@workspace/ui/components/input"
+import { Label } from "@workspace/ui/components/label"
 import {
   Select,
   SelectContent,
@@ -44,7 +46,7 @@ import {
 const STAGE_HINTS: Record<FlagStage, string> = {
   off: "No one. Use it to switch the feature off quickly.",
   internal: "Platform admins and the workspaces you allow.",
-  beta: "The workspaces you allow (and platform admins), marked Beta.",
+  beta: "The workspaces you allow, Labs opt-ins and the rollout share (and platform admins), marked Beta.",
   ga: "Every workspace, except the ones you deny.",
 }
 
@@ -86,6 +88,11 @@ function FeatureCard({ feature }: { feature: AdminFeature }) {
     feature.deny.map((w) => w.slug).join("\n")
   )
   const [note, setNote] = React.useState(feature.rule.note ?? "")
+  const [rollout, setRollout] = React.useState(
+    String(feature.rule.rolloutPercent)
+  )
+  const [labs, setLabs] = React.useState(feature.rule.labs)
+  const [minApp, setMinApp] = React.useState(feature.rule.minAppVersion ?? "")
   const id = (s: string) => `${feature.key}-${s}`
 
   const submit = (e: React.FormEvent) => {
@@ -97,6 +104,9 @@ function FeatureCard({ feature }: { feature: AdminFeature }) {
           stage,
           allow: slugs(allow),
           deny: slugs(deny),
+          rolloutPercent: Math.min(100, Math.max(0, Number(rollout) || 0)),
+          labs,
+          minAppVersion: minApp.trim() || null,
           note: note.trim() || null,
         },
       },
@@ -180,6 +190,49 @@ function FeatureCard({ feature }: { feature: AdminFeature }) {
               onChange={(e) => setDeny(e.target.value)}
             />
           </Field>
+          <Field
+            label="Rollout (%)"
+            htmlFor={id("rollout")}
+            hint="Beta: this share of all other workspaces gets it. The same workspaces stay in as you raise it."
+          >
+            <Input
+              id={id("rollout")}
+              type="number"
+              min={0}
+              max={100}
+              step={5}
+              value={rollout}
+              onChange={(e) => setRollout(e.target.value)}
+            />
+          </Field>
+          <Field
+            label="Minimum app version"
+            htmlFor={id("min-app")}
+            hint="Older mobile builds never get it. The web always can."
+          >
+            <Input
+              id={id("min-app")}
+              value={minApp}
+              placeholder="e.g. 1.5.0"
+              onChange={(e) => setMinApp(e.target.value)}
+            />
+          </Field>
+          <div className="flex items-start gap-2 md:col-span-2">
+            <Checkbox
+              id={id("labs")}
+              checked={labs}
+              onCheckedChange={(v) => setLabs(v === true)}
+            />
+            <div className="flex flex-col gap-0.5">
+              <Label htmlFor={id("labs")}>Open to Labs</Label>
+              <span className="text-xs text-muted-foreground">
+                Beta: workspace owners can turn it on in Settings → Labs.{" "}
+                {feature.optIns === 1
+                  ? "1 workspace has."
+                  : `${feature.optIns} workspaces have.`}
+              </span>
+            </div>
+          </div>
           <Field label="Note" htmlFor={id("note")} className="md:col-span-2">
             <Input
               id={id("note")}
