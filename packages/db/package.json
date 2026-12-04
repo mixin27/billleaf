@@ -1,6 +1,7 @@
 {
   "name": "@workspace/db",
   "version": "0.0.0",
+  "license": "FSL-1.1-ALv2",
   "private": true,
   "type": "module",
   "description": "Drizzle schema, migrations, seed and client factory for PostgreSQL.",

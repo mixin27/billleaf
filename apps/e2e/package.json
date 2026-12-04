@@ -1,6 +1,7 @@
 {
   "name": "e2e",
   "version": "0.0.0",
+  "license": "FSL-1.1-ALv2",
   "private": true,
   "type": "module",
   "description": "Playwright end-to-end tests: web + api + worker against Postgres, Valkey, S3 and Mailpit.",

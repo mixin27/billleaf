@@ -1,6 +1,7 @@
 {
   "name": "mobile",
   "version": "0.0.0",
+  "license": "FSL-1.1-ALv2",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {

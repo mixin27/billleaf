@@ -131,3 +131,18 @@ Working with an AI coding agent? [`AGENTS.md`](AGENTS.md) has the rules, and `.c
 ## Status
 
 Phase 1 (MVP) and most of Phase 2 are built; see the [roadmap](docs/product/roadmap.md). The repo is ready for its first production deploy; the remaining work is the server setup in the [Dokploy runbook](docs/infrastructure/dokploy-runbook.md). Next up: online invoice payments.
+
+## License
+
+Billleaf is source-available under the [Functional Source License, Version 1.1, ALv2 Future License](LICENSE.md) (FSL-1.1-ALv2). Copyright 2026 Kyaw Zayar Tun.
+
+- **Allowed:**
+  - self-hosting Billleaf for your own business;
+  - changing it;
+  - contributing;
+  - using it for non-commercial education or research;
+  - setting it up for someone else's own use.
+- **Not allowed:** offering it to others as a commercial product or service that competes with Billleaf.
+- **Two years after each version is released,** that version also becomes available under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+It isn't an OSI-approved open-source license until that conversion. See [fsl.software](https://fsl.software) for the details.
