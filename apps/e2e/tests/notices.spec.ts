@@ -40,7 +40,7 @@ test("an admin posts a maintenance notice; visitors see it and can dismiss it", 
   const row = page.getByRole("listitem").filter({
     hasText: "Planned maintenance on Sunday",
   })
-  await expect(row.getByText("Showing")).toBeVisible()
+  await expect(row.getByText("Showing", { exact: true })).toBeVisible()
 
   // "Email users" opens the email editor with the announcement filled in.
   await row.getByText("Email users").click()
@@ -74,7 +74,7 @@ test("an admin posts a maintenance notice; visitors see it and can dismiss it", 
   // Ending it takes it down for everyone.
   await page.goto("/admin/notices")
   await row.getByRole("button", { name: "End now" }).click()
-  await expect(row.getByText("Ended")).toBeVisible()
+  await expect(row.getByText("Ended", { exact: true })).toBeVisible()
 })
 
 test("the app shows the maintenance screen on a 503 and recovers by itself", async ({
