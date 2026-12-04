@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { invoiceState } from "./invoices.schema.js"
+import { invoiceDue, invoiceSettled, invoiceState } from "./invoices.schema.js"
 
 const base = {
   status: "issued" as const,
@@ -45,5 +45,29 @@ describe("invoiceState", () => {
       displayStatus: "void",
       isOverdue: false,
     })
+  })
+})
+
+describe("invoiceDue / invoiceSettled (ADR-0029)", () => {
+  it("counts payments, credit notes and applied client credit once each", () => {
+    const inv = {
+      total: 10_000,
+      amountPaid: 2_000,
+      amountCredited: 1_000,
+      amountApplied: 3_000,
+    }
+    expect(invoiceSettled(inv)).toBe(6_000)
+    expect(invoiceDue(inv)).toBe(4_000)
+    expect(invoiceDue({ total: 10_000, amountPaid: 0 })).toBe(10_000)
+  })
+
+  it("an invoice paid by credit alone shows paid", () => {
+    expect(
+      invoiceState({ ...base, amountApplied: 10_000 }, "2026-12-01")
+        .displayStatus
+    ).toBe("paid")
+    expect(
+      invoiceState({ ...base, amountApplied: 4_000 }, "2026-11-15")
+    ).toMatchObject({ displayStatus: "partially_paid", amountDue: 6_000 })
   })
 })

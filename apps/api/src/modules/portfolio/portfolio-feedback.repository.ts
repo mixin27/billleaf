@@ -20,6 +20,7 @@ import {
 
 import { RequestContext } from "../../common/context/request-context.js"
 import { InjectDb, type Database } from "../../core/database/database.module.js"
+import { invoiceSettledSql } from "../invoices/invoice-balance.js"
 
 export type TestimonialRow = typeof portfolioTestimonials.$inferSelect
 export type TestimonialValues = Omit<
@@ -168,7 +169,7 @@ export class PortfolioFeedbackRepository {
           eq(invoices.clientId, clientId),
           eq(invoices.status, "issued"),
           gt(invoices.total, 0),
-          sql`${invoices.amountPaid} + ${invoices.amountCredited} >= ${invoices.total}`
+          sql`${invoiceSettledSql} >= ${invoices.total}`
         )
       )
       .orderBy(desc(invoices.issueDate))

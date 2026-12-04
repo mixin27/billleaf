@@ -41,6 +41,7 @@ export function toClientDto(r: ClientRow): Client {
     country: r.country,
     currency: r.currency,
     paymentTermsDays: r.paymentTermsDays,
+    autoApplyCredit: r.autoApplyCredit,
     notes: r.notes,
     status: r.archivedAt ? "archived" : "active",
     archivedAt: r.archivedAt?.toISOString() ?? null,

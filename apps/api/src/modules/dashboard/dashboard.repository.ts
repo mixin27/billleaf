@@ -16,6 +16,10 @@ import {
 
 import { RequestContext } from "../../common/context/request-context.js"
 import { InjectDb, type Database } from "../../core/database/database.module.js"
+import {
+  invoiceDueSql,
+  invoiceSettledSql,
+} from "../invoices/invoice-balance.js"
 
 const n = (v: unknown) => Number(v ?? 0)
 
@@ -36,12 +40,12 @@ export class DashboardRepository {
     return and(
       eq(invoices.workspaceId, this.ws),
       eq(invoices.status, "issued"),
-      sql`${invoices.amountPaid} + ${invoices.amountCredited} < ${invoices.total}`
+      sql`${invoiceSettledSql} < ${invoices.total}`
     )!
   }
 
   async receivableTotals(today: string) {
-    const due = sql`${invoices.total} - ${invoices.amountPaid} - ${invoices.amountCredited}`
+    const due = invoiceDueSql
     const late = sql`${invoices.dueDate} < ${today}::date`
     const rows = await this.db
       .select({
@@ -64,7 +68,7 @@ export class DashboardRepository {
   }
 
   async aging(today: string) {
-    const due = sql`${invoices.total} - ${invoices.amountPaid} - ${invoices.amountCredited}`
+    const due = invoiceDueSql
     const days = sql`(${today}::date - ${invoices.dueDate})`
     const bucket = sql<string>`case
       when ${invoices.dueDate} is null or ${days} <= 0 then 'current'
@@ -110,6 +114,7 @@ export class DashboardRepository {
         total: invoices.total,
         amountPaid: invoices.amountPaid,
         amountCredited: invoices.amountCredited,
+        amountApplied: invoices.amountApplied,
         dueDate: invoices.dueDate,
         daysOverdue: sql<string>`${today}::date - ${invoices.dueDate}`,
       })

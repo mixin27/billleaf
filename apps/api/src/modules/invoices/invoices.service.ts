@@ -10,6 +10,8 @@ import {
   formatMoney,
   type Invoice,
   type InvoiceDisplayStatus,
+  INVOICE_KIND_LABELS,
+  type InvoiceKind,
   type InvoiceList,
   invoiceState,
   type InvoiceSummary,
@@ -51,6 +53,7 @@ import {
   type InvoiceWithRefs,
 } from "./invoices.repository.js"
 import { WebhooksService } from "../webhooks/webhooks.service.js"
+import { ClientCreditLedger } from "../client-credit/client-credit-ledger.js"
 
 export function toInvoiceSummary(
   inv: InvoiceWithRefs,
@@ -60,6 +63,7 @@ export function toInvoiceSummary(
     id: inv.id,
     number: inv.number,
     status: inv.status,
+    kind: inv.kind,
     ...invoiceState(inv, today),
     title: inv.title,
     clientId: inv.clientId,
@@ -75,6 +79,7 @@ export function toInvoiceSummary(
     total: inv.total,
     amountPaid: inv.amountPaid,
     amountCredited: inv.amountCredited,
+    amountApplied: inv.amountApplied,
     createdAt: inv.createdAt.toISOString(),
     updatedAt: inv.updatedAt.toISOString(),
   }
@@ -131,7 +136,8 @@ export class InvoicesService {
     private readonly entitlements: EntitlementsService,
     private readonly usage: UsageService,
     private readonly paymentAccounts: PaymentAccountsService,
-    private readonly webhooks: WebhooksService
+    private readonly webhooks: WebhooksService,
+    private readonly credit: ClientCreditLedger
   ) {}
 
   /**
@@ -188,6 +194,8 @@ export class InvoicesService {
       quoteId?: string | null
       recurringId?: string
       recurringPeriod?: string
+      /** Retainer / deposit invoices collect client credit (ADR-0029). */
+      kind?: InvoiceKind
     } = {}
   ): Promise<Invoice> {
     const quoteId = origin.quoteId ?? null
@@ -200,6 +208,7 @@ export class InvoicesService {
     const id = await this.repo.create(
       {
         clientId: client.id,
+        kind: origin.kind ?? "standard",
         quoteId,
         recurringId: origin.recurringId ?? null,
         recurringPeriod: origin.recurringPeriod ?? null,
@@ -324,6 +333,7 @@ export class InvoicesService {
       "invoicesPerMonth",
       await this.usage.invoicesPerMonth(profile.timezone)
     )
+    let applied = 0
     await this.repo.database.transaction(async (tx) => {
       const invoice = await this.repo.findById(id, tx, { forUpdate: true })
       if (!invoice) throw new NotFoundException("Invoice not found")
@@ -348,13 +358,19 @@ export class InvoicesService {
         clientSnapshot: partySnapshot(client),
         issuerSnapshot: partySnapshot(profile),
       })
+      // "Use credit automatically" on the client (ADR-0029).
+      if (invoice.kind === "standard" && client.autoApplyCredit)
+        applied = await this.credit.apply(tx, id, "max")
     })
     await this.audit.record("invoice.issued", {
       resourceType: "invoice",
       resourceId: id,
+      metadata: applied ? { creditApplied: applied } : undefined,
     })
     const issued = await this.get(id)
     await this.webhooks.emit("invoice.issued", issued)
+    if (applied && issued.amountDue <= 0)
+      await this.webhooks.emit("invoice.paid", issued)
     return issued
   }
 
@@ -369,6 +385,13 @@ export class InvoicesService {
           message:
             "This invoice has payments. Refund or void them before voiding the invoice.",
           code: "invoice_has_payments",
+        })
+      }
+      if (invoice.amountApplied > 0) {
+        throw new ConflictException({
+          message:
+            "Client credit is used on this invoice. Remove it before voiding the invoice.",
+          code: "invoice_has_credit",
         })
       }
       if (await this.repo.hasIssuedCreditNotes(tx, id)) {
@@ -444,7 +467,10 @@ export class InvoicesService {
         ? partySnapshot(client)
         : { name: invoice.clientName, addressLines: [] })
     const content = await renderDocumentPdf({
-      title: "Invoice",
+      title:
+        invoice.kind === "standard"
+          ? "Invoice"
+          : INVOICE_KIND_LABELS[invoice.kind],
       number: invoice.number,
       stamp:
         invoice.status === "draft"
@@ -480,6 +506,7 @@ export class InvoicesService {
       total: invoice.total,
       amountPaid: invoice.amountPaid,
       amountCredited: invoice.amountCredited,
+      amountApplied: invoice.amountApplied,
       amountDue: invoice.amountDue,
       notes: invoice.notes,
       terms: invoice.terms,

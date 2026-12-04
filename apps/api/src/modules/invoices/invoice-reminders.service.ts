@@ -7,6 +7,7 @@ import type { RequestContextStore } from "../../common/context/request-context.j
 import { InjectDb, type Database } from "../../core/database/database.module.js"
 import { addDays, todayIn } from "../documents/party-snapshot.js"
 import { InvoicesService } from "./invoices.service.js"
+import { invoiceSettledSql } from "./invoice-balance.js"
 
 /** A reminder missed by up to this many days (e.g. worker downtime) still goes out. */
 export const REMINDER_CATCH_UP_DAYS = 2
@@ -102,7 +103,7 @@ export class InvoiceRemindersService {
           eq(invoices.status, "issued"),
           eq(invoices.remindersPaused, false),
           isNotNull(invoices.dueDate),
-          sql`${invoices.total} > ${invoices.amountPaid} + ${invoices.amountCredited}`,
+          sql`${invoices.total} > ${invoiceSettledSql}`,
           // Due dates that some offset maps into the window ending today.
           gte(
             invoices.dueDate,

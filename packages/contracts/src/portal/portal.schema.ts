@@ -65,6 +65,8 @@ export const portalMeSchema = z.object({
     overdueInvoices: z.number().int(),
     quotesAwaitingReply: z.number().int(),
     contractsAwaitingSignature: z.number().int(),
+    /** Prepaid credit with the business, per currency (ADR-0029). */
+    credit: z.array(amountSchema),
   }),
 })
 export type PortalMe = z.infer<typeof portalMeSchema>
@@ -100,6 +102,8 @@ export const portalInvoiceSummarySchema = z.object({
   amountPaid: z.number().int(),
   /** Issued credit notes applied to the balance. */
   amountCredited: z.number().int(),
+  /** Prepaid credit used on it (ADR-0029). */
+  amountApplied: z.number().int(),
   amountDue: z.number().int(),
 })
 export type PortalInvoiceSummary = z.infer<typeof portalInvoiceSummarySchema>

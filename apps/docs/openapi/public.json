@@ -6110,6 +6110,10 @@
                   "type": "string",
                   "enum": ["draft", "issued", "void"]
                 },
+                "kind": {
+                  "type": "string",
+                  "enum": ["standard", "retainer", "deposit"]
+                },
                 "paymentStatus": {
                   "type": "string",
                   "enum": ["unpaid", "partially_paid", "paid"]
@@ -6223,6 +6227,11 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "amountApplied": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 "amountDue": {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -6243,6 +6252,7 @@
                 "id",
                 "number",
                 "status",
+                "kind",
                 "paymentStatus",
                 "displayStatus",
                 "isOverdue",
@@ -6260,6 +6270,7 @@
                 "total",
                 "amountPaid",
                 "amountCredited",
+                "amountApplied",
                 "amountDue",
                 "createdAt",
                 "updatedAt"
@@ -6299,6 +6310,10 @@
           "status": {
             "type": "string",
             "enum": ["draft", "issued", "void"]
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["standard", "retainer", "deposit"]
           },
           "paymentStatus": {
             "type": "string",
@@ -6409,6 +6424,11 @@
             "maximum": 9007199254740991
           },
           "amountCredited": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "amountApplied": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -6672,6 +6692,7 @@
           "id",
           "number",
           "status",
+          "kind",
           "paymentStatus",
           "displayStatus",
           "isOverdue",
@@ -6689,6 +6710,7 @@
           "total",
           "amountPaid",
           "amountCredited",
+          "amountApplied",
           "amountDue",
           "createdAt",
           "updatedAt",
@@ -7037,6 +7059,9 @@
                   "maximum": 9007199254740991,
                   "nullable": true
                 },
+                "autoApplyCredit": {
+                  "type": "boolean"
+                },
                 "notes": {
                   "type": "string",
                   "nullable": true
@@ -7079,6 +7104,7 @@
                 "country",
                 "currency",
                 "paymentTermsDays",
+                "autoApplyCredit",
                 "notes",
                 "status",
                 "archivedAt",
@@ -7173,6 +7199,9 @@
             "maximum": 9007199254740991,
             "nullable": true
           },
+          "autoApplyCredit": {
+            "type": "boolean"
+          },
           "notes": {
             "type": "string",
             "nullable": true
@@ -7263,6 +7292,7 @@
           "country",
           "currency",
           "paymentTermsDays",
+          "autoApplyCredit",
           "notes",
           "status",
           "archivedAt",
@@ -7349,6 +7379,9 @@
             "type": "string",
             "maxLength": 5000,
             "nullable": true
+          },
+          "autoApplyCredit": {
+            "type": "boolean"
           },
           "addressLine1": {
             "type": "string",
@@ -7449,6 +7482,9 @@
             "maximum": 9007199254740991,
             "nullable": true
           },
+          "autoApplyCredit": {
+            "type": "boolean"
+          },
           "notes": {
             "type": "string",
             "nullable": true
@@ -7491,6 +7527,7 @@
           "country",
           "currency",
           "paymentTermsDays",
+          "autoApplyCredit",
           "notes",
           "status",
           "archivedAt",
@@ -7575,6 +7612,9 @@
             "type": "string",
             "maxLength": 5000,
             "nullable": true
+          },
+          "autoApplyCredit": {
+            "type": "boolean"
           },
           "addressLine1": {
             "type": "string",
@@ -10555,6 +10595,11 @@
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             },
+            "amountApplied": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
             "currency": {
               "type": "string"
             },
@@ -10571,6 +10616,7 @@
             "total",
             "amountPaid",
             "amountCredited",
+            "amountApplied",
             "currency",
             "dueDate"
           ],
@@ -11490,6 +11536,12 @@
           "billable": {
             "default": false,
             "type": "boolean"
+          },
+          "receiptFileId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
           }
         },
         "required": ["spentOn", "amount"]
@@ -11593,6 +11645,10 @@
           "status": {
             "type": "string",
             "enum": ["draft", "issued", "void"]
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["standard", "retainer", "deposit"]
           },
           "paymentStatus": {
             "type": "string",
@@ -11703,6 +11759,11 @@
             "maximum": 9007199254740991
           },
           "amountCredited": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "amountApplied": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -11966,6 +12027,7 @@
           "id",
           "number",
           "status",
+          "kind",
           "paymentStatus",
           "displayStatus",
           "isOverdue",
@@ -11983,6 +12045,7 @@
           "total",
           "amountPaid",
           "amountCredited",
+          "amountApplied",
           "amountDue",
           "createdAt",
           "updatedAt",

@@ -10,6 +10,7 @@ import { DocumentsModule } from "../documents/documents.module.js"
 import { InvoicesModule } from "../invoices/invoices.module.js"
 import { WorkspaceProfileModule } from "../workspace/workspace-profile.module.js"
 import { FilesModule } from "../files/files.module.js"
+import { ClientCreditLedgerModule } from "../client-credit/client-credit-ledger.module.js"
 import { PaymentProofsController } from "./payment-proofs.controller.js"
 import { PaymentProofsService } from "./payment-proofs.service.js"
 import { PaymentsController } from "./payments.controller.js"
@@ -28,6 +29,7 @@ import { PaymentsService } from "./payments.service.js"
     InvoicesModule,
     WorkspaceProfileModule,
     FilesModule,
+    ClientCreditLedgerModule,
   ],
   controllers: [PaymentsController, PaymentProofsController],
   providers: [PaymentsRepository, PaymentsService, PaymentProofsService],

@@ -8,6 +8,7 @@ import {
   NotFoundException,
 } from "@nestjs/common"
 import {
+  invoiceDue,
   invoiceState,
   type PortalContract,
   type PortalContractSummary,
@@ -20,6 +21,7 @@ import {
   type PortalWorkspace,
   type SubmitPaymentProofInput,
 } from "@workspace/contracts"
+import { ClientCreditLedger } from "../client-credit/client-credit-ledger.js"
 import {
   portalResponseEmail,
   portalSignInEmail,
@@ -74,7 +76,8 @@ export class PortalService {
     private readonly contracts: ContractsService,
     private readonly payments: PaymentsService,
     private readonly paymentAccounts: PaymentAccountsService,
-    private readonly paymentProofs: PaymentProofsService
+    private readonly paymentProofs: PaymentProofsService,
+    private readonly credit: ClientCreditLedger
   ) {}
 
   // ── Public ───────────────────────────────────────────
@@ -180,13 +183,15 @@ export class PortalService {
 
   async me(): Promise<PortalMe> {
     const { ws, client } = this.scope
-    const [workspace, name, invoices, quotes, contracts] = await Promise.all([
-      this.branding(),
-      this.repo.clientName(ws, client),
-      this.listInvoices(),
-      this.listQuotes(),
-      this.listContracts(),
-    ])
+    const [workspace, name, invoices, quotes, contracts, credit] =
+      await Promise.all([
+        this.branding(),
+        this.repo.clientName(ws, client),
+        this.listInvoices(),
+        this.listQuotes(),
+        this.listContracts(),
+        this.credit.balances(client),
+      ])
     const open = invoices.filter((i) =>
       ["open", "overdue", "partially_paid"].includes(i.status)
     )
@@ -207,6 +212,7 @@ export class PortalService {
         quotesAwaitingReply: quotes.filter((q) => q.status === "sent").length,
         contractsAwaitingSignature: contracts.filter((c) => c.status === "sent")
           .length,
+        credit: credit.filter((c) => c.amount > 0),
       },
     }
   }
@@ -240,10 +246,8 @@ export class PortalService {
         total: i.total,
         amountPaid: i.amountPaid,
         amountCredited: i.amountCredited,
-        amountDue:
-          i.status === "void"
-            ? 0
-            : Math.max(0, i.total - i.amountPaid - i.amountCredited),
+        amountApplied: i.amountApplied,
+        amountDue: i.status === "void" ? 0 : invoiceDue(i),
       }
     })
   }
@@ -319,6 +323,7 @@ export class PortalService {
       total: i.total,
       amountPaid: i.amountPaid,
       amountCredited: i.amountCredited,
+      amountApplied: i.amountApplied,
       amountDue: i.status === "void" ? 0 : i.amountDue,
       subtotal: i.subtotal,
       discount: i.discount,

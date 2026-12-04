@@ -1,6 +1,6 @@
 "use client"
 
-import type { Invoice } from "@workspace/contracts"
+import { INVOICE_KIND_LABELS, type Invoice } from "@workspace/contracts"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog"
+import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -36,6 +37,11 @@ import { toast } from "sonner"
 import { DocumentSheet, toParty } from "@/components/documents/document-sheet"
 import { SendDialog } from "@/components/documents/send-dialog"
 import { usePermissions } from "@/components/permissions/can"
+import {
+  ApplyCreditDialog,
+  useClientCredit,
+  useReleaseCredit,
+} from "@/features/client-credit"
 import { useClient } from "@/features/clients"
 import { CreditNoteDialog, InvoiceCreditNotes } from "@/features/credit-notes"
 import { useHasPaymentMethodFor } from "@/features/payment-accounts"
@@ -89,10 +95,23 @@ function InvoiceDetailView({ invoice }: { invoice: Invoice }) {
   const voidInvoice = useVoidInvoice(invoice.id)
   const remove = useDeleteInvoice(invoice.id)
   const [dialog, setDialog] = React.useState<
-    "issue" | "delete" | "void" | "send" | "pay" | "credit" | null
+    | "issue"
+    | "delete"
+    | "void"
+    | "send"
+    | "pay"
+    | "credit"
+    | "use-credit"
+    | "release-credit"
+    | null
   >(null)
   const [voidReason, setVoidReason] = React.useState("")
   const locale = profile.data?.locale
+  const clientCredit = useClientCredit(invoice.clientId)
+  const release = useReleaseCredit(invoice.id)
+  const creditAvailable =
+    clientCredit.data?.balances.find((b) => b.currency === invoice.currency)
+      ?.amount ?? 0
   const draft = invoice.status === "draft"
   const issued = invoice.status === "issued"
   // Clients only see payment methods that take the invoice's currency.
@@ -131,7 +150,16 @@ function InvoiceDetailView({ invoice }: { invoice: Invoice }) {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={invoice.number ?? "Draft invoice"}
-        badge={<InvoiceStatusBadge status={invoice.displayStatus} />}
+        badge={
+          <span className="flex items-center gap-2">
+            <InvoiceStatusBadge status={invoice.displayStatus} />
+            {invoice.kind !== "standard" ? (
+              <Badge variant="outline">
+                {INVOICE_KIND_LABELS[invoice.kind]}
+              </Badge>
+            ) : null}
+          </span>
+        }
         meta={
           <>
             {invoice.title ? (
@@ -199,6 +227,18 @@ function InvoiceDetailView({ invoice }: { invoice: Invoice }) {
                   Record payment
                 </Button>
               ) : null}
+              {issued &&
+              invoice.kind === "standard" &&
+              invoice.amountDue > 0 &&
+              creditAvailable > 0 &&
+              can("payment.record") ? (
+                <Button
+                  variant="outline"
+                  onClick={() => setDialog("use-credit")}
+                >
+                  Use credit
+                </Button>
+              ) : null}
               {issued && can("invoice.send") ? (
                 <Button onClick={() => setDialog("send")}>
                   {invoice.lastSentAt ? "Send again" : "Send"}
@@ -229,7 +269,17 @@ function InvoiceDetailView({ invoice }: { invoice: Invoice }) {
                     </DropdownMenuItem>
                   ) : null}
                   {issued &&
+                  invoice.amountApplied > 0 &&
+                  can("payment.record") ? (
+                    <DropdownMenuItem
+                      onClick={() => setDialog("release-credit")}
+                    >
+                      Remove credit
+                    </DropdownMenuItem>
+                  ) : null}
+                  {issued &&
                   invoice.amountPaid === 0 &&
+                  invoice.amountApplied === 0 &&
                   !invoice.creditNotes.some((c) => c.status === "issued") &&
                   can("invoice.void") ? (
                     <DropdownMenuItem
@@ -292,6 +342,9 @@ function InvoiceDetailView({ invoice }: { invoice: Invoice }) {
                 ...(invoice.amountCredited > 0
                   ? [{ label: "Credited", amount: invoice.amountCredited }]
                   : []),
+                ...(invoice.amountApplied > 0
+                  ? [{ label: "Credit applied", amount: invoice.amountApplied }]
+                  : []),
                 {
                   label: "Amount due",
                   amount: invoice.amountDue,
@@ -330,6 +383,48 @@ function InvoiceDetailView({ invoice }: { invoice: Invoice }) {
           locale={locale}
         />
       ) : null}
+
+      {issued ? (
+        <ApplyCreditDialog
+          open={dialog === "use-credit"}
+          onOpenChange={(o) => setDialog(o ? "use-credit" : null)}
+          invoice={invoice}
+          available={creditAvailable}
+          locale={locale}
+        />
+      ) : null}
+
+      <AlertDialog
+        open={dialog === "release-credit"}
+        onOpenChange={(o) => !o && setDialog(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Remove the credit from this invoice?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              The credit used on it goes back to the client&apos;s balance and
+              the amount due goes up by the same amount.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                release.mutate(undefined, {
+                  onSuccess: () =>
+                    toast.success("Credit returned to the client"),
+                  onError: (e) => toast.error(errorMessage(e)),
+                })
+                setDialog(null)
+              }}
+            >
+              Remove credit
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <RecordPaymentDialog
         open={dialog === "pay"}

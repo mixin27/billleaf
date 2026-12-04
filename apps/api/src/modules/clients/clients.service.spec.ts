@@ -29,6 +29,7 @@ const row = (over: Partial<ClientRow> = {}): ClientRow => ({
   currency: null,
   paymentTermsDays: null,
   notes: null,
+  autoApplyCredit: false,
   archivedAt: null,
   createdAt: now,
   updatedAt: now,

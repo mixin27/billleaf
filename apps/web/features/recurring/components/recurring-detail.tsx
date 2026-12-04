@@ -1,6 +1,10 @@
 "use client"
 
-import { describeRecurrence, type RecurringInvoice } from "@workspace/contracts"
+import {
+  describeRecurrence,
+  invoiceSettled,
+  type RecurringInvoice,
+} from "@workspace/contracts"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -227,7 +231,7 @@ function RecurringDetailView({ schedule: r }: { schedule: RecurringInvoice }) {
                     </TableCell>
                     <TableCell className="text-muted-foreground capitalize">
                       {inv.status === "issued" &&
-                      inv.amountPaid + inv.amountCredited >= inv.total
+                      invoiceSettled(inv) >= inv.total
                         ? "paid"
                         : inv.status}
                     </TableCell>

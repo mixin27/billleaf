@@ -35,6 +35,11 @@ import {
   toast,
 } from "@/components/ui"
 import { Radius, Space } from "@/constants/theme"
+import {
+  useApplyCredit,
+  useClientCredit,
+  useReleaseCredit,
+} from "@/features/client-credit"
 import { useDashboard } from "@/features/dashboard"
 import {
   INVOICE_STATUS_LABELS,
@@ -86,6 +91,11 @@ export default function InvoiceScreen() {
   const [refreshing, setRefreshing] = React.useState(false)
 
   const inv = invoice.data
+  const credit = useClientCredit(inv?.clientId, can("payment.read"))
+  const applyCredit = useApplyCredit(id)
+  const releaseCredit = useReleaseCredit(id)
+  const creditAvailable =
+    credit.data?.balances.find((b) => b.currency === inv?.currency)?.amount ?? 0
   // Clients only see payment methods that take the invoice's currency.
   const canPay = useHasPaymentMethodFor(inv?.currency)
   const noWayToPay =
@@ -167,6 +177,40 @@ export default function InvoiceScreen() {
         : { kind: "invoice", invoiceId: id },
     })
 
+  // Use as much credit as the invoice can take (ADR-0029).
+  const spendCredit = async () => {
+    if (!inv) return
+    const amount = Math.min(creditAvailable, inv.amountDue)
+    const ok = await confirm({
+      title: `Use ${money(amount)} of credit?`,
+      message:
+        "It lowers the amount due. It isn't a payment, so no receipt is made.",
+      confirmLabel: "Use credit",
+    })
+    if (!ok) return
+    applyCredit.mutate(amount, {
+      onSuccess: (i) =>
+        toast.success(
+          i.amountDue > 0 ? "Credit used" : "Credit used · invoice paid"
+        ),
+      onError: (e) => toast.error(errorMessage(e)),
+    })
+  }
+
+  const removeCredit = async () => {
+    const ok = await confirm({
+      title: "Remove the credit?",
+      message:
+        "It goes back to the client's balance and the amount due goes up.",
+      confirmLabel: "Remove",
+    })
+    if (!ok) return
+    releaseCredit.mutate(undefined, {
+      onSuccess: () => toast.success("Credit returned to the client"),
+      onError: (e) => toast.error(errorMessage(e)),
+    })
+  }
+
   const recordPayment = () =>
     router.push({ pathname: "/payment-new", params: { invoiceId: id } })
 
@@ -183,6 +227,28 @@ export default function InvoiceScreen() {
         label: "Email client",
         icon: "mail",
         onPress: () => email(),
+      })
+    if (
+      inv?.status === "issued" &&
+      inv.kind === "standard" &&
+      inv.amountDue > 0 &&
+      creditAvailable > 0 &&
+      can("payment.record")
+    )
+      actions.push({
+        label: `Use credit (${money(creditAvailable)})`,
+        icon: "payment",
+        onPress: () => void spendCredit(),
+      })
+    if (
+      inv?.status === "issued" &&
+      inv.amountApplied > 0 &&
+      can("payment.record")
+    )
+      actions.push({
+        label: "Remove credit",
+        icon: "close",
+        onPress: () => void removeCredit(),
       })
     if (can("invoice.create"))
       actions.push({
@@ -310,6 +376,12 @@ export default function InvoiceScreen() {
                   <Total
                     label="Credited"
                     value={`−${money(inv.amountCredited)}`}
+                  />
+                ) : null}
+                {inv.amountApplied ? (
+                  <Total
+                    label="Credit applied"
+                    value={`−${money(inv.amountApplied)}`}
                   />
                 ) : null}
                 {inv.status === "issued" ? (

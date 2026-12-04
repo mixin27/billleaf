@@ -1,4 +1,5 @@
 import {
+  CLIENT_CREDIT_KIND_LABELS,
   type ClientContact,
   type ClientDetail,
   formatMoney,
@@ -41,6 +42,7 @@ import {
   toast,
 } from "@/components/ui"
 import { Space } from "@/constants/theme"
+import { useClientCredit } from "@/features/client-credit"
 import { useClient } from "@/features/clients"
 import { useContracts } from "@/features/contracts"
 import { useDashboard } from "@/features/dashboard"
@@ -88,6 +90,7 @@ export default function ClientScreen() {
   const projects = useProjects({ clientId: id }, can("project.read"))
   const quotes = useQuotes("all", id, can("quote.read"))
   const contracts = useContracts("all", id, can("contract.read"))
+  const credit = useClientCredit(id, can("payment.read"))
   const profile = useWorkspaceProfile().data
   const today = useDashboard().data?.today
   const locale =
@@ -298,6 +301,59 @@ export default function ClientScreen() {
                 <ListGroup>
                   {c.contacts.map((p) => (
                     <Contact key={p.id} contact={p} />
+                  ))}
+                </ListGroup>
+              </View>
+            ) : null}
+
+            {credit.data?.entries.length ? (
+              <View>
+                <SectionHeader title="Credit" />
+                <ListGroup>
+                  {credit.data.balances
+                    .filter((b) => b.amount !== 0)
+                    .map((b) => (
+                      <ListItem
+                        key={b.currency}
+                        title={`Available (${b.currency})`}
+                        subtitle={
+                          credit.data.autoApplyCredit
+                            ? "Used automatically on new invoices"
+                            : undefined
+                        }
+                        trailing={
+                          <Text variant="headline" numeric>
+                            {formatMoney(b, locale)}
+                          </Text>
+                        }
+                      />
+                    ))}
+                  {credit.data.entries.slice(0, 5).map((e) => (
+                    <ListItem
+                      key={e.id}
+                      title={`${CLIENT_CREDIT_KIND_LABELS[e.kind]}${e.invoiceNumber ? ` · ${e.invoiceNumber}` : ""}`}
+                      subtitle={[
+                        new Date(e.createdAt).toLocaleDateString(locale),
+                        e.note,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      trailing={
+                        <Text numeric tone={e.amount < 0 ? "muted" : undefined}>
+                          {`${e.amount > 0 ? "+" : ""}${formatMoney(e, locale)}`}
+                        </Text>
+                      }
+                      onPress={
+                        e.invoiceId
+                          ? () =>
+                              router.push({
+                                pathname: "/invoice/[id]",
+                                params: { id: e.invoiceId! },
+                              })
+                          : undefined
+                      }
+                      chevron={Boolean(e.invoiceId)}
+                    />
                   ))}
                 </ListGroup>
               </View>

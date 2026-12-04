@@ -30,7 +30,7 @@ import { createZodDto, ZodResponse } from "nestjs-zod"
 import { RequirePermission } from "../../common/decorators/require-permission.decorator.js"
 import { InvoicesService } from "./invoices.service.js"
 
-class InvoiceDto extends createZodDto(invoiceSchema) {}
+export class InvoiceDto extends createZodDto(invoiceSchema) {}
 class InvoiceListDto extends createZodDto(invoiceListSchema) {}
 class CreateInvoiceDto extends createZodDto(createInvoiceSchema) {}
 class UpdateInvoiceDto extends createZodDto(updateInvoiceSchema) {}

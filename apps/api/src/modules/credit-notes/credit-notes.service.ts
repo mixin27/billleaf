@@ -274,6 +274,7 @@ export class CreditNotesService {
         total: invoice.total,
         amountPaid: invoice.amountPaid,
         amountCredited: invoice.amountCredited,
+        amountApplied: invoice.amountApplied,
       })
 
       const client = invoice.clientSnapshot

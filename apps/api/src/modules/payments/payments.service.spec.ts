@@ -89,7 +89,11 @@ function setup(
     { record: vi.fn() } as never,
     { get: vi.fn().mockResolvedValue({ amountDue: 0 }) } as never,
     { emit: vi.fn() } as never,
-    { publish: vi.fn() } as never
+    { publish: vi.fn() } as never,
+    {
+      paymentRecorded: vi.fn(),
+      paymentReversed: vi.fn(),
+    } as never
   )
   return { service, repo, invoices, numbering, tx }
 }

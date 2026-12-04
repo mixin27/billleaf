@@ -7,6 +7,7 @@ import {
   lineItemSchema,
   partySnapshotSchema,
 } from "../documents/line-items.js"
+import { invoiceDue } from "../invoices/invoices.schema.js"
 
 /**
  * Credit notes correct an issued invoice without editing it. They're issued
@@ -102,9 +103,10 @@ export function splitCredit(p: {
   total: number
   amountPaid: number
   amountCredited: number
+  amountApplied?: number
 }): { applied: number; refund: number; creditable: number } {
   const creditable = Math.max(0, p.total - p.amountCredited)
-  const owed = Math.max(0, p.total - p.amountPaid - p.amountCredited)
+  const owed = invoiceDue(p)
   const applied = Math.min(p.credit, owed)
   return { applied, refund: p.credit - applied, creditable }
 }

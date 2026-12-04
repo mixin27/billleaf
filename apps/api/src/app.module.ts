@@ -19,6 +19,7 @@ import { ClientsModule } from "./modules/clients/clients.module.js"
 import { DashboardModule } from "./modules/dashboard/dashboard.module.js"
 import { InvoicesModule } from "./modules/invoices/invoices.module.js"
 import { PaymentsModule } from "./modules/payments/payments.module.js"
+import { ClientCreditModule } from "./modules/client-credit/client-credit.module.js"
 import { ProjectsModule } from "./modules/projects/projects.module.js"
 import { AdminModule } from "./admin/admin.module.js"
 import { PaymentAccountsModule } from "./modules/payment-accounts/payment-accounts.module.js"
@@ -66,6 +67,7 @@ import { WorkspaceProfileModule } from "./modules/workspace/workspace-profile.mo
     CreditNotesModule,
     RecurringModule,
     PaymentsModule,
+    ClientCreditModule,
     ExpensesModule,
     CashbookModule,
     ReceiptScanModule,
