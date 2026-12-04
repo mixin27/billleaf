@@ -21,5 +21,6 @@ import { CashbookService } from "./cashbook.service.js"
     CashbookReportsService,
     CashbookImportService,
   ],
+  exports: [CashbookAccess],
 })
 export class CashbookModule {}

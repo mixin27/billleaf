@@ -24,6 +24,8 @@ type Plan = {
     storageMb: number | null
     /** Active (not archived) cashbooks. */
     cashbooks: number | null
+    /** Receipts read by AI this month (ADR-0028). */
+    receiptScansPerMonth: number | null
   }
   features: {
     customBranding: boolean
@@ -48,6 +50,7 @@ export const PLANS = {
       invoicesPerMonth: 10,
       storageMb: 100,
       cashbooks: 2,
+      receiptScansPerMonth: 5,
     },
     features: {
       customBranding: false,
@@ -69,6 +72,7 @@ export const PLANS = {
       invoicesPerMonth: null,
       storageMb: 5_000,
       cashbooks: null,
+      receiptScansPerMonth: 100,
     },
     features: {
       customBranding: true,
@@ -90,6 +94,7 @@ export const PLANS = {
       invoicesPerMonth: null,
       storageMb: 50_000,
       cashbooks: null,
+      receiptScansPerMonth: 500,
     },
     features: {
       customBranding: true,
@@ -112,6 +117,7 @@ export const LIMIT_LABELS: Record<LimitKey, string> = {
   invoicesPerMonth: "issued invoices per month",
   storageMb: "MB of file storage",
   cashbooks: "cashbooks",
+  receiptScansPerMonth: "receipt scans per month",
 }
 export const FEATURE_LABELS: Record<FeatureKey, string> = {
   customBranding: "Your logo and colours on documents",
@@ -199,6 +205,7 @@ const usage = z.object({
   invoicesPerMonth: z.number().int(),
   storageMb: z.number(),
   cashbooks: z.number().int(),
+  receiptScansPerMonth: z.number().int(),
 })
 
 export const billingOverviewSchema = z.object({

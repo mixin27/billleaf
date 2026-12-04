@@ -45,6 +45,7 @@ import { offsetOf, orderBy, type PageArgs } from "../../common/pagination.js"
 import { InjectDb, type Database } from "../../core/database/database.module.js"
 import { StorageService } from "../../core/storage/storage.service.js"
 import { AuditService } from "../../iam/audit/audit.service.js"
+import { ScannedFiles } from "../files/scanned-files.service.js"
 import { FilesService } from "../files/files.service.js"
 import { InvoicesService } from "../invoices/invoices.service.js"
 import { WorkspaceProfileService } from "../workspace/workspace-profile.service.js"
@@ -75,7 +76,8 @@ export class ExpensesService {
     private readonly storage: StorageService,
     private readonly profile: WorkspaceProfileService,
     private readonly invoices: InvoicesService,
-    private readonly audit: AuditService
+    private readonly audit: AuditService,
+    private readonly scanned: ScannedFiles
   ) {}
 
   private scope(): SQL {
@@ -335,6 +337,12 @@ export class ExpensesService {
       input.currency ??
       clientCurrency ??
       (await this.profile.get()).defaultCurrency
+    // A receipt saved by a scan (ADR-0028), attached now.
+    if (input.receiptFileId)
+      await this.scanned.assertClaimable(
+        [input.receiptFileId],
+        "expense_receipt"
+      )
     const [row] = await this.db
       .insert(expenses)
       .values({
@@ -351,6 +359,7 @@ export class ExpensesService {
         clientId: input.clientId ?? null,
         projectId: input.projectId ?? null,
         billable: Boolean(input.clientId) && (input.billable ?? false),
+        receiptFileId: input.receiptFileId ?? null,
         createdByMemberId: this.ctx.memberId,
       })
       .returning({ id: expenses.id })

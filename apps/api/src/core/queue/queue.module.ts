@@ -21,6 +21,8 @@ export const QUEUES = {
    * limited. Separate from `email` so sign-in emails never wait behind it.
    */
   broadcasts: "broadcasts",
+  /** Daily removal of receipt-scan files that were never attached (ADR-0028). */
+  files: "files",
 } as const
 
 /**
@@ -51,7 +53,8 @@ export const QUEUES = {
       { name: QUEUES.webhooks },
       { name: QUEUES.push },
       { name: QUEUES.portfolio },
-      { name: QUEUES.broadcasts }
+      { name: QUEUES.broadcasts },
+      { name: QUEUES.files }
     ),
   ],
   exports: [BullModule],

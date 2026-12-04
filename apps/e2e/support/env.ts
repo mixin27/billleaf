@@ -36,6 +36,7 @@ export const apiEnv: Record<string, string> = {
   // The admin portal journeys (admin-emails, notices).
   PLATFORM_ADMIN_EMAILS: "platform.admin@e2e.test,notices.admin@e2e.test",
   STATUS_URL: "https://status.example.test",
+  RECEIPT_SCANNER: "fake",
   // One browser makes every request from one IP.
   THROTTLE_LIMIT: "100000",
   PDF_FONT_CACHE_DIR: fileURLToPath(

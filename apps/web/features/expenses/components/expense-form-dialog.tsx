@@ -6,6 +6,7 @@ import {
   type Expense,
   type ExpensePaymentMethod,
   fromMinorUnits,
+  type ReceiptScan,
   toMinorUnits,
 } from "@workspace/contracts"
 import { Button } from "@workspace/ui/components/button"
@@ -36,6 +37,11 @@ import { CurrencySelect } from "@/components/form/currency-select"
 import { Field } from "@/components/form/field"
 import { useClients } from "@/features/clients"
 import { useProjects } from "@/features/projects"
+import {
+  FromReceipt,
+  ScanReceiptButton,
+  ScanWarnings,
+} from "@/features/receipt-scan"
 import { useWorkspaceProfile } from "@/features/workspace"
 import { errorMessage } from "@/lib/api"
 
@@ -86,6 +92,10 @@ export function ExpenseFormDialog({
   const [billable, setBillable] = React.useState(false)
   const [file, setFile] = React.useState<File | null>(null)
   const fileInput = React.useRef<HTMLInputElement>(null)
+  // A scanned receipt (ADR-0028): already saved, attached on save.
+  const [scanned, setScanned] = React.useState<ReceiptScan | null>(null)
+  const [filled, setFilled] = React.useState<ReadonlySet<string>>(new Set())
+  const tag = (field: string) => <FromReceipt show={filled.has(field)} />
 
   React.useEffect(() => {
     if (!open) return
@@ -107,7 +117,35 @@ export function ExpenseFormDialog({
     setProjectId(expense?.projectId ?? NONE)
     setBillable(expense?.billable ?? Boolean(defaultClientId))
     setFile(null)
+    setScanned(null)
+    setFilled(new Set())
   }, [open, expense, today, defaultClientId])
+
+  /** Fill the form from a scan; only what was read, for review. */
+  const applyScan = (scan: ReceiptScan) => {
+    const f = scan.fields
+    const got = new Set<string>()
+    const cur = f.currency ?? effectiveCurrency
+    const fill = (key: string, value: unknown, set: () => void) => {
+      if (value === null || value === undefined) return
+      set()
+      got.add(key)
+    }
+    fill("date", f.date, () => setSpentOn(f.date!))
+    fill("vendor", f.vendor, () => setVendor(f.vendor!))
+    fill("amount", f.amount, () => setAmount(fromMinorUnits(f.amount!, cur)))
+    fill("tax", f.taxAmount, () => setTax(fromMinorUnits(f.taxAmount!, cur)))
+    fill("currency", f.currency, () => setCurrency(f.currency))
+    fill("category", f.categoryId, () => setCategoryId(f.categoryId!))
+    fill("method", f.paymentMethod, () => setMethod(f.paymentMethod!))
+    fill("reference", f.reference, () => setReference(f.reference!))
+    fill("notes", f.description, () => setDescription(f.description!))
+    setFile(null)
+    setScanned(scan)
+    setFilled(got)
+    if (got.size > 0 && scan.warnings.length === 0)
+      toast.success("Filled from the receipt. Check it before saving.")
+  }
 
   const clientOptions = clients.data?.items ?? []
   const client = clientOptions.find((c) => c.id === clientId)
@@ -151,6 +189,9 @@ export function ExpenseFormDialog({
         paymentMethod: method,
         reference,
         projectId: projectId === NONE ? null : projectId,
+        ...(scanned && !file && !expense
+          ? { receiptFileId: scanned.fileId }
+          : {}),
       })
       if (file) await upload.mutateAsync({ id: saved.id, file })
       toast.success(expense ? "Expense saved" : "Expense recorded")
@@ -181,7 +222,16 @@ export function ExpenseFormDialog({
             void submit()
           }}
         >
-          <Field label="Date" htmlFor="ex-date">
+          {!expense ? (
+            <div className="grid gap-2 sm:col-span-2">
+              <ScanReceiptButton
+                target={{ kind: "expense" }}
+                onScanned={applyScan}
+              />
+              {scanned ? <ScanWarnings warnings={scanned.warnings} /> : null}
+            </div>
+          ) : null}
+          <Field label="Date" htmlFor="ex-date" badge={tag("date")}>
             <DateInput
               id="ex-date"
               required
@@ -189,7 +239,12 @@ export function ExpenseFormDialog({
               onChange={(v) => setSpentOn(v)}
             />
           </Field>
-          <Field label="Vendor" htmlFor="ex-vendor" hint="Who you paid.">
+          <Field
+            label="Vendor"
+            htmlFor="ex-vendor"
+            hint="Who you paid."
+            badge={tag("vendor")}
+          >
             <Input
               id="ex-vendor"
               autoFocus
@@ -201,6 +256,7 @@ export function ExpenseFormDialog({
           <Field
             label={`Amount (${effectiveCurrency})`}
             htmlFor="ex-amount"
+            badge={tag("amount")}
             error={
               !locked && amount && amountInvalid
                 ? "Enter a valid amount"
@@ -220,6 +276,7 @@ export function ExpenseFormDialog({
             label="Of which tax"
             htmlFor="ex-tax"
             hint="Optional, for the tax summary."
+            badge={tag("tax")}
             error={!locked && tax && taxInvalid ? "Check the tax" : undefined}
           >
             <Input
@@ -230,7 +287,7 @@ export function ExpenseFormDialog({
               onChange={(e) => setTax(e.target.value)}
             />
           </Field>
-          <Field label="Category" htmlFor="ex-category">
+          <Field label="Category" htmlFor="ex-category" badge={tag("category")}>
             <Select
               items={{
                 [NONE]: "No category",
@@ -256,7 +313,7 @@ export function ExpenseFormDialog({
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Currency" htmlFor="ex-currency">
+          <Field label="Currency" htmlFor="ex-currency" badge={tag("currency")}>
             <CurrencySelect
               id="ex-currency"
               value={effectiveCurrency}
@@ -264,7 +321,7 @@ export function ExpenseFormDialog({
               onChange={(v) => setCurrency(v)}
             />
           </Field>
-          <Field label="Paid with" htmlFor="ex-method">
+          <Field label="Paid with" htmlFor="ex-method" badge={tag("method")}>
             <Select
               items={EXPENSE_PAYMENT_METHOD_LABELS}
               value={method}
@@ -286,6 +343,7 @@ export function ExpenseFormDialog({
             label="Reference"
             htmlFor="ex-ref"
             hint="Receipt or transaction no."
+            badge={tag("reference")}
           >
             <Input
               id="ex-ref"
@@ -363,7 +421,12 @@ export function ExpenseFormDialog({
               </span>
             </Label>
           </div>
-          <Field label="Notes" htmlFor="ex-notes" className="sm:col-span-2">
+          <Field
+            label="Notes"
+            htmlFor="ex-notes"
+            className="sm:col-span-2"
+            badge={tag("notes")}
+          >
             <Textarea
               id="ex-notes"
               rows={2}
@@ -394,11 +457,15 @@ export function ExpenseFormDialog({
                 size="sm"
                 onClick={() => fileInput.current?.click()}
               >
-                {file || expense?.receipt ? "Replace" : "Attach receipt"}
+                {file || scanned || expense?.receipt
+                  ? "Replace"
+                  : "Attach receipt"}
               </Button>
               <span className="min-w-0 truncate text-sm text-muted-foreground">
                 {file ? (
                   file.name
+                ) : scanned ? (
+                  `${scanned.filename} (scanned)`
                 ) : expense?.receipt ? (
                   <a
                     className="underline"

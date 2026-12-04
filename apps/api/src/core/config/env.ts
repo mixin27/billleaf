@@ -123,6 +123,16 @@ export const envSchema = z.object({
     .optional()
     .transform((v) => v || undefined),
 
+  // Receipt scanning with AI (ADR-0028). "off" hides the feature; "fake"
+  // returns fixed results (tests, CI); "anthropic" reads receipts with Claude.
+  RECEIPT_SCANNER: z.enum(["off", "fake", "anthropic"]).default("off"),
+  ANTHROPIC_API_KEY: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  /** Claude model for receipts (e.g. claude-haiku-5-5 for lower cost). */
+  RECEIPT_SCAN_MODEL: z.string().min(1).default("claude-opus-5-5"),
+
   SMTP_URL: z.string().default("smtp://127.0.0.1:1025"),
   EMAIL_FROM: z.string().default("Billleaf <no-reply@billleaf.local>"),
   /**

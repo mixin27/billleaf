@@ -7,6 +7,7 @@ import {
   type CashbookEntry,
   type CashbookEntryType,
   fromMinorUnits,
+  type ReceiptScan,
   toMinorUnits,
 } from "@workspace/contracts"
 import { Button } from "@workspace/ui/components/button"
@@ -33,6 +34,11 @@ import { toast } from "sonner"
 
 import { DateInput } from "@/components/form/date-input"
 import { Field } from "@/components/form/field"
+import {
+  FromReceipt,
+  ScanReceiptButton,
+  ScanWarnings,
+} from "@/features/receipt-scan"
 import { useWorkspaceProfile } from "@/features/workspace"
 import { errorMessage } from "@/lib/api"
 import { formatDate, money } from "@/lib/format"
@@ -95,6 +101,10 @@ export function EntryDialog({
   const [categoryId, setCategoryId] = React.useState(NONE)
   const [modeId, setModeId] = React.useState(NONE)
   const [files, setFiles] = React.useState<File[]>([])
+  // Receipts scanned with AI (ADR-0028): saved already, attached on save.
+  const [scans, setScans] = React.useState<ReceiptScan[]>([])
+  const [filled, setFilled] = React.useState<ReadonlySet<string>>(new Set())
+  const tag = (field: string) => <FromReceipt show={filled.has(field)} />
 
   const reset = React.useCallback(
     (keepPicks: boolean) => {
@@ -110,9 +120,48 @@ export function EntryDialog({
         setModeId(entry?.modeId ?? NONE)
       }
       setFiles([])
+      setScans([])
+      setFilled(new Set())
     },
     [entry, initialType, book.currency, tz]
   )
+
+  /** Fill the entry from a scan (only what was read), for review. */
+  const applyScan = (scan: ReceiptScan) => {
+    const f = scan.fields
+    const got = new Set<string>()
+    const sameCurrency = !f.currency || f.currency === book.currency
+    if (f.amount !== null && sameCurrency) {
+      setAmount(fromMinorUnits(f.amount, book.currency))
+      got.add("amount")
+    }
+    if (f.date) {
+      setDate(f.date)
+      got.add("date")
+    }
+    const remarkText = [f.vendor, f.description].filter(Boolean).join(" · ")
+    if (remarkText) {
+      setRemark(remarkText.slice(0, 500))
+      got.add("remark")
+    }
+    if (book.fields.contact && f.vendor) {
+      setContact(f.vendor.slice(0, 120))
+      got.add("contact")
+    }
+    if (book.fields.category && f.categoryId) {
+      setCategoryId(f.categoryId)
+      got.add("category")
+    }
+    if (book.fields.mode && f.modeId) {
+      setModeId(f.modeId)
+      got.add("mode")
+    }
+    setScans((prev) => [...prev, scan])
+    setFilled(got)
+    if (got.size > 0 && scan.warnings.length === 0)
+      toast.success("Filled from the receipt. Check it before saving.")
+  }
+  const lastScan = scans.at(-1)
 
   React.useEffect(() => {
     if (open) reset(false)
@@ -122,7 +171,8 @@ export function EntryDialog({
   const amountInvalid = minor === null || minor < 1
   const tooBig = files.some((f) => f.size > CASHBOOK_ATTACHMENT_MAX_BYTES)
   const tooMany =
-    (entry?.attachments.length ?? 0) + files.length > CASHBOOK_MAX_ATTACHMENTS
+    (entry?.attachments.length ?? 0) + files.length + scans.length >
+    CASHBOOK_MAX_ATTACHMENTS
   const blocked = amountInvalid || tooBig || tooMany || !date || !time
 
   const submit = (addAnother: boolean) => {
@@ -144,6 +194,9 @@ export function EntryDialog({
             : {}),
           ...(book.fields.mode
             ? { modeId: modeId === NONE ? null : modeId }
+            : {}),
+          ...(!entry && scans.length
+            ? { attachmentFileIds: scans.map((x) => x.fileId) }
             : {}),
         },
         files,
@@ -177,7 +230,11 @@ export function EntryDialog({
     onChange: (v: string) => void,
     items: { id: string; name: string; archived: boolean }[]
   ) => (
-    <Field label={label} htmlFor={id}>
+    <Field
+      label={label}
+      htmlFor={id}
+      badge={tag(id === "cb-category" ? "category" : "mode")}
+    >
       <Select
         items={{
           [NONE]: "None",
@@ -256,10 +313,21 @@ export function EntryDialog({
               </TabsTrigger>
             </TabsList>
           </Tabs>
+          {!entry ? (
+            <div className="grid gap-2 sm:col-span-2">
+              <ScanReceiptButton
+                target={{ kind: "cashbook", bookId: book.id }}
+                disabled={tooMany}
+                onScanned={applyScan}
+              />
+              {lastScan ? <ScanWarnings warnings={lastScan.warnings} /> : null}
+            </div>
+          ) : null}
           <Field
             label={`Amount (${book.currency})`}
             htmlFor="cb-amount"
             className="sm:col-span-2"
+            badge={tag("amount")}
             error={
               amount && amountInvalid ? "Enter an amount above 0" : undefined
             }
@@ -276,7 +344,7 @@ export function EntryDialog({
               onChange={(e) => setAmount(e.target.value)}
             />
           </Field>
-          <Field label="Date" htmlFor="cb-date">
+          <Field label="Date" htmlFor="cb-date" badge={tag("date")}>
             <DateInput
               id="cb-date"
               required
@@ -295,7 +363,12 @@ export function EntryDialog({
               onChange={(e) => setTime(e.target.value)}
             />
           </Field>
-          <Field label="Remark" htmlFor="cb-remark" className="sm:col-span-2">
+          <Field
+            label="Remark"
+            htmlFor="cb-remark"
+            className="sm:col-span-2"
+            badge={tag("remark")}
+          >
             <Textarea
               id="cb-remark"
               rows={2}
@@ -312,6 +385,7 @@ export function EntryDialog({
               htmlFor="cb-contact"
               className="sm:col-span-2"
               hint="Who paid you, or who you paid."
+              badge={tag("contact")}
             >
               <Input
                 id="cb-contact"
@@ -380,6 +454,23 @@ export function EntryDialog({
                       Remove
                     </Button>
                   ) : null}
+                </div>
+              ))}
+              {scans.map((x) => (
+                <div key={x.fileId} className="flex items-center gap-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate">
+                    {`${x.filename} (scanned)`}
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setScans(scans.filter((y) => y.fileId !== x.fileId))
+                    }
+                  >
+                    Remove
+                  </Button>
                 </div>
               ))}
               {files.map((f, i) => (

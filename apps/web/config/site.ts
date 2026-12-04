@@ -31,5 +31,5 @@ export const siteConfig = {
   /** Where that company is registered (governing law). */
   legalCountry: "Myanmar",
   /** Date the Terms and Privacy Policy last changed (update with the text). */
-  legalUpdated: "3 December 2026",
+  legalUpdated: "4 December 2026",
 } as const

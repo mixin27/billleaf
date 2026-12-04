@@ -1972,6 +1972,54 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/receipt-scan": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["ReceiptScanController_status_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/expenses/receipt-scan": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["ReceiptScanController_forExpense_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/cashbooks/{bookId}/receipt-scan": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["ReceiptScanController_forCashbook_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/v1/projects": {
     parameters: {
       query?: never
@@ -4533,6 +4581,7 @@ export interface components {
         invoicesPerMonth: number
         storageMb: number
         cashbooks: number
+        receiptScansPerMonth: number
       }
     }
     CheckoutDto: {
@@ -6457,6 +6506,8 @@ export interface components {
       projectId?: string | null
       /** @default false */
       billable: boolean
+      /** Format: uuid */
+      receiptFileId?: string | null
     }
     UpdateExpenseDto: {
       /** Format: date */
@@ -6789,6 +6840,7 @@ export interface components {
       modeId?: string | null
       /** Format: uuid */
       id?: string
+      attachmentFileIds?: string[]
     }
     CashbookEntryDto_Output: {
       id: string
@@ -6921,6 +6973,39 @@ export interface components {
         totalIn: number
         totalOut: number
       }[]
+    }
+    ReceiptScanStatusDto_Output: {
+      enabled: boolean
+      limit: number | null
+      used: number
+      scansLeft: number | null
+    }
+    ReceiptScanDto_Output: {
+      fileId: string
+      filename: string
+      fields: {
+        vendor: string | null
+        /** Format: date */
+        date: string | null
+        amount: number | null
+        taxAmount: number | null
+        currency: string | null
+        /** @enum {string|null} */
+        paymentMethod:
+          "bank_transfer" | "card" | "cash" | "mobile_wallet" | "other" | null
+        reference: string | null
+        description: string | null
+        categoryId: string | null
+        categoryName: string | null
+        modeId: string | null
+        modeName: string | null
+      }
+      warnings: {
+        /** @enum {string} */
+        code: "currency_mismatch" | "not_a_receipt" | "unclear"
+        message: string
+      }[]
+      scansLeft: number | null
     }
     ProjectListDto_Output: {
       items: {
@@ -13486,6 +13571,65 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+    }
+  }
+  ReceiptScanController_status_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ReceiptScanStatusDto_Output"]
+        }
+      }
+    }
+  }
+  ReceiptScanController_forExpense_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ReceiptScanDto_Output"]
+        }
+      }
+    }
+  }
+  ReceiptScanController_forCashbook_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        bookId: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["ReceiptScanDto_Output"]
+        }
       }
     }
   }
