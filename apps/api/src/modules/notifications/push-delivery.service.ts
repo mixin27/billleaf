@@ -3,8 +3,11 @@ import { Inject, Injectable, Logger } from "@nestjs/common"
 import type { Queue } from "bullmq"
 
 import { QUEUES } from "../../core/queue/queue.module.js"
-import { NotificationsRepository } from "./notifications.repository.js"
-import type { PushJob } from "./notifications.service.js"
+import {
+  NotificationsRepository,
+  type DeviceRef,
+} from "./notifications.repository.js"
+import type { PushJob, PushSource } from "./notifications.service.js"
 import type { SilentPushJob } from "../realtime/realtime.service.js"
 import {
   PUSH_PROVIDER,
@@ -17,6 +20,11 @@ import {
 export const RECEIPT_DELAY_MS = 15 * 60_000
 
 const GONE = "DeviceNotRegistered"
+/** Deliveries are kept this long (Admin → Notifications). */
+export const DELIVERY_LOG_DAYS = 30
+
+/** What the delivery log records about a batch of messages. */
+type Meta = { source: PushSource; pushType?: string; broadcastId?: string }
 
 /**
  * The worker side of push: send a queued push to its tokens, then check
@@ -39,8 +47,29 @@ export class PushDeliveryService {
         title: job.title,
         body: job.body,
         data: job.data,
-      }))
+      })),
+      {
+        source: job.source ?? "activity",
+        pushType: job.type,
+        broadcastId: job.broadcastId,
+      }
     )
+  }
+
+  /** A platform admin checking one phone: sent now, not queued. */
+  async sendTest(token: string): Promise<PushTicket> {
+    const [ticket] = await this.deliver(
+      [
+        {
+          to: token,
+          title: "Test from Billleaf",
+          body: "Push notifications reach this phone.",
+          data: { type: "test" },
+        },
+      ],
+      { source: "test" }
+    )
+    return ticket!
   }
 
   /** A data-only push (the timer moved on another device, ADR-0025). */
@@ -52,12 +81,26 @@ export class PushDeliveryService {
         body: "",
         data: job.data,
         silent: true,
-      }))
+      })),
+      {
+        source: "silent",
+        pushType: typeof job.data.type === "string" ? job.data.type : undefined,
+      }
     )
   }
 
-  private async deliver(messages: PushMessage[]): Promise<PushTicket[]> {
+  private async deliver(
+    messages: PushMessage[],
+    meta: Meta
+  ): Promise<PushTicket[]> {
+    const devices = await this.repo
+      .devicesByToken(messages.map((m) => m.to))
+      .catch((err: unknown) => {
+        this.logger.warn({ err }, "Couldn't look up push devices")
+        return new Map<string, DeviceRef>()
+      })
     const tickets = await this.provider.send(messages)
+    await this.record(tickets, devices, meta)
     const gone = tickets.filter((t) => t.error === GONE).map((t) => t.token)
     const removed = await this.repo.deleteTokens(gone)
     if (removed) this.logger.log(`Removed ${removed} unregistered push tokens`)
@@ -81,9 +124,70 @@ export class PushDeliveryService {
     return tickets
   }
 
-  /** Forget tokens Expo couldn't deliver to because the app is gone. */
+  /** The log never stops a push: a failure to write it is only logged. */
+  private async record(
+    tickets: PushTicket[],
+    devices: Map<string, DeviceRef>,
+    meta: Meta
+  ) {
+    try {
+      await this.repo.recordDeliveries(
+        tickets.map((t) => {
+          const d = devices.get(t.token)
+          return {
+            userId: d?.userId ?? null,
+            deviceId: d?.id ?? null,
+            platform: d?.platform ?? null,
+            source: meta.source,
+            pushType: meta.pushType ?? null,
+            broadcastId: meta.broadcastId ?? null,
+            ticketId: t.id ?? null,
+            status: t.id ? "accepted" : t.error === GONE ? "gone" : "refused",
+            error: t.id ? null : (t.error ?? null),
+          }
+        })
+      )
+    } catch (err) {
+      this.logger.warn({ err }, "Couldn't record push deliveries")
+    }
+  }
+
+  /** Prune the delivery log (a daily job). */
+  async prune(now = new Date()) {
+    const removed = await this.repo.pruneDeliveries(
+      new Date(now.getTime() - DELIVERY_LOG_DAYS * 86_400_000)
+    )
+    if (removed) this.logger.log(`Pruned ${removed} push deliveries`)
+    return removed
+  }
+
+  /**
+   * Record how each push ended, and forget tokens Expo couldn't deliver to
+   * because the app is gone.
+   */
   async checkReceipts(tickets: { id: string; token: string }[]) {
     const receipts = await this.provider.receipts(tickets.map((t) => t.id))
+    try {
+      await this.repo.recordReceipts(
+        tickets
+          .filter((t) => receipts[t.id])
+          .map((t) => {
+            const r = receipts[t.id]!
+            return {
+              ticketId: t.id,
+              status: !r.error
+                ? ("delivered" as const)
+                : r.error === GONE
+                  ? ("gone" as const)
+                  : ("failed" as const),
+              error: r.error,
+              message: r.message,
+            }
+          })
+      )
+    } catch (err) {
+      this.logger.warn({ err }, "Couldn't record push receipts")
+    }
     const gone = tickets
       .filter((t) => receipts[t.id]?.error === GONE)
       .map((t) => t.token)

@@ -21,6 +21,9 @@ import {
   pushContent,
 } from "./push-messages.js"
 
+/** Why a push went out, as the delivery log records it. */
+export type PushSource = "activity" | "silent" | "test" | "announcement"
+
 /** What the worker sends: one message per token. */
 export interface PushJob {
   type: PushType
@@ -32,6 +35,9 @@ export interface PushJob {
     workspace: { id: string; slug: string; name: string }
   }
   tokens: string[]
+  /** For the delivery log (ADR-0031); a business event when absent. */
+  source?: PushSource
+  broadcastId?: string
 }
 
 export const PUSH_JOB_OPTS = {

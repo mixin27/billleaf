@@ -3,14 +3,32 @@ import {
   member,
   memberRoles,
   notificationSettings,
+  pushDeliveries,
   pushDevices,
   rolePermissions,
   roles,
 } from "@workspace/db"
 import type { RegisterPushDeviceInput } from "@workspace/contracts"
-import { and, eq, exists, inArray, ne, notExists, or, sql } from "drizzle-orm"
+import {
+  and,
+  eq,
+  exists,
+  inArray,
+  lt,
+  ne,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm"
 
 import { InjectDb, type Database } from "../../core/database/database.module.js"
+
+export type DeviceRef = {
+  token: string
+  id: string
+  userId: string
+  platform: "ios" | "android"
+}
 
 @Injectable()
 export class NotificationsRepository {
@@ -103,6 +121,64 @@ export class NotificationsRepository {
       .delete(pushDevices)
       .where(inArray(pushDevices.token, tokens))
       .returning({ id: pushDevices.id })
+    return gone.length
+  }
+
+  /** Who each token belongs to, for the delivery log. */
+  async devicesByToken(tokens: string[]) {
+    if (!tokens.length) return new Map<string, DeviceRef>()
+    const rows = await this.db
+      .select({
+        token: pushDevices.token,
+        id: pushDevices.id,
+        userId: pushDevices.userId,
+        platform: pushDevices.platform,
+      })
+      .from(pushDevices)
+      .where(inArray(pushDevices.token, tokens))
+    return new Map(rows.map((r) => [r.token, r]))
+  }
+
+  async recordDeliveries(rows: (typeof pushDeliveries.$inferInsert)[]) {
+    if (rows.length) await this.db.insert(pushDeliveries).values(rows)
+  }
+
+  /** Receipts: delivered, or failed / gone with Expo's reason. */
+  async recordReceipts(
+    results: {
+      ticketId: string
+      status: "delivered" | "failed" | "gone"
+      error?: string | null
+      message?: string | null
+    }[]
+  ) {
+    const now = new Date()
+    const delivered = results
+      .filter((r) => r.status === "delivered")
+      .map((r) => r.ticketId)
+    if (delivered.length)
+      await this.db
+        .update(pushDeliveries)
+        .set({ status: "delivered", receiptAt: now })
+        .where(inArray(pushDeliveries.ticketId, delivered))
+    for (const r of results.filter((x) => x.status !== "delivered"))
+      await this.db
+        .update(pushDeliveries)
+        .set({
+          status: r.status,
+          error: r.error ?? null,
+          message: r.message ?? null,
+          receiptAt: now,
+        })
+        .where(eq(pushDeliveries.ticketId, r.ticketId))
+  }
+
+  /** The log keeps 30 days. */
+  async pruneDeliveries(before: Date) {
+    const gone = await this.db
+      .delete(pushDeliveries)
+      .where(lt(pushDeliveries.createdAt, before))
+      .returning({ id: pushDeliveries.id })
     return gone.length
   }
 
