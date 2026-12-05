@@ -197,6 +197,7 @@ export const ADMIN_QUEUES = [
   "exports",
   "webhooks",
   "broadcasts",
+  "push",
 ] as const
 export const ADMIN_JOB_STATES = [
   "failed",

@@ -33,9 +33,9 @@ export const apiEnv: Record<string, string> = {
   S3_BUCKET: "billleaf-e2e",
   S3_FORCE_PATH_STYLE: "true",
   SENTRY_DSN: "",
-  // The admin portal journeys (admin-emails, notices).
+  // The admin portal journeys (admin-emails, notices, admin-notifications).
   PLATFORM_ADMIN_EMAILS:
-    "platform.admin@e2e.test,notices.admin@e2e.test,features.admin@e2e.test,labs.admin@e2e.test",
+    "platform.admin@e2e.test,notices.admin@e2e.test,features.admin@e2e.test,labs.admin@e2e.test,push.admin@e2e.test",
   STATUS_URL: "https://status.example.test",
   RECEIPT_SCANNER: "fake",
   // One browser makes every request from one IP.

@@ -4180,6 +4180,86 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/admin/push/health": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["AdminPushController_health_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/push/deliveries": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["AdminPushController_deliveries_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/users/{id}/devices": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["AdminPushController_devices_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/push/devices/{id}/test": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["AdminPushController_test_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/admin/push/devices/{id}": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete: operations["AdminPushController_remove_v1"]
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/v1/dashboard": {
     parameters: {
       query?: never
@@ -9401,6 +9481,7 @@ export interface components {
           | "exports"
           | "webhooks"
           | "broadcasts"
+          | "push"
         name: string
         attemptsMade: number
         failedReason: string | null
@@ -9419,6 +9500,7 @@ export interface components {
           | "exports"
           | "webhooks"
           | "broadcasts"
+          | "push"
         failed: number
         waiting: number
         active: number
@@ -9980,6 +10062,105 @@ export interface components {
       features: {
         [key: string]: boolean
       }
+    }
+    HealthDto_Output: {
+      days: number
+      totals: {
+        accepted: number
+        delivered: number
+        refused: number
+        gone: number
+        failed: number
+        total: number
+      }
+      byPlatform: {
+        accepted: number
+        delivered: number
+        refused: number
+        gone: number
+        failed: number
+        /** @enum {string|null} */
+        platform: "ios" | "android" | null
+        total: number
+      }[]
+      byDay: {
+        accepted: number
+        delivered: number
+        refused: number
+        gone: number
+        failed: number
+        /** Format: date */
+        day: string
+        total: number
+      }[]
+      errors: {
+        error: string
+        count: number
+        /** Format: date-time */
+        lastAt: string
+      }[]
+      devices: {
+        /** @enum {string} */
+        platform: "ios" | "android"
+        appVersion: string | null
+        count: number
+      }[]
+    }
+    DeliveryListDto_Output: {
+      items: {
+        id: string
+        /** Format: date-time */
+        createdAt: string
+        /** Format: date-time */
+        receiptAt: string | null
+        user: {
+          id: string
+          name: string
+          email: string
+        } | null
+        deviceId: string | null
+        /** @enum {string|null} */
+        platform: "ios" | "android" | null
+        /** @enum {string} */
+        source: "activity" | "silent" | "test" | "announcement"
+        pushType: string | null
+        /** @enum {string} */
+        status: "accepted" | "delivered" | "refused" | "gone" | "failed"
+        error: string | null
+        message: string | null
+      }[]
+      total: number
+      page: number
+      pageSize: number
+    }
+    DeviceListDto_Output: {
+      items: {
+        id: string
+        /** @enum {string} */
+        platform: "ios" | "android"
+        deviceName: string | null
+        appVersion: string | null
+        /** Format: date-time */
+        createdAt: string
+        /** Format: date-time */
+        lastSeenAt: string
+        lastDelivery: {
+          /** @enum {string} */
+          status: "accepted" | "delivered" | "refused" | "gone" | "failed"
+          error: string | null
+          /** Format: date-time */
+          createdAt: string
+        } | null
+      }[]
+    }
+    TestResultDto_Output: {
+      /** @enum {string} */
+      status: "accepted" | "gone" | "refused"
+      ticketId: string | null
+      error: string | null
+    }
+    ReasonDto: {
+      reason: string
     }
     DashboardDto_Output: {
       /** Format: date */
@@ -16836,6 +17017,7 @@ export interface operations {
           | "exports"
           | "webhooks"
           | "broadcasts"
+          | "push"
         state?: "failed" | "delayed" | "waiting" | "active" | "completed"
       }
       header?: never
@@ -17765,6 +17947,119 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["PublicStatusDto_Output"]
         }
+      }
+    }
+  }
+  AdminPushController_health_v1: {
+    parameters: {
+      query?: {
+        days?: number
+        silent?: "true" | "false"
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["HealthDto_Output"]
+        }
+      }
+    }
+  }
+  AdminPushController_deliveries_v1: {
+    parameters: {
+      query?: {
+        page?: number
+        pageSize?: number
+        status?: "accepted" | "delivered" | "refused" | "gone" | "failed"
+        platform?: "ios" | "android"
+        source?: "activity" | "silent" | "test" | "announcement"
+        user?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["DeliveryListDto_Output"]
+        }
+      }
+    }
+  }
+  AdminPushController_devices_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["DeviceListDto_Output"]
+        }
+      }
+    }
+  }
+  AdminPushController_test_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["TestResultDto_Output"]
+        }
+      }
+    }
+  }
+  AdminPushController_remove_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReasonDto"]
+      }
+    }
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
     }
   }

@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto"
+
 import { Logger } from "@nestjs/common"
 import { Expo, type ExpoPushMessage } from "expo-server-sdk"
 
@@ -117,10 +119,11 @@ export class LogPushProvider implements PushProvider {
           : `→ ${m.to}: ${m.title} — ${m.body}`
       )
     }
-    return messages.map((m) => ({ token: m.to }))
+    // Ticket ids, so dev and CI follow the receipt path too.
+    return messages.map((m) => ({ token: m.to, id: `log-${randomUUID()}` }))
   }
 
-  async receipts() {
-    return {}
+  async receipts(ids: string[]) {
+    return Object.fromEntries(ids.map((id) => [id, {}]))
   }
 }

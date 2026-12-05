@@ -51,3 +51,40 @@ export const notificationSettings = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.type] })]
 )
+
+/**
+ * Every push handed to Expo, and what became of it (ADR-0031): accepted
+ * with a ticket, refused, or the app gone; later, the receipt marks it
+ * delivered or failed. Kept 30 days, for Admin → Notifications.
+ */
+export const pushDeliveries = pgTable(
+  "push_deliveries",
+  {
+    id: id(),
+    userId: uuid().references(() => user.id, { onDelete: "set null" }),
+    deviceId: uuid().references(() => pushDevices.id, {
+      onDelete: "set null",
+    }),
+    platform: text({ enum: ["ios", "android"] }),
+    /** activity: a business event; silent: data only; test: from admin. */
+    source: text({
+      enum: ["activity", "silent", "test", "announcement"],
+    }).notNull(),
+    pushType: text(),
+    broadcastId: uuid(),
+    /** Expo's ticket, to match the receipt. */
+    ticketId: text(),
+    status: text({
+      enum: ["accepted", "delivered", "refused", "gone", "failed"],
+    }).notNull(),
+    error: text(),
+    message: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    receiptAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index().on(t.createdAt),
+    index().on(t.userId, t.createdAt),
+    index().on(t.ticketId),
+  ]
+)

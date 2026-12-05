@@ -3449,6 +3449,7 @@ describe("platform admin portal", () => {
       "exports",
       "webhooks",
       "broadcasts",
+      "push",
     ])
   })
 })

@@ -47,6 +47,8 @@ import {
   useRevokeSessions,
   useUnbanUser,
 } from "../api/queries"
+import { UserDevices } from "./admin-push"
+import { ReasonDialog, ReasonField } from "./reason-dialog"
 
 const when = (iso: string | null) =>
   iso
@@ -321,6 +323,8 @@ export function AdminUserDetail({ id }: { id: string }) {
         </CardContent>
       </Card>
 
+      <UserDevices userId={u.id} />
+
       <Button
         variant="outline"
         className="self-start"
@@ -369,93 +373,6 @@ function Fact({ label, value }: { label: string; value: string }) {
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="truncate">{value}</dd>
     </div>
-  )
-}
-
-function ReasonField({
-  id,
-  value,
-  onChange,
-  placeholder,
-}: {
-  id: string
-  value: string
-  onChange: (v: string) => void
-  placeholder?: string
-}) {
-  return (
-    <Field label="Reason" htmlFor={id} hint="Kept in the audit log.">
-      <Textarea
-        id={id}
-        rows={2}
-        required
-        minLength={3}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </Field>
-  )
-}
-
-function ReasonDialog({
-  open,
-  onClose,
-  title,
-  description,
-  submit,
-  mutation,
-  done,
-}: {
-  open: boolean
-  onClose: () => void
-  title: string
-  description: string
-  submit: string
-  mutation: ReturnType<typeof useUnbanUser>
-  done: string
-}) {
-  const [reason, setReason] = React.useState("")
-  React.useEffect(() => {
-    if (open) setReason("")
-  }, [open])
-  const formId = `reason-${submit.toLowerCase().replace(/\s/g, "-")}`
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        <form
-          id={formId}
-          onSubmit={(e) => {
-            e.preventDefault()
-            mutation.mutate(reason, {
-              onSuccess: () => {
-                toast.success(done)
-                onClose()
-              },
-              onError: (err) => toast.error(errorMessage(err)),
-            })
-          }}
-        >
-          <ReasonField id={`${formId}-r`} value={reason} onChange={setReason} />
-        </form>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form={formId}
-            disabled={mutation.isPending || reason.trim().length < 3}
-          >
-            {submit}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }
 
