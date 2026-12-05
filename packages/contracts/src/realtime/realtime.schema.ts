@@ -15,6 +15,11 @@ export const realtimeEventSchema = z.discriminatedUnion("type", [
     /** The running timer now, or null when none is running. */
     running: timeEntrySchema.nullable(),
   }),
+  z.object({
+    /** Your inbox changed (ADR-0031): something new, or read elsewhere. */
+    type: z.literal("notifications"),
+    unread: z.number().int(),
+  }),
 ])
 export type RealtimeEvent = z.infer<typeof realtimeEventSchema>
 

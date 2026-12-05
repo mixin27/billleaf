@@ -7,7 +7,11 @@ import {
   NotificationsRepository,
   type DeviceRef,
 } from "./notifications.repository.js"
-import type { PushJob, PushSource } from "./notifications.service.js"
+import {
+  INBOX_DAYS,
+  type PushJob,
+  type PushSource,
+} from "./notifications.service.js"
 import type { SilentPushJob } from "../realtime/realtime.service.js"
 import {
   PUSH_PROVIDER,
@@ -46,7 +50,9 @@ export class PushDeliveryService {
         to,
         title: job.title,
         body: job.body,
-        data: job.data,
+        data: job.notificationIds?.[to]
+          ? { ...job.data, notificationId: job.notificationIds[to] }
+          : job.data,
       })),
       {
         source: job.source ?? "activity",
@@ -152,13 +158,20 @@ export class PushDeliveryService {
     }
   }
 
-  /** Prune the delivery log (a daily job). */
+  /** The daily clean-up: the delivery log (30 days) and the inbox (90). */
   async prune(now = new Date()) {
+    const day = 86_400_000
     const removed = await this.repo.pruneDeliveries(
-      new Date(now.getTime() - DELIVERY_LOG_DAYS * 86_400_000)
+      new Date(now.getTime() - DELIVERY_LOG_DAYS * day)
     )
-    if (removed) this.logger.log(`Pruned ${removed} push deliveries`)
-    return removed
+    const read = await this.repo.pruneNotifications(
+      new Date(now.getTime() - INBOX_DAYS * day)
+    )
+    if (removed || read)
+      this.logger.log(
+        `Pruned ${removed} push deliveries and ${read} inbox notifications`
+      )
+    return removed + read
   }
 
   /**

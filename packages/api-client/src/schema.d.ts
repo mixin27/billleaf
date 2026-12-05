@@ -1156,6 +1156,86 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  "/v1/me/notifications": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["NotificationsController_inbox_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/me/notifications/unread-count": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["NotificationsController_unread_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/me/notifications/read-all": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["NotificationsController_readAll_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/me/notifications/{id}/read": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations["NotificationsController_read_v1"]
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  "/v1/realtime/stream": {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations["RealtimeController_stream_v1"]
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   "/v1/payments": {
     parameters: {
       query?: never
@@ -2925,22 +3005,6 @@ export interface paths {
     }
     get?: never
     put: operations["RatesController_setMember_v1"]
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  "/v1/realtime/stream": {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get: operations["RealtimeController_stream_v1"]
-    put?: never
     post?: never
     delete?: never
     options?: never
@@ -6114,6 +6178,29 @@ export interface components {
         | "portfolio.inquiry"
         | "portfolio.testimonial"
       enabled: boolean
+    }
+    InboxPageDto_Output: {
+      items: {
+        id: string
+        type: string
+        title: string
+        body: string
+        path: string | null
+        workspace: {
+          id: string
+          slug: string
+          name: string
+        } | null
+        /** Format: date-time */
+        createdAt: string
+        /** Format: date-time */
+        readAt: string | null
+      }[]
+      nextCursor: string | null
+      unread: number
+    }
+    UnreadCountDto_Output: {
+      unread: number
     }
     PaymentListDto_Output: {
       items: {
@@ -12457,6 +12544,106 @@ export interface operations {
       }
     }
   }
+  NotificationsController_inbox_v1: {
+    parameters: {
+      query?: {
+        cursor?: string
+        unread?: "true" | "false"
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["InboxPageDto_Output"]
+        }
+      }
+    }
+  }
+  NotificationsController_unread_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["UnreadCountDto_Output"]
+        }
+      }
+    }
+  }
+  NotificationsController_readAll_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["UnreadCountDto_Output"]
+        }
+      }
+    }
+  }
+  NotificationsController_read_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          "application/json": components["schemas"]["UnreadCountDto_Output"]
+        }
+      }
+    }
+  }
+  RealtimeController_stream_v1: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description text/event-stream of RealtimeEvent JSON messages */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   PaymentsController_list_v1: {
     parameters: {
       query?: {
@@ -15835,24 +16022,6 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["WorkspaceRatesDto_Output"]
         }
-      }
-    }
-  }
-  RealtimeController_stream_v1: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description text/event-stream of RealtimeEvent JSON messages */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
       }
     }
   }

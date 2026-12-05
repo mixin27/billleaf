@@ -1,3 +1,4 @@
+import { desc, sql } from "drizzle-orm"
 import {
   boolean,
   index,
@@ -9,7 +10,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 import { id } from "./_shared.js"
-import { user } from "./auth.js"
+import { organization, user } from "./auth.js"
 
 /**
  * Phones that get push notifications: one row per Expo push token, bound
@@ -86,5 +87,41 @@ export const pushDeliveries = pgTable(
     index().on(t.createdAt),
     index().on(t.userId, t.createdAt),
     index().on(t.ticketId),
+  ]
+)
+
+/**
+ * The in-app inbox (ADR-0031): one row per person per notification,
+ * whether or not a push went out. `workspaceId` is null for messages
+ * from Billleaf itself. Kept 90 days.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    workspaceId: uuid().references(() => organization.id, {
+      onDelete: "cascade",
+    }),
+    type: text().notNull(),
+    title: text().notNull(),
+    body: text().notNull(),
+    /** What opens on tap, as in a push (`/invoice/:id`); null: nothing. */
+    path: text(),
+    broadcastId: uuid(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index("notifications_user_id_created_at_idx").on(
+      t.userId,
+      desc(t.createdAt)
+    ),
+    index("notifications_unread_idx")
+      .on(t.userId)
+      .where(sql`${t.readAt} is null`),
+    index().on(t.createdAt),
   ]
 )

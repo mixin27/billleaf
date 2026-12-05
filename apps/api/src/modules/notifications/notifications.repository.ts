@@ -2,7 +2,9 @@ import { Injectable } from "@nestjs/common"
 import {
   member,
   memberRoles,
+  notifications,
   notificationSettings,
+  organization,
   pushDeliveries,
   pushDevices,
   rolePermissions,
@@ -11,9 +13,12 @@ import {
 import type { RegisterPushDeviceInput } from "@workspace/contracts"
 import {
   and,
+  count,
+  desc,
   eq,
   exists,
   inArray,
+  isNull,
   lt,
   ne,
   notExists,
@@ -35,18 +40,19 @@ export class NotificationsRepository {
   constructor(@InjectDb() private readonly db: Database) {}
 
   /**
-   * Push tokens of the workspace's members who hold `permission` (owners
-   * and locked roles hold everything), minus `excludeUserId` and anyone who
-   * turned `type` off.
+   * The workspace's members who should hear about `type`: those who hold
+   * `permission` (owners and locked roles hold everything), minus
+   * `excludeUserId` and anyone who turned `type` off. With or without a
+   * phone: the inbox reaches them all.
    */
-  async recipients(opts: {
+  async audience(opts: {
     workspaceId: string
     permission: string
     type: string
     excludeUserId: string | null
     /** Only this member (it's about their own work): no permission check. */
     memberId?: string
-  }): Promise<{ userId: string; token: string }[]> {
+  }): Promise<string[]> {
     const grants = this.db
       .select({ one: sql`1` })
       .from(memberRoles)
@@ -77,10 +83,9 @@ export class NotificationsRepository {
           eq(notificationSettings.enabled, false)
         )
       )
-    return this.db
-      .selectDistinct({ userId: member.userId, token: pushDevices.token })
+    const rows = await this.db
+      .selectDistinct({ userId: member.userId })
       .from(member)
-      .innerJoin(pushDevices, eq(pushDevices.userId, member.userId))
       .where(
         and(
           eq(member.organizationId, opts.workspaceId),
@@ -91,6 +96,114 @@ export class NotificationsRepository {
           opts.excludeUserId ? ne(member.userId, opts.excludeUserId) : undefined
         )
       )
+    return rows.map((r) => r.userId)
+  }
+
+  /** These users' push tokens. */
+  async tokensFor(userIds: string[]) {
+    if (!userIds.length) return []
+    return this.db
+      .select({ userId: pushDevices.userId, token: pushDevices.token })
+      .from(pushDevices)
+      .where(inArray(pushDevices.userId, userIds))
+  }
+
+  // ── Inbox ───────────────────────────────────────────
+
+  async insertNotifications(rows: (typeof notifications.$inferInsert)[]) {
+    if (!rows.length) return []
+    return this.db
+      .insert(notifications)
+      .values(rows)
+      .returning({ id: notifications.id, userId: notifications.userId })
+  }
+
+  /** Newest first; `before` is the last row of the previous page. */
+  async inbox(
+    userId: string,
+    opts: {
+      before?: { createdAt: Date; id: string }
+      unread?: boolean
+      limit: number
+    }
+  ) {
+    return this.db
+      .select({
+        n: notifications,
+        ws: {
+          id: organization.id,
+          slug: organization.slug,
+          name: organization.name,
+        },
+      })
+      .from(notifications)
+      .leftJoin(organization, eq(organization.id, notifications.workspaceId))
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          opts.unread ? isNull(notifications.readAt) : undefined,
+          opts.before
+            ? sql`(${notifications.createdAt}, ${notifications.id}) < (${opts.before.createdAt.toISOString()}::timestamptz, ${opts.before.id}::uuid)`
+            : undefined
+        )
+      )
+      .orderBy(desc(notifications.createdAt), desc(notifications.id))
+      .limit(opts.limit)
+  }
+
+  async unreadCount(userId: string) {
+    const [row] = await this.db
+      .select({ n: count() })
+      .from(notifications)
+      .where(
+        and(eq(notifications.userId, userId), isNull(notifications.readAt))
+      )
+    return row?.n ?? 0
+  }
+
+  /** Unread counts for several users at once (after a notify). */
+  async unreadCounts(userIds: string[]) {
+    if (!userIds.length) return new Map<string, number>()
+    const rows = await this.db
+      .select({ userId: notifications.userId, n: count() })
+      .from(notifications)
+      .where(
+        and(
+          inArray(notifications.userId, userIds),
+          isNull(notifications.readAt)
+        )
+      )
+      .groupBy(notifications.userId)
+    return new Map(rows.map((r) => [r.userId, r.n]))
+  }
+
+  /** Marks your own notification read; false when it isn't yours. */
+  async markRead(userId: string, id: string) {
+    const rows = await this.db
+      .update(notifications)
+      .set({ readAt: sql`coalesce(${notifications.readAt}, now())` })
+      .where(and(eq(notifications.userId, userId), eq(notifications.id, id)))
+      .returning({ id: notifications.id })
+    return rows.length > 0
+  }
+
+  async markAllRead(userId: string) {
+    const rows = await this.db
+      .update(notifications)
+      .set({ readAt: new Date() })
+      .where(
+        and(eq(notifications.userId, userId), isNull(notifications.readAt))
+      )
+      .returning({ id: notifications.id })
+    return rows.length
+  }
+
+  async pruneNotifications(before: Date) {
+    const gone = await this.db
+      .delete(notifications)
+      .where(lt(notifications.createdAt, before))
+      .returning({ id: notifications.id })
+    return gone.length
   }
 
   /** Bind a token to this user (a phone signed in again, maybe as someone else). */

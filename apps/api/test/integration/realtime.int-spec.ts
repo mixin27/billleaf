@@ -45,7 +45,7 @@ function sse(res: Response) {
     /** The next block (comments included). */
     block,
     /** The next event, skipping comments (heartbeats). */
-    async event(): Promise<RealtimeEvent> {
+    async event(): Promise<Extract<RealtimeEvent, { type: "timer" }>> {
       for (;;) {
         const b = await block()
         const data = b

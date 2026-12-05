@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common"
 
 import { ENV, type Env } from "../../core/config/env.js"
+import { RealtimeModule } from "../realtime/realtime.module.js"
 import { NotificationsController } from "./notifications.controller.js"
 import { NotificationsRepository } from "./notifications.repository.js"
 import { NotificationsService } from "./notifications.service.js"
@@ -12,6 +13,7 @@ import {
 } from "./push.provider.js"
 
 @Module({
+  imports: [RealtimeModule],
   controllers: [NotificationsController],
   providers: [
     NotificationsRepository,
