@@ -87,6 +87,13 @@ only where the type is on. The report counts:
 - pushes sent, delivered and failed, from `push_deliveries.broadcast_id`;
 - opens, from inbox rows marked read.
 
+A push broadcast keeps its title in `subject` and its plain text in
+`body_md` (50 and 150 characters at most), and what it opens in
+`push_path`. Its audience can also be the members of chosen workspaces.
+Maintenance and incident notices can create one for everyone when they
+start showing. Apps before 1.0.2 show these pushes, but tapping one only
+opens the app.
+
 ## Consequences
 
 - One row per push adds a write per device. It's small next to the push

@@ -2,7 +2,7 @@ import type { InboxNotification } from "@workspace/contracts"
 
 /** The screens a notification's path may open in this version of the app. */
 const SCREENS =
-  /^\/(quote|contract|invoice|approval)\/[\w-]+$|^\/time(\?week=\d{4}-\d{2}-\d{2})?$|^\/$/
+  /^\/(quote|contract|invoice|approval)\/[\w-]+$|^\/time(\?week=\d{4}-\d{2}-\d{2})?$|^\/(notifications)?$/
 
 /**
  * Where tapping an inbox item goes: its path, when this app has that

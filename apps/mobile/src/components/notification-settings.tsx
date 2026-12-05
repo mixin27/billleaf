@@ -1,4 +1,4 @@
-import { PUSH_TYPES } from "@workspace/contracts"
+import { pushTypeInfo } from "@workspace/contracts"
 import * as React from "react"
 import { AppState, Linking, StyleSheet, View } from "react-native"
 
@@ -6,6 +6,7 @@ import {
   Button,
   ErrorState,
   ListGroup,
+  ListItem,
   SectionHeader,
   SwitchRow,
   Text,
@@ -114,22 +115,19 @@ export function NotificationSettings() {
           </View>
         ) : null}
         {(settings.data?.items ?? []).map((item) => {
-          const permissionKey = PUSH_TYPES.find(
-            (p) => p.type === item.type
-          )?.permission
+          const permissionKey = pushTypeInfo(item.type)?.permission
           const here =
             !me.data ||
             !permissionKey ||
-            me.data.permissions.includes(permissionKey)
+            me.data.permissions.includes(permissionKey as never)
+          const subtitle = here
+            ? (item.description ?? undefined)
+            : `Not in ${workspace?.name ?? "this workspace"}`
           return (
             <SwitchRow
               key={item.type}
               title={item.label}
-              subtitle={
-                here
-                  ? undefined
-                  : `Not in ${workspace?.name ?? "this workspace"}`
-              }
+              subtitle={subtitle}
               value={item.enabled}
               onValueChange={(enabled) =>
                 set.mutate(
@@ -140,6 +138,13 @@ export function NotificationSettings() {
             />
           )
         })}
+        {settings.data ? (
+          <ListItem
+            title="Service announcements"
+            subtitle="Planned maintenance and outages. Always on."
+            subtitleLines={2}
+          />
+        ) : null}
       </ListGroup>
       <Text variant="caption" tone="muted">
         These choices are saved on your account, for every phone and workspace.

@@ -16,14 +16,19 @@ const STORED_TOKEN = "billleaf.push-token"
 export type PushData = {
   type: PushType
   path: string | null
-  workspace: { id: string; slug: string; name: string }
+  /** Null for Billleaf's own announcements and news (ADR-0031). */
+  workspace: { id: string; slug: string; name: string } | null
   /** Its inbox row, marked read when the push is tapped (ADR-0031). */
   notificationId?: string
 }
 
 export function isPushData(data: unknown): data is PushData {
   const d = data as Partial<PushData> | null | undefined
-  return Boolean(d && typeof d.type === "string" && d.workspace?.id)
+  return Boolean(
+    d &&
+    typeof d.type === "string" &&
+    (d.workspace === null || typeof d.workspace?.id === "string")
+  )
 }
 
 /**

@@ -111,6 +111,8 @@ describe("admin broadcasts", () => {
       count: 1,
       unknownEmails: ["nobody@nowhere.test"],
       excludedEmails: [quietEmail, bannedEmail],
+      unknownWorkspaces: [],
+      withPhone: null,
     })
     const service = await a.post("/v1/admin/broadcasts/audience", {
       kind: "announcement",

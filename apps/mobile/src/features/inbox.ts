@@ -87,7 +87,11 @@ export function useOpenNotification() {
     if (!n.readAt) void markRead(qc, n.id)
     const path = inboxPath(n)
     if (!path) return
-    if (!n.workspace) return void router.push(path as never)
+    // Billleaf's own: Home, or this screen (already open).
+    if (!n.workspace)
+      return path === "/notifications"
+        ? undefined
+        : void router.navigate(path as never)
     const target = workspaces.data?.find((w) => w.id === n.workspace!.id)
     if (!target)
       return Alert.alert(

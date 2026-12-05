@@ -244,6 +244,7 @@ interface Draft {
   endsAt: string
   showFrom: string
   dismissible: boolean
+  alsoPush: boolean
 }
 
 function NoticeDialog({
@@ -262,7 +263,10 @@ function NoticeDialog({
     endsAt: toLocalInput(notice?.endsAt),
     showFrom: notice ? toLocalInput(notice.showFrom) : "",
     dismissible: notice?.dismissible ?? true,
+    alsoPush: false,
   }))
+  /** Only new maintenance and incident notices can go out as a push. */
+  const canPush = !notice && d.kind !== "info"
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) =>
     setD((x) => ({ ...x, [k]: v }))
   const save = useSaveNotice()
@@ -279,12 +283,19 @@ function NoticeDialog({
       endsAt: fromLocalInput(d.endsAt),
       showFrom: fromLocalInput(d.showFrom),
       dismissible: d.kind === "incident" ? false : d.dismissible,
+      ...(canPush && d.alsoPush ? { alsoPush: true } : {}),
     }
     save.mutate(
       { id: notice?.id, body },
       {
         onSuccess: () => {
-          toast.success(notice ? "Notice saved" : "Notice created")
+          toast.success(
+            notice
+              ? "Notice saved"
+              : body.alsoPush
+                ? "Notice created; the push goes out when it starts showing"
+                : "Notice created"
+          )
           onClose()
         },
         onError,
@@ -417,6 +428,22 @@ function NoticeDialog({
                 onCheckedChange={(c) => set("dismissible", Boolean(c))}
               />
               People can dismiss it
+            </Label>
+          ) : null}
+          {canPush ? (
+            <Label className="flex items-start gap-2 font-normal">
+              <Checkbox
+                className="mt-0.5"
+                checked={d.alsoPush}
+                onCheckedChange={(c) => set("alsoPush", Boolean(c))}
+              />
+              <span>
+                Also send as a push
+                <span className="block text-xs text-muted-foreground">
+                  To everyone&apos;s phones and bell, when it starts showing.
+                  See it in Notifications → Announcements.
+                </span>
+              </span>
             </Label>
           ) : null}
           <DialogFooter>

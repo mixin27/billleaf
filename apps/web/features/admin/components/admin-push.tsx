@@ -46,6 +46,7 @@ import {
   useSendTestPush,
   useUserDevices,
 } from "../api/push"
+import { AdminAnnouncements } from "./admin-emails"
 import { ReasonDialog } from "./reason-dialog"
 
 const STATUS_LABELS: Record<PushDeliveryStatus, string> = {
@@ -81,7 +82,7 @@ function StatusBadge({ status }: { status: PushDeliveryStatus }) {
   return <Badge variant={variant}>{STATUS_LABELS[status]}</Badge>
 }
 
-const TABS = ["health", "log"] as const
+const TABS = ["health", "log", "announcements"] as const
 
 /** Admin → Notifications: how pushes are doing, and every push sent. */
 export function AdminNotifications() {
@@ -93,15 +94,22 @@ export function AdminNotifications() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Notifications"
-        description="Push notifications sent to the mobile apps, and what Apple and Google did with them. Kept for 30 days."
+        description="Push notifications sent to the mobile apps, what Apple and Google did with them (kept for 30 days), and announcements to send."
       />
       <Tabs value={tab} onValueChange={(v) => void setTab(v as never)}>
         <TabsList>
           <TabsTrigger value="health">Health</TabsTrigger>
           <TabsTrigger value="log">Log</TabsTrigger>
+          <TabsTrigger value="announcements">Announcements</TabsTrigger>
         </TabsList>
       </Tabs>
-      {tab === "health" ? <PushHealth /> : <PushLog />}
+      {tab === "health" ? (
+        <PushHealth />
+      ) : tab === "log" ? (
+        <PushLog />
+      ) : (
+        <AdminAnnouncements />
+      )}
     </div>
   )
 }
