@@ -3,7 +3,7 @@ import {
   formatMoney,
   type Payment,
   PUSH_TYPES,
-  type PushType,
+  type WorkspacePushType,
   type Quote,
   type TimesheetApproval,
 } from "@workspace/contracts"
@@ -37,7 +37,7 @@ export interface ProofEvent {
 }
 
 export interface PushContent {
-  type: PushType
+  type: WorkspacePushType
   title: string
   body: string
   /** Where the app opens it (an expo-router path), or null for Home. */
@@ -169,5 +169,5 @@ export function pushContent(
 }
 
 /** The permission a push type needs (`PUSH_TYPES`). */
-export const permissionFor = (type: PushType) =>
-  PUSH_TYPES.find((t) => t.type === type)!.permission
+export const permissionFor = (type: WorkspacePushType) =>
+  (PUSH_TYPES.find((t) => t.type === type) as { permission: string }).permission

@@ -12,6 +12,7 @@ describe("inboxPath", () => {
       "/time?week=2026-11-30",
       "/time",
       "/",
+      "/notifications",
     ])
       expect(inboxPath({ path })).toBe(path)
   })

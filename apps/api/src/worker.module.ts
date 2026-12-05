@@ -17,6 +17,7 @@ import { WebhookProcessor } from "./jobs/webhook.processor.js"
 import { PushProcessor } from "./jobs/push.processor.js"
 import { NotificationsModule } from "./modules/notifications/notifications.module.js"
 import { PortfolioModule } from "./modules/portfolio/portfolio.module.js"
+import { RealtimeModule } from "./modules/realtime/realtime.module.js"
 import { PortfolioProcessor } from "./jobs/portfolio.processor.js"
 import { BroadcastProcessor } from "./jobs/broadcast.processor.js"
 import { FilesProcessor } from "./jobs/files.processor.js"
@@ -34,6 +35,7 @@ import { FilesModule } from "./modules/files/files.module.js"
     TimeModule,
     WebhooksModule,
     NotificationsModule,
+    RealtimeModule,
     PortfolioModule,
     FilesModule,
   ],

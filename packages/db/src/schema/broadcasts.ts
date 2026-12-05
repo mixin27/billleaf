@@ -17,10 +17,11 @@ export type BroadcastAudience =
   | { type: "all" }
   | { type: "owners" }
   | { type: "plan"; plan: "free" | "pro" | "team" }
+  | { type: "workspaces"; slugs: string[] }
   | { type: "emails"; emails: string[] }
 
 /**
- * An email Billleaf staff send to users from the admin portal. Platform
+ * An email or push Billleaf staff send to users from the admin portal. Platform
  * level (no workspace). `announcement`: service, policy and outage news,
  * to anyone chosen. `marketing`: product news, only to users who opted in
  * (`user.marketing_emails`), always with an unsubscribe link.
@@ -28,6 +29,14 @@ export type BroadcastAudience =
 export const broadcasts = pgTable("broadcasts", {
   id: id(),
   kind: text({ enum: ["announcement", "marketing"] }).notNull(),
+  /**
+   * `push` (ADR-0031): `subject` is the title, `bodyMd` the plain text,
+   * `pushPath` what it opens; it goes to the inbox and to phones.
+   */
+  channel: text({ enum: ["email", "push"] })
+    .notNull()
+    .default("email"),
+  pushPath: text(),
   subject: text().notNull(),
   preheader: text(),
   bodyMd: text().notNull(),

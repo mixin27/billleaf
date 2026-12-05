@@ -11,6 +11,8 @@ import {
   type NotificationSettings,
   PUSH_TYPES,
   type PushType,
+  pushTypeEnabled,
+  pushTypeInfo,
   type RegisterPushDeviceInput,
 } from "@workspace/contracts"
 import { clients, organization } from "@workspace/db"
@@ -40,7 +42,8 @@ export interface PushJob {
   data: {
     type: PushType
     path: string | null
-    workspace: { id: string; slug: string; name: string }
+    /** Null for messages from Billleaf itself (ADR-0031). */
+    workspace: { id: string; slug: string; name: string } | null
   }
   tokens: string[]
   /** For the delivery log (ADR-0031); a business event when absent. */
@@ -95,17 +98,22 @@ export class NotificationsService {
 
   async settings(userId: string): Promise<NotificationSettings> {
     const rows = await this.repo.settings(userId)
-    const off = new Set(rows.filter((r) => !r.enabled).map((r) => r.type))
+    const saved = new Map(rows.map((r) => [r.type, r.enabled]))
     return {
-      items: PUSH_TYPES.map((t) => ({
+      items: PUSH_TYPES.filter(
+        (t) => pushTypeInfo(t.type)?.switchable !== false
+      ).map((t) => ({
         type: t.type,
         label: t.label,
-        enabled: !off.has(t.type),
+        description: pushTypeInfo(t.type)?.description ?? null,
+        enabled: pushTypeEnabled(t.type, saved.get(t.type)),
       })),
     }
   }
 
   async setSetting(userId: string, type: PushType, enabled: boolean) {
+    if (pushTypeInfo(type)?.switchable === false)
+      throw new BadRequestException("This kind of notification is always on")
     await this.repo.setSetting(userId, type, enabled)
     return this.settings(userId)
   }

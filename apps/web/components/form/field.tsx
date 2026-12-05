@@ -14,7 +14,7 @@ export function Field({
   label: string
   htmlFor?: string
   error?: string
-  hint?: string
+  hint?: React.ReactNode
   /** Shown after the label (e.g. "from receipt"). */
   badge?: React.ReactNode
   className?: string

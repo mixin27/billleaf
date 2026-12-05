@@ -6160,10 +6160,13 @@ export interface components {
           | "contract.signed"
           | "payment.received"
           | "timesheet.submitted"
-          | "timesheet.reviewed"
           | "portfolio.inquiry"
           | "portfolio.testimonial"
+          | "timesheet.reviewed"
+          | "platform.news"
+          | "platform.announcement"
         label: string
+        description?: string | null
         enabled: boolean
       }[]
     }
@@ -6174,9 +6177,11 @@ export interface components {
         | "contract.signed"
         | "payment.received"
         | "timesheet.submitted"
-        | "timesheet.reviewed"
         | "portfolio.inquiry"
         | "portfolio.testimonial"
+        | "timesheet.reviewed"
+        | "platform.news"
+        | "platform.announcement"
       enabled: boolean
     }
     InboxPageDto_Output: {
@@ -9851,6 +9856,10 @@ export interface components {
         id: string
         /** @enum {string} */
         kind: "announcement" | "marketing"
+        /** @enum {string} */
+        channel: "email" | "push"
+        /** @enum {string|null} */
+        pushPath: "/" | "/notifications" | null
         subject: string
         preheader: string | null
         bodyMd: string
@@ -9870,6 +9879,11 @@ export interface components {
               type: "plan"
               /** @enum {string} */
               plan: "free" | "pro" | "team"
+            }
+          | {
+              /** @enum {string} */
+              type: "workspaces"
+              slugs: string[]
             }
           | {
               /** @enum {string} */
@@ -9895,6 +9909,15 @@ export interface components {
           failed: number
           skipped: number
         }
+        pushReport: {
+          inbox: number
+          pushes: {
+            sent: number
+            delivered: number
+            failed: number
+          }
+          opened: number
+        } | null
         /** Format: date-time */
         createdAt: string
         /** Format: date-time */
@@ -9913,6 +9936,13 @@ export interface components {
        * @description http(s) link
        */
       ctaUrl?: string | null
+      /**
+       * @default email
+       * @enum {string}
+       */
+      channel: "email" | "push"
+      /** @enum {string|null} */
+      pushPath?: "/" | "/notifications" | null
       audience:
         | {
             /** @enum {string} */
@@ -9930,6 +9960,11 @@ export interface components {
           }
         | {
             /** @enum {string} */
+            type: "workspaces"
+            slugs: string[]
+          }
+        | {
+            /** @enum {string} */
             type: "emails"
             emails: string[]
           }
@@ -9938,6 +9973,10 @@ export interface components {
       id: string
       /** @enum {string} */
       kind: "announcement" | "marketing"
+      /** @enum {string} */
+      channel: "email" | "push"
+      /** @enum {string|null} */
+      pushPath: "/" | "/notifications" | null
       subject: string
       preheader: string | null
       bodyMd: string
@@ -9957,6 +9996,11 @@ export interface components {
             type: "plan"
             /** @enum {string} */
             plan: "free" | "pro" | "team"
+          }
+        | {
+            /** @enum {string} */
+            type: "workspaces"
+            slugs: string[]
           }
         | {
             /** @enum {string} */
@@ -9982,6 +10026,15 @@ export interface components {
         failed: number
         skipped: number
       }
+      pushReport: {
+        inbox: number
+        pushes: {
+          sent: number
+          delivered: number
+          failed: number
+        }
+        opened: number
+      } | null
       /** Format: date-time */
       createdAt: string
       /** Format: date-time */
@@ -9990,6 +10043,11 @@ export interface components {
     AudienceCountQueryDto: {
       /** @enum {string} */
       kind: "announcement" | "marketing"
+      /**
+       * @default email
+       * @enum {string}
+       */
+      channel: "email" | "push"
       audience:
         | {
             /** @enum {string} */
@@ -10007,6 +10065,11 @@ export interface components {
           }
         | {
             /** @enum {string} */
+            type: "workspaces"
+            slugs: string[]
+          }
+        | {
+            /** @enum {string} */
             type: "emails"
             emails: string[]
           }
@@ -10015,6 +10078,10 @@ export interface components {
       count: number
       unknownEmails: string[]
       excludedEmails: string[]
+      /** @default [] */
+      unknownWorkspaces: string[]
+      /** @default null */
+      withPhone: number | null
     }
     BroadcastPreviewDto_Output: {
       subject: string
@@ -10087,6 +10154,7 @@ export interface components {
       /** Format: date-time */
       showFrom?: string | null
       dismissible?: boolean
+      alsoPush?: boolean
     }
     NoticeDto_Output: {
       id: string

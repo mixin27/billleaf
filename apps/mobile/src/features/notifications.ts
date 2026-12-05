@@ -84,6 +84,9 @@ const REFRESH: Record<PushType, string[]> = {
   "timesheet.reviewed": ["time"],
   "portfolio.inquiry": ["portfolio"],
   "portfolio.testimonial": ["portfolio"],
+  // The inbox catches up from the live stream.
+  "platform.news": [],
+  "platform.announcement": [],
 }
 
 function refresh(qc: QueryClient, type: PushType) {
@@ -140,10 +143,23 @@ export function useNotificationResponse() {
   React.useEffect(() => {
     const data = response?.notification.request.content.data as
       (Partial<ReminderData> & Record<string, unknown>) | undefined
-    if (!response || !data?.workspace) return
+    if (!response || !data) return
+    const key = `${response.notification.request.identifier}:${response.notification.date}:${response.actionIdentifier}`
+
+    // Billleaf's own (no workspace): open it in whichever one is active,
+    // or the inbox when it says nowhere.
+    if (data.workspace === null && isPushData(data)) {
+      if (!active || handled.current === key) return
+      handled.current = key
+      Notifications.clearLastNotificationResponse()
+      if (typeof data.notificationId === "string")
+        void markRead(qc, data.notificationId)
+      return setPending(active, data.path ?? "/notifications")
+    }
+
+    if (!data.workspace) return
     // Wait for the membership list before switching workspace.
     if (!workspaces.data) return
-    const key = `${response.notification.request.identifier}:${response.notification.date}:${response.actionIdentifier}`
     if (handled.current === key) return
     handled.current = key
     Notifications.clearLastNotificationResponse()
@@ -185,5 +201,5 @@ export function useNotificationResponse() {
       )
       open("/time")
     })()
-  }, [response, workspaces.data, qc])
+  }, [response, workspaces.data, active, qc])
 }

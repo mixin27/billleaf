@@ -1,10 +1,12 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common"
-import type {
-  Notice,
-  NoticeState,
-  PublicNotice,
-  PublicStatus,
-  SaveNoticeInput,
+import {
+  PUSH_BODY_MAX,
+  PUSH_TITLE_MAX,
+  type Notice,
+  type NoticeState,
+  type PublicNotice,
+  type PublicStatus,
+  type SaveNoticeInput,
 } from "@workspace/contracts"
 import { siteNotices, user } from "@workspace/db"
 import { desc, eq, gt, isNull, or } from "drizzle-orm"
@@ -16,6 +18,7 @@ import { InjectRedis } from "../../core/cache/redis.module.js"
 import { InjectDb, type Database } from "../../core/database/database.module.js"
 import { AuditService } from "../../iam/audit/audit.service.js"
 import { FeatureFlagsService } from "../../platform/feature-flags.service.js"
+import { BroadcastsService } from "../broadcasts/broadcasts.service.js"
 import { MaintenanceService } from "./maintenance.service.js"
 
 type Row = typeof siteNotices.$inferSelect
@@ -63,7 +66,8 @@ export class NoticesService {
     private readonly ctx: RequestContext,
     private readonly audit: AuditService,
     private readonly maintenance: MaintenanceService,
-    private readonly flags: FeatureFlagsService
+    private readonly flags: FeatureFlagsService,
+    private readonly broadcasts: BroadcastsService
   ) {}
 
   // ── Public ────────────────────────────────────────────────────────────
@@ -133,7 +137,32 @@ export class NoticesService {
       .returning({ id: siteNotices.id })
     await this.changed()
     await this.record("platform.notice.created", row!.id, input)
+    if (input.alsoPush && input.kind !== "info") await this.pushNotice(input)
     return this.get(row!.id)
+  }
+
+  /**
+   * A maintenance or incident notice as a push announcement to everyone,
+   * sent when its banner starts showing.
+   */
+  private async pushNotice(input: SaveNoticeInput) {
+    const cut = (s: string, max: number) =>
+      s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s
+    const draft = await this.broadcasts.create({
+      channel: "push",
+      kind: "announcement",
+      subject: cut(input.title.trim(), PUSH_TITLE_MAX),
+      bodyMd: cut(
+        input.body?.trim() || "Open Billleaf for the details.",
+        PUSH_BODY_MAX
+      ),
+      pushPath: "/",
+      audience: { type: "all" },
+    })
+    const at = input.showFrom ? new Date(input.showFrom) : null
+    await this.broadcasts.send(draft.id, {
+      scheduledAt: at && at.getTime() > Date.now() ? at.toISOString() : null,
+    })
   }
 
   async update(id: string, input: SaveNoticeInput): Promise<Notice> {

@@ -3,8 +3,8 @@ import { z } from "zod"
 import { planKeySchema } from "../billing/plans.js"
 
 /**
- * Emails Billleaf staff send to users from the admin portal
- * (`/v1/admin/broadcasts`).
+ * Emails and push notifications Billleaf staff send to users from the
+ * admin portal (`/v1/admin/broadcasts`, ADR-0031).
  *
  * - `announcement`: service, policy and outage news. Can go to anyone.
  * - `marketing`: product news and tips. Only to users who opted in, always
@@ -25,6 +25,26 @@ export const BROADCAST_KINDS = {
 export const broadcastKindSchema = z.enum(["announcement", "marketing"])
 export type BroadcastKind = z.infer<typeof broadcastKindSchema>
 
+/**
+ * How it's sent. A push goes to everyone's inbox (the bell) and to their
+ * phones: an announcement to all, product news only to those who turned
+ * "News from Billleaf" on.
+ */
+export const broadcastChannelSchema = z.enum(["email", "push"])
+export type BroadcastChannel = z.infer<typeof broadcastChannelSchema>
+
+/** Push title and body limits: what a lock screen shows without cutting. */
+export const PUSH_TITLE_MAX = 50
+export const PUSH_BODY_MAX = 150
+
+/** Where a push opens in the app. */
+export const PUSH_LINKS = {
+  "/": "Home",
+  "/notifications": "Notifications",
+} as const
+export const pushLinkSchema = z.enum(["/", "/notifications"])
+export type PushLink = z.infer<typeof pushLinkSchema>
+
 export const broadcastStatusSchema = z.enum([
   "draft",
   "scheduled",
@@ -44,6 +64,14 @@ export const broadcastAudienceSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("owners") }),
   /** Owners of workspaces on this plan. */
   z.object({ type: z.literal("plan"), plan: planKeySchema }),
+  /** Members of these workspaces, by slug. */
+  z.object({
+    type: z.literal("workspaces"),
+    slugs: z
+      .array(z.string().trim().toLowerCase().min(1).max(100))
+      .min(1, "Add at least one workspace")
+      .max(100),
+  }),
   /** These users (existing accounts only). */
   z.object({
     type: z.literal("emails"),
@@ -72,11 +100,40 @@ export const broadcastContentSchema = z.object({
   ctaUrl: httpsUrl.nullish(),
 })
 
+/**
+ * For a push, `subject` is its title and `bodyMd` its text (plain), and
+ * `pushPath` what it opens; the email-only fields stay empty.
+ */
 export const saveBroadcastSchema = broadcastContentSchema
-  .extend({ audience: broadcastAudienceSchema })
+  .extend({
+    channel: broadcastChannelSchema.default("email"),
+    pushPath: pushLinkSchema.nullish(),
+    audience: broadcastAudienceSchema,
+  })
   .refine((b) => !b.ctaLabel === !b.ctaUrl, {
     message: "A button needs both a label and a link",
     path: ["ctaUrl"],
+  })
+  .superRefine((b, ctx) => {
+    if (b.channel !== "push") return
+    if (b.subject.length > PUSH_TITLE_MAX)
+      ctx.addIssue({
+        code: "custom",
+        message: `Keep the title to ${PUSH_TITLE_MAX} characters`,
+        path: ["subject"],
+      })
+    if (b.bodyMd.length > PUSH_BODY_MAX)
+      ctx.addIssue({
+        code: "custom",
+        message: `Keep the text to ${PUSH_BODY_MAX} characters`,
+        path: ["bodyMd"],
+      })
+    if (b.ctaUrl || b.preheader)
+      ctx.addIssue({
+        code: "custom",
+        message: "A push has no button or preview text",
+        path: ["ctaUrl"],
+      })
   })
 export type SaveBroadcastInput = z.input<typeof saveBroadcastSchema>
 
@@ -89,9 +146,26 @@ export const broadcastCountsSchema = z.object({
 })
 export type BroadcastCounts = z.infer<typeof broadcastCountsSchema>
 
+/** A push's report: what the phones did, and who opened it. */
+export const broadcastPushReportSchema = z.object({
+  /** Inbox rows written (everyone in the audience). */
+  inbox: z.number().int(),
+  /** Pushes handed to Apple or Google, by result. */
+  pushes: z.object({
+    sent: z.number().int(),
+    delivered: z.number().int(),
+    failed: z.number().int(),
+  }),
+  /** Inbox rows read (in the bell, or by tapping the push). */
+  opened: z.number().int(),
+})
+export type BroadcastPushReport = z.infer<typeof broadcastPushReportSchema>
+
 export const broadcastSchema = z.object({
   id: z.string(),
   kind: broadcastKindSchema,
+  channel: broadcastChannelSchema,
+  pushPath: pushLinkSchema.nullable(),
   subject: z.string(),
   preheader: z.string().nullable(),
   bodyMd: z.string(),
@@ -104,6 +178,8 @@ export const broadcastSchema = z.object({
   sentAt: z.iso.datetime().nullable(),
   createdBy: z.object({ name: z.string(), email: z.string() }).nullable(),
   counts: broadcastCountsSchema,
+  /** Push only, once sent. */
+  pushReport: broadcastPushReportSchema.nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
@@ -115,6 +191,7 @@ export type BroadcastList = z.infer<typeof broadcastListSchema>
 /** How many users an audience reaches now, for the editor. */
 export const broadcastAudienceCountQuerySchema = z.object({
   kind: broadcastKindSchema,
+  channel: broadcastChannelSchema.default("email"),
   audience: broadcastAudienceSchema,
 })
 export type BroadcastAudienceCountQuery = z.input<
@@ -126,6 +203,10 @@ export const broadcastAudienceCountSchema = z.object({
   unknownEmails: z.array(z.string()),
   /** Pasted users left out (not opted in, unverified or banned). */
   excludedEmails: z.array(z.string()),
+  /** Workspace slugs that don't exist. */
+  unknownWorkspaces: z.array(z.string()).default([]),
+  /** Push: how many of them have a phone that gets pushes. */
+  withPhone: z.number().int().nullable().default(null),
 })
 export type BroadcastAudienceCount = z.infer<
   typeof broadcastAudienceCountSchema

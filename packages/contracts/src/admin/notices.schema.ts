@@ -37,6 +37,12 @@ export const saveNoticeSchema = z
     showFrom: z.iso.datetime().nullish(),
     /** Default true. Incidents are never dismissible. */
     dismissible: z.boolean().optional(),
+    /**
+     * New maintenance and incident notices only: also send it as a push
+     * announcement to everyone (inbox and phones, ADR-0031), when the
+     * banner starts showing.
+     */
+    alsoPush: z.boolean().optional(),
   })
   .refine(
     (n) =>

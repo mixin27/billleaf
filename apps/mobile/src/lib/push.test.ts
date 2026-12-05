@@ -40,7 +40,8 @@ vi.mock("@/lib/api", () => ({
 }))
 vi.mock("@/lib/push-token", () => ({ setPushToken: vi.fn() }))
 
-const { onPushTokenChange, registerForPush } = await import("./push")
+const { isPushData, onPushTokenChange, registerForPush } =
+  await import("./push")
 
 const settle = () => new Promise((r) => setTimeout(r, 20))
 
@@ -78,5 +79,20 @@ describe("push registration", () => {
       }),
     ])
     stop()
+  })
+})
+
+describe("isPushData", () => {
+  it("takes workspace pushes and Billleaf's own (no workspace)", () => {
+    const ws = { id: "w1", slug: "acme", name: "Acme" }
+    expect(
+      isPushData({ type: "quote.answered", path: "/", workspace: ws })
+    ).toBe(true)
+    expect(
+      isPushData({ type: "platform.announcement", path: null, workspace: null })
+    ).toBe(true)
+    expect(isPushData({ type: "quote.answered", path: "/" })).toBe(false)
+    expect(isPushData({ workspace: ws })).toBe(false)
+    expect(isPushData(null)).toBe(false)
   })
 })

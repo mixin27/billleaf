@@ -15,7 +15,7 @@ process.env.TRUSTED_ORIGINS = ""
 process.env.SMTP_URL = "smtp://127.0.0.1:1025"
 process.env.SENTRY_DSN = ""
 process.env.PLATFORM_ADMIN_EMAILS =
-  "platform.admin@example.test,billing.admin@example.test,broadcast.admin@example.test,notices.admin@example.test,features.admin@example.test,push.admin@example.test"
+  "platform.admin@example.test,billing.admin@example.test,broadcast.admin@example.test,notices.admin@example.test,features.admin@example.test,push.admin@example.test,announce.admin@example.test"
 process.env.HEALTH_CHECK_TOKEN = "integration-health-token-0123456789"
 process.env.APP_VERSION = "test-build"
 process.env.S3_BUCKET = "billleaf-test"

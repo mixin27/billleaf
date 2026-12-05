@@ -11,7 +11,9 @@ import type {
   BroadcastAudience,
   BroadcastAudienceCount,
   BroadcastAudienceCountQuery,
+  BroadcastChannel,
   BroadcastCounts,
+  BroadcastPushReport,
   BroadcastKind,
   BroadcastPreview,
   BroadcastRecipientList,
@@ -19,7 +21,15 @@ import type {
   SaveBroadcastInput,
   SendBroadcastInput,
 } from "@workspace/contracts"
-import { broadcastRecipients, broadcasts, user } from "@workspace/db"
+import {
+  broadcastRecipients,
+  broadcasts,
+  notifications,
+  organization,
+  pushDeliveries,
+  pushDevices,
+  user,
+} from "@workspace/db"
 import type { Queue } from "bullmq"
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm"
 
@@ -30,8 +40,13 @@ import { QUEUES } from "../../core/queue/queue.module.js"
 import { AuditService } from "../../iam/audit/audit.service.js"
 import { MailService } from "../../mail/mail.service.js"
 import {
+  PUSH_JOB_OPTS,
+  type PushJob,
+} from "../../modules/notifications/notifications.service.js"
+import {
   audienceFilter,
   consents,
+  hasPhone,
   reachable,
   resolveAudience,
 } from "./broadcast-audience.js"
@@ -65,7 +80,8 @@ export class BroadcastsService {
     private readonly ctx: RequestContext,
     private readonly audit: AuditService,
     private readonly mail: MailService,
-    @InjectQueue(QUEUES.broadcasts) private readonly queue: Queue
+    @InjectQueue(QUEUES.broadcasts) private readonly queue: Queue,
+    @InjectQueue(QUEUES.push) private readonly pushQueue: Queue
   ) {}
 
   async list(): Promise<{ items: Broadcast[] }> {
@@ -109,27 +125,48 @@ export class BroadcastsService {
   ): Promise<BroadcastAudienceCount> {
     const audience = q.audience as BroadcastAudience
     const kind = q.kind as BroadcastKind
-    const [{ n } = { n: 0 }] = await this.db
-      .select({ n: count() })
+    const channel = (q.channel ?? "email") as BroadcastChannel
+    const who = and(
+      audienceFilter(this.db, audience),
+      reachable(),
+      consents(kind, channel)
+    )
+    const [{ n, phones } = { n: 0, phones: 0 }] = await this.db
+      .select({
+        n: count(),
+        phones: sql<number>`count(*) filter (where ${hasPhone()})::int`,
+      })
       .from(user)
-      .where(
-        and(audienceFilter(this.db, audience), reachable(), consents(kind))
-      )
-    if (audience.type !== "emails")
-      return { count: n, unknownEmails: [], excludedEmails: [] }
+      .where(who)
+    const result: BroadcastAudienceCount = {
+      count: n,
+      unknownEmails: [],
+      excludedEmails: [],
+      unknownWorkspaces: [],
+      withPhone: channel === "push" ? phones : null,
+    }
+    if (audience.type === "workspaces") {
+      const found = await this.db
+        .select({ slug: organization.slug })
+        .from(organization)
+        .where(inArray(organization.slug, audience.slugs))
+      const known = new Set(found.map((f) => f.slug))
+      result.unknownWorkspaces = audience.slugs.filter((s) => !known.has(s))
+    }
+    if (audience.type !== "emails") return result
     const found = await this.db
       .select({
         email: sql<string>`lower(${user.email})`,
-        ok: sql<boolean>`(${and(reachable(), consents(kind) ?? sql`true`)})`,
+        ok: sql<boolean>`(${and(reachable(), consents(kind, channel) ?? sql`true`)})`,
       })
       .from(user)
       .where(audienceFilter(this.db, audience))
     const known = new Map(found.map((f) => [f.email, f.ok]))
-    return {
-      count: n,
-      unknownEmails: audience.emails.filter((e) => !known.has(e)),
-      excludedEmails: audience.emails.filter((e) => known.get(e) === false),
-    }
+    result.unknownEmails = audience.emails.filter((e) => !known.has(e))
+    result.excludedEmails = audience.emails.filter(
+      (e) => known.get(e) === false
+    )
+    return result
   }
 
   /** The email as recipients will see it (the admin's own links). */
@@ -141,9 +178,13 @@ export class BroadcastsService {
     return { subject: m.subject, html: m.html, text: m.text }
   }
 
-  /** Sends the saved email to the admin, subject marked [Test]. */
+  /**
+   * Sends the saved email to the admin, subject marked [Test]; a push goes
+   * to the admin's own phones (not to their inbox).
+   */
   async test(id: string): Promise<void> {
     const b = await this.require(id)
+    if (b.channel === "push") return this.testPush(b)
     const [me] = await this.db
       .select({ id: user.id, email: user.email })
       .from(user)
@@ -151,6 +192,31 @@ export class BroadcastsService {
     if (!me) throw new NotFoundException()
     const m = renderBroadcast(this.env, b, me)
     await this.mail.send({ ...m, subject: `[Test] ${m.subject}` })
+  }
+
+  private async testPush(b: Row) {
+    const tokens = await this.db
+      .select({ token: pushDevices.token })
+      .from(pushDevices)
+      .where(eq(pushDevices.userId, this.ctx.userId))
+    if (!tokens.length)
+      throw new UnprocessableEntityException({
+        message:
+          "None of your phones gets push notifications. Sign in to the app and turn them on first.",
+        code: "no_push_device",
+      })
+    const type =
+      b.kind === "marketing" ? "platform.news" : "platform.announcement"
+    const job: PushJob = {
+      type,
+      title: `[Test] ${b.subject}`,
+      body: b.bodyMd,
+      data: { type, path: b.pushPath, workspace: null },
+      tokens: tokens.map((t) => t.token),
+      source: "test",
+      broadcastId: b.id,
+    }
+    await this.pushQueue.add("send", job, PUSH_JOB_OPTS)
   }
 
   /** Sends now, or at `scheduledAt`. Drafts only. */
@@ -165,13 +231,16 @@ export class BroadcastsService {
       })
     const { count: reach } = await this.audienceCount({
       kind: b.kind,
+      channel: b.channel,
       audience: b.audience as BroadcastAudience,
     })
     if (!reach)
       throw new UnprocessableEntityException({
         message:
           b.kind === "marketing"
-            ? "Nobody in this audience has opted in to product news"
+            ? b.channel === "push"
+              ? "Nobody in this audience has turned on News from Billleaf"
+              : "Nobody in this audience has opted in to product news"
             : "Nobody in this audience can get email",
         code: "empty_audience",
       })
@@ -205,6 +274,7 @@ export class BroadcastsService {
         resourceId: id,
         metadata: {
           kind: b.kind,
+          channel: b.channel,
           subject: b.subject,
           audience: b.audience,
           recipients: reach,
@@ -313,13 +383,21 @@ export class BroadcastsService {
   }
 
   /** Everyone the audience reaches right now (used by tests and planning). */
-  reach(b: Pick<Row, "kind" | "audience">) {
-    return resolveAudience(this.db, b.kind, b.audience as BroadcastAudience)
+  reach(b: Pick<Row, "kind" | "audience"> & { channel?: BroadcastChannel }) {
+    return resolveAudience(
+      this.db,
+      b.kind,
+      b.audience as BroadcastAudience,
+      b.channel
+    )
   }
 
   private values(input: SaveBroadcastInput) {
+    const push = input.channel === "push"
     return {
       kind: input.kind,
+      channel: push ? ("push" as const) : ("email" as const),
+      pushPath: push ? (input.pushPath ?? null) : null,
       subject: input.subject,
       preheader: input.preheader || null,
       bodyMd: input.bodyMd,
@@ -349,7 +427,10 @@ export class BroadcastsService {
   private async toDtos(rows: Row[]): Promise<Broadcast[]> {
     if (!rows.length) return []
     const ids = rows.map((r) => r.id)
-    const [counts, authors] = await Promise.all([
+    const pushIds = rows
+      .filter((r) => r.channel === "push" && r.status !== "draft")
+      .map((r) => r.id)
+    const [counts, authors, reports] = await Promise.all([
       this.db
         .select({
           id: broadcastRecipients.broadcastId,
@@ -368,6 +449,7 @@ export class BroadcastsService {
             rows.flatMap((r) => (r.createdByUserId ? [r.createdByUserId] : []))
           )
         ),
+      this.pushReports(pushIds),
     ])
     const byId = new Map<string, BroadcastCounts>()
     for (const c of counts) {
@@ -382,6 +464,8 @@ export class BroadcastsService {
       return {
         id: r.id,
         kind: r.kind,
+        channel: r.channel,
+        pushPath: (r.pushPath as Broadcast["pushPath"]) ?? null,
         subject: r.subject,
         preheader: r.preheader,
         bodyMd: r.bodyMd,
@@ -394,9 +478,57 @@ export class BroadcastsService {
         sentAt: r.sentAt?.toISOString() ?? null,
         createdBy: a ? { name: a.name, email: a.email } : null,
         counts: byId.get(r.id) ?? { ...EMPTY_COUNTS },
+        pushReport: reports.get(r.id) ?? null,
         createdAt: r.createdAt.toISOString(),
         updatedAt: r.updatedAt.toISOString(),
       }
     })
+  }
+
+  /** Inbox rows, opens and what Expo said, per push broadcast. */
+  private async pushReports(ids: string[]) {
+    const out = new Map<string, BroadcastPushReport>()
+    if (!ids.length) return out
+    const [inbox, pushes] = await Promise.all([
+      this.db
+        .select({
+          id: notifications.broadcastId,
+          n: count(),
+          read: sql<number>`count(${notifications.readAt})::int`,
+        })
+        .from(notifications)
+        .where(inArray(notifications.broadcastId, ids))
+        .groupBy(notifications.broadcastId),
+      this.db
+        .select({
+          id: pushDeliveries.broadcastId,
+          n: count(),
+          delivered: sql<number>`count(*) filter (where ${pushDeliveries.status} = 'delivered')::int`,
+          failed: sql<number>`count(*) filter (where ${pushDeliveries.status} in ('refused', 'failed', 'gone'))::int`,
+        })
+        .from(pushDeliveries)
+        .where(
+          and(
+            inArray(pushDeliveries.broadcastId, ids),
+            eq(pushDeliveries.source, "announcement")
+          )
+        )
+        .groupBy(pushDeliveries.broadcastId),
+    ])
+    const sent = new Map(pushes.map((p) => [p.id, p]))
+    for (const id of ids) {
+      const i = inbox.find((x) => x.id === id)
+      const p = sent.get(id)
+      out.set(id, {
+        inbox: i?.n ?? 0,
+        opened: i?.read ?? 0,
+        pushes: {
+          sent: p?.n ?? 0,
+          delivered: p?.delivered ?? 0,
+          failed: p?.failed ?? 0,
+        },
+      })
+    }
+    return out
   }
 }
