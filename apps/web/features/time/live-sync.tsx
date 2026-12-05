@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { parseRealtimeEvent } from "@workspace/contracts"
 import * as React from "react"
 
+import { notificationKeys } from "@/features/notifications"
 import { env } from "@/lib/env"
 
 import { timeKeys } from "./api/queries"
@@ -13,7 +14,8 @@ import { useLiveStatus } from "./live-status"
 const DOWN_MS = 60_000
 
 /**
- * Keeps your timer in step with your other tabs and phones (ADR-0025):
+ * Keeps your timer in step with your other tabs and phones (ADR-0025),
+ * and the notification badge current (ADR-0031):
  * one Server-Sent Events stream per tab. Each event carries the timer as
  * it is now, written straight into the cache; lists that show it refresh
  * in the background. Reconnects on its own; after a reconnect the timer
@@ -36,11 +38,13 @@ export function TimerLiveSync() {
       down = null
       useLiveStatus.setState({ live: true })
       // Back after a drop: anything could have happened meanwhile.
-      if (opened)
+      if (opened) {
         void qc.invalidateQueries({
           predicate: (q) =>
             q.queryKey[0] === "time" && q.queryKey[2] === "running",
         })
+        void qc.invalidateQueries({ queryKey: notificationKeys.all })
+      }
       opened = true
     }
     source.onerror = () => {
@@ -51,6 +55,11 @@ export function TimerLiveSync() {
     }
     source.onmessage = (m) => {
       const event = parseRealtimeEvent(m.data)
+      if (event?.type === "notifications") {
+        qc.setQueryData(notificationKeys.unread, { unread: event.unread })
+        void qc.invalidateQueries({ queryKey: notificationKeys.list })
+        return
+      }
       if (event?.type !== "timer") return
       qc.setQueryData(timeKeys.running(event.workspaceId), event.running)
       // The entries, timesheet and summaries that include it.

@@ -15,7 +15,7 @@ import type { SilentPushJob } from "../modules/realtime/realtime.service.js"
 /**
  * Push notifications (`send`, retried by BullMQ if Expo can't be reached)
  * and, 15 minutes later, their delivery `receipts`. Daily, `prune` trims
- * the delivery log (ADR-0031).
+ * the delivery log and the inbox (ADR-0031).
  */
 @Processor(QUEUES.push, { concurrency: 5 })
 export class PushProcessor

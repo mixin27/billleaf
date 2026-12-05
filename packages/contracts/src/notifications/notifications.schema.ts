@@ -94,3 +94,47 @@ export const updateNotificationSettingSchema = z.object({
 export type UpdateNotificationSettingInput = z.infer<
   typeof updateNotificationSettingSchema
 >
+
+// ── In-app inbox (ADR-0031) ─────────────────────────────
+
+/**
+ * One notification in your inbox. `type` is a push type, or a type newer
+ * than this app knows (show it anyway). `workspace` is null for messages
+ * from Billleaf itself.
+ */
+export const inboxNotificationSchema = z.object({
+  id: z.string(),
+  type: z.string(),
+  title: z.string(),
+  body: z.string(),
+  /** What opens on tap, as in a push (`/invoice/:id`); null: nothing. */
+  path: z.string().nullable(),
+  workspace: z
+    .object({ id: z.string(), slug: z.string(), name: z.string() })
+    .nullable(),
+  createdAt: z.iso.datetime(),
+  readAt: z.iso.datetime().nullable(),
+})
+export type InboxNotification = z.infer<typeof inboxNotificationSchema>
+
+export const inboxQuerySchema = z.object({
+  /** `nextCursor` from the previous page. */
+  cursor: z.string().max(100).optional(),
+  unread: z
+    .enum(["true", "false"])
+    .transform((v) => v === "true")
+    .optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+})
+export type InboxQuery = z.input<typeof inboxQuerySchema>
+
+export const inboxPageSchema = z.object({
+  items: z.array(inboxNotificationSchema),
+  /** Null on the last page. */
+  nextCursor: z.string().nullable(),
+  unread: z.number().int(),
+})
+export type InboxPage = z.infer<typeof inboxPageSchema>
+
+export const unreadCountSchema = z.object({ unread: z.number().int() })
+export type UnreadCount = z.infer<typeof unreadCountSchema>

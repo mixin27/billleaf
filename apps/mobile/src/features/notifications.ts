@@ -10,11 +10,13 @@ import { router } from "expo-router"
 import * as React from "react"
 import { Alert, AppState } from "react-native"
 
+import { markRead } from "@/features/inbox"
 import { useWorkspaces } from "@/features/workspaces"
 import { api, errorMessage, unwrap } from "@/lib/api"
 import { isPushData, onPushTokenChange, registerForPush } from "@/lib/push"
 import { timerPushData } from "@/features/timer-push-task"
 import { type ReminderData, STOP_ACTION } from "@/lib/timer-reminder"
+import { useOpenStore } from "@/stores/open-store"
 import { useWorkspaceStore } from "@/stores/workspace-store"
 
 /** Yours, not the workspace's: the same on every phone and workspace. */
@@ -121,16 +123,14 @@ export function useNotificationResponse() {
   const active = useWorkspaceStore((s) => s.workspace?.id)
   const response = Notifications.useLastNotificationResponse()
   const handled = React.useRef<string | null>(null)
-  const [pending, setPending] = React.useState<{
-    workspaceId: string
-    path: string
-  } | null>(null)
+  const pending = useOpenStore((s) => s.pending)
+  const setPending = useOpenStore((s) => s.open)
 
   // Open the screen once the right workspace is active (the screens are
-  // only there with one).
+  // only there with one). Inbox taps (useOpenNotification) come here too.
   React.useEffect(() => {
     if (!pending || active !== pending.workspaceId) return
-    setPending(null)
+    useOpenStore.getState().clear()
     // Tabs are navigated to (not stacked); "/time?week=…" too.
     if (pending.path === "/" || pending.path.split("?")[0] === "/time")
       router.navigate(pending.path as never)
@@ -152,10 +152,13 @@ export function useNotificationResponse() {
     if (!target) return // You've left that workspace since.
     const store = useWorkspaceStore.getState()
     if (store.workspace?.id !== target.id) store.setWorkspace(target)
-    const open = (path: string) => setPending({ workspaceId: target.id, path })
+    const open = (path: string) => setPending(target.id, path)
 
     if (isPushData(data)) {
       void refresh(qc, data.type)
+      // Opened from the push: its inbox row is read too (ADR-0031).
+      if (typeof data.notificationId === "string")
+        void markRead(qc, data.notificationId)
       return open(data.path ?? "/")
     }
 

@@ -12,10 +12,15 @@ import { Separator } from "@workspace/ui/components/separator"
 import { SidebarTrigger } from "@workspace/ui/components/sidebar"
 import Link from "next/link"
 
+import { NotificationBell } from "@/features/notifications"
+
 import { useBreadcrumbStore } from "./breadcrumb-store"
 import { useNav } from "./use-nav"
 
-/** Sidebar toggle + breadcrumbs: section → page title (when different). */
+/**
+ * Sidebar toggle + breadcrumbs (section → page title, when different), and
+ * the notification bell.
+ */
 export function AppTopbar() {
   const { current } = useNav()
   const title = useBreadcrumbStore((s) => s.title)
@@ -48,6 +53,9 @@ export function AppTopbar() {
           ) : null}
         </BreadcrumbList>
       </Breadcrumb>
+      <div className="ml-auto">
+        <NotificationBell />
+      </div>
     </header>
   )
 }

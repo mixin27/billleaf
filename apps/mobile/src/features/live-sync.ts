@@ -8,6 +8,7 @@ import { apiHeaders } from "@/lib/api"
 import { API_URL } from "@/lib/config"
 import { sseParser } from "@/lib/sse"
 
+import { applyUnread, inboxKeys } from "./inbox"
 import { timeKeys } from "./time"
 
 /** Wait this long before reconnecting a dropped stream. */
@@ -36,7 +37,7 @@ export function applyTimerEvent(
  * step with the web and your other phones within a second. It closes in
  * the background (a silent push takes over there) and reconnects after a
  * drop; after a reconnect the timer is fetched once in case something
- * was missed.
+ * was missed. It also keeps the notification badge current (ADR-0031).
  */
 export function useTimerLiveSync(enabled: boolean) {
   const qc = useQueryClient()
@@ -64,11 +65,13 @@ export function useTimerLiveSync(enabled: boolean) {
           signal: mine.signal,
         })
         if (!res.ok || !res.body) throw new Error(`stream ${res.status}`)
-        if (connected)
+        if (connected) {
           void qc.invalidateQueries({
             predicate: (q) =>
               q.queryKey[0] === "time" && q.queryKey[2] === "running",
           })
+          void qc.invalidateQueries({ queryKey: inboxKeys.all })
+        }
         connected = true
         const feed = sseParser()
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -78,6 +81,8 @@ export function useTimerLiveSync(enabled: boolean) {
           for (const data of feed(value)) {
             const event = parseRealtimeEvent(data)
             if (event?.type === "timer") applyTimerEvent(qc, event)
+            else if (event?.type === "notifications")
+              applyUnread(qc, event.unread)
           }
         }
       } catch {

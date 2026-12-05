@@ -5,14 +5,19 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from "@nestjs/common"
 import { ApiTags } from "@nestjs/swagger"
 import { Session, type UserSession } from "@thallesp/nestjs-better-auth"
 import {
+  inboxPageSchema,
+  inboxQuerySchema,
   notificationSettingsSchema,
   registerPushDeviceSchema,
+  unreadCountSchema,
   updateNotificationSettingSchema,
 } from "@workspace/contracts"
 import { createZodDto, ZodResponse } from "nestjs-zod"
@@ -28,7 +33,13 @@ class UpdateNotificationSettingDto extends createZodDto(
   updateNotificationSettingSchema
 ) {}
 
-/** Your phones and your push choices (yours, not the workspace's). */
+class InboxQueryDto extends createZodDto(inboxQuerySchema) {}
+class InboxPageDto extends createZodDto(inboxPageSchema) {}
+class UnreadCountDto extends createZodDto(unreadCountSchema) {}
+
+const uuid = new ParseUUIDPipe()
+
+/** Your phones, your push choices and your inbox (yours, not the workspace's). */
 @ApiTags("notifications")
 @SessionOnly()
 @Controller({ path: "me", version: "1" })
@@ -73,5 +84,32 @@ export class NotificationsController {
       body.type,
       body.enabled
     )
+  }
+
+  /** Your inbox, newest first, across all your workspaces (ADR-0031). */
+  @Get("notifications")
+  @ZodResponse({ status: 200, type: InboxPageDto })
+  inbox(@Session() session: UserSession, @Query() q: InboxQueryDto) {
+    return this.notifications.inbox(session.user.id, q as never)
+  }
+
+  @Get("notifications/unread-count")
+  @ZodResponse({ status: 200, type: UnreadCountDto })
+  unread(@Session() session: UserSession) {
+    return this.notifications.unread(session.user.id)
+  }
+
+  @Post("notifications/read-all")
+  @HttpCode(200)
+  @ZodResponse({ status: 200, type: UnreadCountDto })
+  readAll(@Session() session: UserSession) {
+    return this.notifications.markAllRead(session.user.id)
+  }
+
+  @Post("notifications/:id/read")
+  @HttpCode(200)
+  @ZodResponse({ status: 200, type: UnreadCountDto })
+  read(@Session() session: UserSession, @Param("id", uuid) id: string) {
+    return this.notifications.markRead(session.user.id, id)
   }
 }

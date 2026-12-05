@@ -17,6 +17,8 @@ export type PushData = {
   type: PushType
   path: string | null
   workspace: { id: string; slug: string; name: string }
+  /** Its inbox row, marked read when the push is tapped (ADR-0031). */
+  notificationId?: string
 }
 
 export function isPushData(data: unknown): data is PushData {

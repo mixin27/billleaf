@@ -10,6 +10,7 @@ import {
   TimeCard,
 } from "@/components/home/cards"
 import { NoticeBanner } from "@/components/notice-banner"
+import { NotificationBell } from "@/components/notification-bell"
 import { statusKey } from "@/features/status"
 import { HoldToArrange } from "@/components/home/arrange-home"
 import { HomeEditor } from "@/components/home/home-editor"
@@ -173,20 +174,23 @@ export default function HomeScreen() {
         title={firstName ? `${greeting()}, ${firstName}` : greeting()}
         subtitle={dateLine}
         trailing={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Account"
-            accessibilityHint="Appearance, notifications, the timer reminder and signing out"
-            onPress={() => router.push("/account")}
-            hitSlop={6}
-          >
-            <Avatar
-              label={initials(user?.name, user?.email)}
-              size={40}
-              round
-              tone="solid"
-            />
-          </Pressable>
+          <View style={styles.trailing}>
+            <NotificationBell />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Account"
+              accessibilityHint="Appearance, notifications, the timer reminder and signing out"
+              onPress={() => router.push("/account")}
+              hitSlop={6}
+            >
+              <Avatar
+                label={initials(user?.name, user?.email)}
+                size={40}
+                round
+                tone="solid"
+              />
+            </Pressable>
+          </View>
         }
       />
       <ScrollView
@@ -249,6 +253,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   edit: { alignItems: "center" },
+  trailing: { flexDirection: "row", alignItems: "center", gap: Space[1] },
   sections: { gap: Space[5] },
   content: {
     paddingHorizontal: Space[4],

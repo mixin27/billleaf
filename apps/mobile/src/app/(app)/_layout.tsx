@@ -246,6 +246,14 @@ export default function AppLayout() {
             options={{ ...pushed, title: "Account", headerBackTitle: "Back" }}
           />
           <Stack.Screen
+            name="notifications"
+            options={{
+              ...pushed,
+              title: "Notifications",
+              headerBackTitle: "Back",
+            }}
+          />
+          <Stack.Screen
             name="project/[id]"
             options={{ ...pushed, title: "Project", headerBackTitle: "Back" }}
           />
