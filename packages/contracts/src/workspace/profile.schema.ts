@@ -7,6 +7,7 @@ import {
   optionalUrl,
 } from "../common/locale.js"
 import { currencyCodeSchema } from "../common/money.js"
+import { timeZoneSchema } from "../common/time-zones.js"
 import {
   TIME_ROUNDING_MODES,
   TIME_ROUNDING_STEPS,
@@ -87,7 +88,7 @@ export const updateWorkspaceProfileSchema = z
     website: optionalUrl,
     taxId: optionalText(50),
     defaultCurrency: currencyCodeSchema,
-    timezone: z.string().min(1).max(64),
+    timezone: timeZoneSchema,
     locale: z.string().min(2).max(20),
     paymentTermsDays: z.number().int().min(0).max(365),
     invoiceReminderOffsets: z

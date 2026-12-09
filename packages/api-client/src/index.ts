@@ -24,8 +24,10 @@ export function createApiClient({
   const client = createClient<paths>({ credentials: "include", ...options })
   client.use({
     onRequest({ request }) {
+      // A request may name its workspace itself (e.g. one just created).
       const ws = getWorkspaceId?.()
-      if (ws) request.headers.set("x-workspace-id", ws)
+      if (ws && !request.headers.has("x-workspace-id"))
+        request.headers.set("x-workspace-id", ws)
       return request
     },
   })

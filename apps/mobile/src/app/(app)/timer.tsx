@@ -146,13 +146,15 @@ function Clock({
   loading: boolean
 }) {
   const t = useTheme()
+  const profile = useWorkspaceProfile().data
   const locale =
-    useWorkspaceProfile().data?.locale ??
-    Intl.DateTimeFormat().resolvedOptions().locale
+    profile?.locale ?? Intl.DateTimeFormat().resolvedOptions().locale
+  // The workspace's clock, like every other time in the app.
   const since = entry
-    ? new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(
-        new Date(entry.startedAt)
-      )
+    ? new Intl.DateTimeFormat(locale, {
+        timeStyle: "short",
+        timeZone: profile?.timezone ?? "UTC",
+      }).format(new Date(entry.startedAt))
     : null
   return (
     <View style={styles.clockBox}>

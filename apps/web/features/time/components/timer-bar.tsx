@@ -25,6 +25,7 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { DateInput } from "@/components/form/date-input"
+import { useWorkspaceProfile } from "@/features/workspace"
 import { errorMessage } from "@/lib/api"
 
 import { useCreateFavorite } from "../api/favorites"
@@ -35,6 +36,7 @@ import {
 } from "../api/mutations"
 import { useRunningTimer, useTimeSuggestions } from "../api/queries"
 import { parseDuration } from "../duration"
+import { parseHhmm, zonedToUtc } from "../zoned"
 import {
   ProjectPopover,
   type ProjectLabel,
@@ -50,11 +52,9 @@ const EMPTY_LABEL: ProjectLabel = {
   taskTitle: null,
 }
 
-/** Local "YYYY-MM-DD" + "HH:MM" → ISO instant in the browser's time zone. */
-function localIso(date: string, time: string, addDays = 0) {
-  const d = new Date(`${date}T${time}`)
-  d.setDate(d.getDate() + addDays)
-  return d.toISOString()
+/** "YYYY-MM-DD" + "HH:MM" in the workspace's time zone → ISO instant. */
+function zonedIso(date: string, time: string, tz: string) {
+  return zonedToUtc(date, parseHhmm(time) ?? 0, tz).toISOString()
 }
 
 /**
@@ -496,6 +496,7 @@ function DescriptionInput({
 function ManualFields({ today }: { today: string }) {
   const s = useTimerFieldState(null)
   const save = useSaveTimeEntry()
+  const tz = useWorkspaceProfile().data?.timezone ?? "UTC"
   const inputRef = React.useRef<HTMLInputElement>(null)
   const [date, setDate] = React.useState(today)
   const [from, setFrom] = React.useState("09:00")
@@ -518,7 +519,7 @@ function ManualFields({ today }: { today: string }) {
       toast.error("Enter a valid duration, e.g. 1:30 or 90m")
       return
     }
-    const startedAt = localIso(date, from)
+    const startedAt = zonedIso(date, from, tz)
     const endedAt = new Date(
       Date.parse(startedAt) + minutes * 60_000
     ).toISOString()

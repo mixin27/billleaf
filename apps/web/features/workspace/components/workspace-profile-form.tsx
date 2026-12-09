@@ -13,6 +13,7 @@ import { toast } from "sonner"
 
 import { usePermissions } from "@/components/permissions/can"
 import { CurrencySelect } from "@/components/form/currency-select"
+import { TimeZoneSelect } from "@/components/form/time-zone-select"
 import { Field, FormSection } from "@/components/form/field"
 import { ApiError, errorMessage } from "@/lib/api"
 
@@ -73,14 +74,6 @@ function toValues(p: WorkspaceProfile): Values {
   } as Values
 }
 
-function timeZones(): string[] {
-  try {
-    return Intl.supportedValuesOf("timeZone")
-  } catch {
-    return ["UTC"]
-  }
-}
-
 export function WorkspaceProfileForm() {
   const profile = useWorkspaceProfile()
   const me = useMe()
@@ -88,7 +81,6 @@ export function WorkspaceProfileForm() {
   const update = useUpdateWorkspaceProfile()
   const { can } = usePermissions()
   const readOnly = !can("workspace.update")
-  const zones = React.useMemo(timeZones, [])
 
   const form = useForm<Values>()
   const { register, handleSubmit, reset, setError, formState } = form
@@ -243,16 +235,23 @@ export function WorkspaceProfileForm() {
             />
           </Field>
           <Field
-            label="Timezone"
+            label="Time zone"
             htmlFor="timezone"
             error={errors.timezone?.message}
+            hint="Clock times on every screen, which day time and payments count for, and invoice dates."
           >
-            <Input id="timezone" list="timezones" {...register("timezone")} />
-            <datalist id="timezones">
-              {zones.map((z) => (
-                <option key={z} value={z} />
-              ))}
-            </datalist>
+            <Controller
+              control={form.control}
+              name="timezone"
+              render={({ field }) => (
+                <TimeZoneSelect
+                  id="timezone"
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={readOnly}
+                />
+              )}
+            />
           </Field>
           <Field
             label="Payment terms (days)"

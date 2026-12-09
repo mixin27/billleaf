@@ -5,6 +5,7 @@ import {
   parseHhmm,
   zonedParts,
   zonedToUtc,
+  zoneCaption,
 } from "@workspace/contracts"
 import { router, useLocalSearchParams } from "expo-router"
 import * as React from "react"
@@ -347,9 +348,18 @@ export default function EntryScreen() {
                 variant="caption"
                 tone={touched && !minutesValid ? "out" : "muted"}
               >
-                {timedMinutes && timedMinutes > 0
-                  ? `${formatDuration(timedMinutes * 60)}${end! > 1440 ? " · ends the next day" : ""} · ${tz}`
-                  : `Times in ${tz}`}
+                {[
+                  timedMinutes && timedMinutes > 0
+                    ? `${formatDuration(timedMinutes * 60)}${end! > 1440 ? " · ends the next day" : ""}`
+                    : null,
+                  zoneCaption(tz, {
+                    at:
+                      day && start !== null ? zonedToUtc(day, start, tz) : null,
+                    locale,
+                  }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </Text>
             </View>
           ) : (

@@ -1,6 +1,10 @@
 "use client"
 
-import { formatDuration, type TimeEntry } from "@workspace/contracts"
+import {
+  formatDuration,
+  type TimeEntry,
+  zoneCaption,
+} from "@workspace/contracts"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -58,6 +62,7 @@ import {
 import { useCreateFavorite } from "../api/favorites"
 import { useTimeEntries } from "../api/queries"
 import { addDays, weekStart } from "../duration"
+import { hhmm, parseHhmm, zonedParts, zonedToUtc } from "../zoned"
 import { ProjectPopover } from "./project-popover"
 import { TagPicker } from "./tag-picker"
 import { BillableToggle } from "./timer-bar"
@@ -111,14 +116,15 @@ function groupEntries(items: TimeEntry[]): Week[] {
     })
 }
 
-/** Local "YYYY-MM-DD" and "HH:MM" of an instant (browser time zone). */
-function localParts(iso: string) {
-  const d = new Date(iso)
-  const pad = (n: number) => String(n).padStart(2, "0")
-  return {
-    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
-  }
+/** "YYYY-MM-DD" and "HH:MM" of an instant in the workspace's time zone. */
+function localParts(iso: string, tz: string) {
+  const p = zonedParts(iso, tz)
+  return { date: p.date, time: hhmm(Math.floor(p.minutes)) }
+}
+
+/** The workspace's time zone, which every clock time is shown in. */
+function useTz() {
+  return useWorkspaceProfile().data?.timezone ?? "UTC"
 }
 
 /**
@@ -324,6 +330,7 @@ function GroupRows({
   showMember: boolean
   locale?: string
 }) {
+  const tz = useTz()
   const [open, setOpen] = React.useState(false)
   const first = entries[0]!
   const editable = entries.filter(canWrite)
@@ -372,7 +379,7 @@ function GroupRows({
         </span>
         <EntryMeta entry={first} />
         <span className="hidden w-36 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:inline">
-          {timeRange(starts[0]!, ends.at(-1) ?? null, locale)}
+          {timeRange(starts[0]!, ends.at(-1) ?? null, locale, tz)}
         </span>
         <span className="w-14 text-right font-medium tabular-nums">
           {formatDuration(total)}
@@ -427,10 +434,16 @@ function EntryMeta({ entry }: { entry: TimeEntry }) {
   )
 }
 
-function timeRange(start: string, end: string | null, locale?: string) {
+function timeRange(
+  start: string,
+  end: string | null,
+  locale: string | undefined,
+  tz: string
+) {
   const f = new Intl.DateTimeFormat(locale ?? undefined, {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: tz,
   })
   return `${f.format(new Date(start))} – ${end ? f.format(new Date(end)) : "…"}`
 }
@@ -473,6 +486,7 @@ function EntryRow({
   nested?: boolean
   locale?: string
 }) {
+  const tz = useTz()
   const slug = useWorkspaceStore((s) => s.workspace?.slug)
   const save = useSaveTimeEntry()
   const cont = useContinueEntry()
@@ -568,7 +582,7 @@ function EntryRow({
           <TimeRangePopover entry={e} locale={locale} onSave={patch} />
         ) : (
           <span className="hidden w-36 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums sm:inline">
-            {timeRange(e.startedAt, e.endedAt, locale)}
+            {timeRange(e.startedAt, e.endedAt, locale, tz)}
           </span>
         )}
         <span className="w-14 text-right font-medium tabular-nums">
@@ -680,8 +694,9 @@ function TimeRangePopover({
   onSave: (body: { startedAt: string; endedAt: string }) => void
 }) {
   const [open, setOpen] = React.useState(false)
-  const start = localParts(entry.startedAt)
-  const end = localParts(entry.endedAt!)
+  const tz = useTz()
+  const start = localParts(entry.startedAt, tz)
+  const end = localParts(entry.endedAt!, tz)
   const [date, setDate] = React.useState(start.date)
   const [from, setFrom] = React.useState(start.time)
   const [to, setTo] = React.useState(end.time)
@@ -699,16 +714,19 @@ function TimeRangePopover({
         className="hidden h-8 w-36 items-center justify-end rounded-md px-1.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
         aria-label="Edit start and end time"
       >
-        {timeRange(entry.startedAt, entry.endedAt, locale)}
+        {timeRange(entry.startedAt, entry.endedAt, locale, tz)}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64">
         <form
           className="flex flex-col gap-3"
           onSubmit={(ev) => {
             ev.preventDefault()
-            const s = new Date(`${date}T${from}`)
-            const e = new Date(`${date}T${to}`)
-            if (e <= s) e.setDate(e.getDate() + 1) // past midnight
+            const a = parseHhmm(from)
+            const b = parseHhmm(to)
+            if (a === null || b === null) return
+            const s = zonedToUtc(date, a, tz)
+            // Past midnight: the end is on the next day.
+            const e = zonedToUtc(date, b <= a ? b + 1440 : b, tz)
             onSave({ startedAt: s.toISOString(), endedAt: e.toISOString() })
             setOpen(false)
           }}
@@ -737,6 +755,14 @@ function TimeRangePopover({
             onChange={(v) => setDate(v)}
             required
           />
+          <p className="text-xs text-muted-foreground">
+            {zoneCaption(tz, {
+              at:
+                parseHhmm(from) !== null && date
+                  ? zonedToUtc(date, parseHhmm(from)!, tz)
+                  : null,
+            })}
+          </p>
           <Button type="submit" size="sm">
             Save
           </Button>

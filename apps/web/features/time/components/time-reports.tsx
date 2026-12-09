@@ -694,9 +694,11 @@ function DetailedView({
     pageSize: table.pageSize,
     sort: table.sort,
   } as never)
+  const tz = useWorkspaceProfile().data?.timezone ?? "UTC"
   const time = new Intl.DateTimeFormat(locale ?? undefined, {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: tz,
   })
   const columns = React.useMemo(
     () => [
