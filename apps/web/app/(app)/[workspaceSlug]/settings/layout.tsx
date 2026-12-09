@@ -1,5 +1,4 @@
-import { SettingsNav } from "@/components/layout/settings-nav"
-import { PageHeader } from "@/components/page-header"
+import { SettingsHeader } from "@/components/layout/settings-header"
 
 export default function SettingsLayout({
   children,
@@ -8,8 +7,7 @@ export default function SettingsLayout({
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Settings" />
-      <SettingsNav />
+      <SettingsHeader />
       {children}
     </div>
   )

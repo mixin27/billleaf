@@ -174,7 +174,7 @@ export class TimesheetApprovalsService {
     const lockedBefore = await this.lockedBefore()
     if (lockedBefore && ds.some((d) => d < lockedBefore))
       throw new ConflictException({
-        message: `Time before ${lockedBefore} is locked. Ask an admin to move the lock date in Settings → General.`,
+        message: `Time before ${lockedBefore} is locked. Ask an admin to move the lock date in Settings → Time rules & approvals.`,
         code: "time_period_locked",
       })
     if (!memberId) return

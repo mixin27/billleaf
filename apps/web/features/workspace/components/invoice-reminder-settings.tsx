@@ -14,7 +14,7 @@ import { errorMessage } from "@/lib/api"
 import { useUpdateWorkspaceProfile } from "../api/mutations"
 import { useWorkspaceProfile } from "../api/queries"
 
-/** Settings → General: when unpaid invoices get an automatic reminder. */
+/** Settings → Invoice reminders: when unpaid invoices get an automatic reminder. */
 export function InvoiceReminderSettings() {
   const profile = useWorkspaceProfile()
   const save = useUpdateWorkspaceProfile()

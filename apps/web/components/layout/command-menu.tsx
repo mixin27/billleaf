@@ -36,6 +36,7 @@ import { usePermissions } from "../permissions/can"
 import { useCommandMenu } from "./command-store"
 import { useShortcutsHelp } from "./keyboard-shortcuts"
 import { useNav } from "./use-nav"
+import { useSettingsNav } from "./use-settings-nav"
 
 const CREATE: {
   label: string
@@ -81,7 +82,8 @@ const THEMES: { value: string; label: string; icon: IconSvgElement }[] = [
 export function CommandMenu() {
   const router = useRouter()
   const { open, setOpen } = useCommandMenu()
-  const { base, groups, settings } = useNav()
+  const { base, groups } = useNav()
+  const settingsNav = useSettingsNav()
   const { can } = usePermissions()
   const { setTheme } = useTheme()
   const canTrack = can("time.track") || can("time.manage")
@@ -105,10 +107,7 @@ export function CommandMenu() {
     setOpen(false)
     fn()
   }
-  const pages = [
-    ...groups.flatMap((g) => g.items),
-    ...(settings ? [settings] : []),
-  ]
+  const pages = groups.flatMap((g) => g.items)
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen} title="Command menu">
@@ -127,6 +126,25 @@ export function CommandMenu() {
                 {p.title}
               </CommandItem>
             ))}
+          </CommandGroup>
+          <CommandGroup heading="Settings">
+            {settingsNav.groups.flatMap((g) =>
+              g.items.map((p) => (
+                <CommandItem
+                  key={p.href}
+                  value={`settings ${g.label} ${p.title} ${(p.keywords ?? []).join(" ")}`}
+                  onSelect={() => run(() => router.push(p.url))}
+                >
+                  <HugeiconsIcon icon={g.icon} strokeWidth={1.8} />
+                  {p.title}
+                  {p.title !== g.label ? (
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      {g.label}
+                    </span>
+                  ) : null}
+                </CommandItem>
+              ))
+            )}
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Create">

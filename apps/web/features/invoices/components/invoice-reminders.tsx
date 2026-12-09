@@ -102,10 +102,7 @@ export function InvoiceReminders({
                 : next
                   ? `Next reminder on ${formatDate(next.day, locale)} (${reminderOffsetLabel(next.o).toLowerCase()}).`
                   : "No more reminders scheduled."}{" "}
-          <Link
-            href={`/${slug}/settings/general#reminders`}
-            className="underline"
-          >
+          <Link href={`/${slug}/settings/reminders`} className="underline">
             Reminder settings
           </Link>
         </p>

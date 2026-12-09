@@ -18,7 +18,7 @@ import { docsUrl } from "@/lib/docs"
 
 import { useTimesheetApprovals } from "../api/approvals"
 
-/** Settings → General: turn timesheet approvals on or off (Team plan). */
+/** Settings → Time rules & approvals: turn timesheet approvals on or off (Team plan). */
 export function TimesheetApprovalSettings() {
   const profile = useWorkspaceProfile()
   const save = useUpdateWorkspaceProfile()
