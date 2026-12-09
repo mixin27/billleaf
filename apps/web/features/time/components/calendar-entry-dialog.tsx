@@ -1,6 +1,11 @@
 "use client"
 
-import { formatDuration, type Tag, type TimeEntry } from "@workspace/contracts"
+import {
+  formatDuration,
+  type Tag,
+  type TimeEntry,
+  zoneCaption,
+} from "@workspace/contracts"
 import { Button } from "@workspace/ui/components/button"
 import { Checkbox } from "@workspace/ui/components/checkbox"
 import {
@@ -203,11 +208,17 @@ export function CalendarEntryDialog({
               label="Time"
               htmlFor="cal-from"
               error={timeError}
-              hint={
+              hint={[
                 minutes && minutes > 0
                   ? `${formatDuration(minutes * 60)}${end! > 1440 ? " · ends the next day" : ""}`
-                  : undefined
-              }
+                  : null,
+                zoneCaption(tz, {
+                  at:
+                    date && start !== null ? zonedToUtc(date, start, tz) : null,
+                }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             >
               <div className="flex items-center gap-1.5">
                 <Input

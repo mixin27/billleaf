@@ -6,6 +6,7 @@ import { ImpersonationBanner } from "@/features/admin"
 import { NoticeBanner } from "@/features/status"
 import { PlanEndingBanner } from "@/features/billing"
 import { TimerLiveSync } from "@/features/time"
+import { TimeZonePrompt } from "@/features/workspace"
 
 import { AppSidebar } from "./app-sidebar"
 import { AppTopbar } from "./app-topbar"
@@ -30,6 +31,7 @@ export function AppShell({
         <ImpersonationBanner />
         <NoticeBanner />
         <PlanEndingBanner />
+        <TimeZonePrompt />
         <AppTopbar />
         <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</div>
       </SidebarInset>

@@ -80,6 +80,11 @@ function offset(ms: number, tz: string) {
   return asUtc - Math.floor(ms / 1000) * 1000
 }
 
+/** Minutes `tz` is ahead of UTC at `at` (Yangon: 390). */
+export function zoneOffsetMinutes(tz: string, at: number | Date = Date.now()) {
+  return Math.round(offset(new Date(at).getTime(), tz) / 60_000)
+}
+
 /** Local date and minutes since local midnight of an instant in `tz`. */
 export function zonedParts(iso: string | number | Date, tz: string) {
   const ms = new Date(iso).getTime()

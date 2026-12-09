@@ -2,7 +2,10 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import type { UpdateWorkspaceProfileInput } from "@workspace/contracts"
+import {
+  deviceTimeZone,
+  type UpdateWorkspaceProfileInput,
+} from "@workspace/contracts"
 
 import { api, unwrap } from "@/lib/api"
 import { authClient } from "@/lib/auth-client"
@@ -18,6 +21,16 @@ export function useCreateWorkspace() {
       const { data, error } = await authClient.organization.create(input)
       if (error) throw new Error(error.message ?? "Could not create workspace")
       await authClient.organization.setActive({ organizationId: data.id })
+      // Start on this browser's time zone, not UTC. Not worth failing
+      // onboarding over: it can be set in Settings.
+      const tz = deviceTimeZone()
+      if (tz && tz !== "UTC")
+        await api
+          .PATCH("/v1/workspace", {
+            body: { timezone: tz },
+            headers: { "x-workspace-id": data.id },
+          })
+          .catch(() => {})
       return data
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: workspaceKeys.all }),

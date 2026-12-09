@@ -10,3 +10,4 @@ export {
 export { WorkspaceProfileForm } from "./components/workspace-profile-form"
 export { WorkspaceDataSettings } from "./components/workspace-data-settings"
 export { InvoiceReminderSettings } from "./components/invoice-reminder-settings"
+export { TimeZonePrompt } from "./components/time-zone-prompt"

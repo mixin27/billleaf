@@ -11,6 +11,7 @@ import {
 } from "@/components/home/cards"
 import { NoticeBanner } from "@/components/notice-banner"
 import { NotificationBell } from "@/components/notification-bell"
+import { TimeZonePrompt } from "@/components/time-zone-prompt"
 import { statusKey } from "@/features/status"
 import { HoldToArrange } from "@/components/home/arrange-home"
 import { HomeEditor } from "@/components/home/home-editor"
@@ -203,6 +204,7 @@ export default function HomeScreen() {
         }
       >
         <NoticeBanner />
+        <TimeZonePrompt />
 
         {dashboard.error && !d ? (
           <ErrorState
