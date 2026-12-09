@@ -349,7 +349,7 @@ export function TimeReports({ today }: { today: string }) {
         {rule && rule.mode !== "off" ? (
           <Label
             className="flex h-8 items-center gap-2 rounded-md border px-2.5 text-sm font-normal"
-            title="Each entry rounded like on invoices (Settings → General)"
+            title="Each entry rounded like on invoices (Settings → Time rules & approvals)"
           >
             <Checkbox
               checked={!s.rounded}

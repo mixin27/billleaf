@@ -71,7 +71,7 @@ async function copy(url: string) {
 }
 
 /**
- * Settings → General: what clients can see of your time. Their projects'
+ * Settings → Client time sharing: what clients can see of your time. Their projects'
  * time in the client portal, and links to time reports you send them
  * (Clockify-style shared reports, ADR-0026).
  */
@@ -334,7 +334,7 @@ export function ShareTimeDialog({
           <DialogTitle>{created ? "Link ready" : "Share time"}</DialogTitle>
           <DialogDescription>
             {created
-              ? "Anyone with this link can see the report. Turn it off in Settings → General any time."
+              ? "Anyone with this link can see the report. Turn it off in Settings → Client time sharing any time."
               : "A read-only report of tracked time that keeps up as you track."}
           </DialogDescription>
         </DialogHeader>

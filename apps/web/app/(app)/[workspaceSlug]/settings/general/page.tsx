@@ -1,25 +1,16 @@
 import type { Metadata } from "next"
 
-import {
-  InvoiceReminderSettings,
-  WorkspaceProfileForm,
-} from "@/features/workspace"
-import {
-  TimeRulesSettings,
-  TimesheetApprovalSettings,
-  TimeSharingSettings,
-} from "@/features/time"
+import { WorkspaceProfileForm } from "@/features/workspace"
 
-export const metadata: Metadata = { title: "Workspace settings" }
+import { OldSectionRedirect } from "./old-section-redirect"
+
+export const metadata: Metadata = { title: "General settings" }
 
 export default function GeneralSettingsPage() {
   return (
-    <div className="flex flex-col gap-6">
+    <>
+      <OldSectionRedirect />
       <WorkspaceProfileForm />
-      <InvoiceReminderSettings />
-      <TimeRulesSettings />
-      <TimesheetApprovalSettings />
-      <TimeSharingSettings />
-    </div>
+    </>
   )
 }

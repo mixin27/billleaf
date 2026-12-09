@@ -36,7 +36,7 @@ const MODE_LABELS: Record<TimeRoundingMode, string> = {
   down: "Round down",
 }
 
-/** Settings → General: rounding for invoices/reports and the locked period. */
+/** Settings → Time rules & approvals: rounding for invoices/reports and the locked period. */
 export function TimeRulesSettings() {
   const profile = useWorkspaceProfile()
   const save = useUpdateWorkspaceProfile()

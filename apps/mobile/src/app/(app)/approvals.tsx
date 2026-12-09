@@ -96,7 +96,7 @@ export default function ApprovalsScreen() {
           <EmptyState
             icon="checklist"
             title="Approvals are off"
-            body="Turn timesheet approvals on in the web app under Settings → General."
+            body="Turn timesheet approvals on in the web app under Settings → Time rules & approvals."
           />
         ) : items.length === 0 ? (
           <EmptyState

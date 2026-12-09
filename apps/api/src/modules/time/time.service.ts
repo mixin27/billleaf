@@ -855,7 +855,7 @@ export class TimeService {
     if (p.groups.length === 0)
       throw new BadRequestException({
         message:
-          "This time rounds down to nothing. Change the rounding in Settings → General, or add more time.",
+          "This time rounds down to nothing. Change the rounding in Settings → Time rules & approvals, or add more time.",
         code: "rounds_to_zero",
       })
     const { project } = p

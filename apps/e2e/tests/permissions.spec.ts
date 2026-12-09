@@ -20,9 +20,10 @@ test("invite a member by email; they only see and do what their role allows", as
 
   // Owner sees owner-only settings.
   await page.goto(`/${slug}/settings/general`)
+  const ownerNav = page.locator('[data-sidebar="sidebar"]').first()
   for (const item of ["Billing", "Audit log", "Rates", "Members"])
     await expect(
-      page.getByRole("link", { name: item, exact: true })
+      ownerNav.getByRole("link", { name: item, exact: true })
     ).toBeVisible()
 
   // Invite by email with the Member role.
@@ -63,12 +64,13 @@ test("invite a member by email; they only see and do what their role allows", as
     member.getByRole("link", { name: "Clients", exact: true })
   ).toBeVisible()
   await member.goto(`/${slug}/settings/general`)
+  const memberNav = member.locator('[data-sidebar="sidebar"]').first()
   await expect(
-    member.getByRole("link", { name: "General", exact: true })
+    memberNav.getByRole("link", { name: "General", exact: true })
   ).toBeVisible()
   for (const item of ["Billing", "Audit log", "Rates"])
     await expect(
-      member.getByRole("link", { name: item, exact: true })
+      memberNav.getByRole("link", { name: item, exact: true })
     ).toHaveCount(0)
 
   // The API enforces it, whatever the UI shows.

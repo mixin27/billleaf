@@ -120,7 +120,11 @@ export function TimeZoneSelect({
         )}
       >
         <span className="truncate">
-          {value ? `${timeZoneLabel(value)} · ${value}` : "Choose a time zone"}
+          {value
+            ? timeZoneLabel(value) === value
+              ? value
+              : `${timeZoneLabel(value)} · ${value}`
+            : "Choose a time zone"}
         </span>
         <HugeiconsIcon
           icon={ArrowDown01Icon}
