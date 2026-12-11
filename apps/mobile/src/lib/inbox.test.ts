@@ -27,9 +27,27 @@ describe("inboxPath", () => {
 describe("ago", () => {
   const now = Date.parse("2026-12-05T12:00:00Z")
   it("says how long ago, then the date after a week", () => {
-    expect(ago("2026-12-05T11:59:30Z", now)).toMatch(/now/)
-    expect(ago("2026-12-05T11:00:00Z", now)).toMatch(/1 hr/)
-    expect(ago("2026-12-04T12:00:00Z", now)).toMatch(/yesterday/i)
+    expect(ago("2026-12-05T11:59:30Z", now)).toBe("just now")
+    expect(ago("2026-12-05T11:55:00Z", now)).toBe("5 min ago")
+    expect(ago("2026-12-05T11:00:00Z", now)).toBe("1 hr ago")
+    expect(ago("2026-12-04T12:00:00Z", now)).toBe("yesterday")
+    expect(ago("2026-12-02T12:00:00Z", now)).toBe("3 days ago")
     expect(ago("2026-11-01T12:00:00Z", now)).toMatch(/2026/)
+  })
+
+  it("treats a time a little in the future (clock skew) as just now", () => {
+    expect(ago("2026-12-05T12:00:20Z", now)).toBe("just now")
+  })
+
+  it("works without Intl.RelativeTimeFormat, which Hermes doesn't have", () => {
+    const intl = Intl as { RelativeTimeFormat?: unknown }
+    const saved = intl.RelativeTimeFormat
+    delete intl.RelativeTimeFormat
+    try {
+      expect(ago("2026-12-05T11:00:00Z", now)).toBe("1 hr ago")
+      expect(ago("2026-12-04T12:00:00Z", now)).toBe("yesterday")
+    } finally {
+      intl.RelativeTimeFormat = saved
+    }
   })
 })
