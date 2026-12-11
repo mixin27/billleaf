@@ -23,6 +23,13 @@ import { useWorkspaces } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
 import { useWorkspaceStore } from "@/stores/workspace-store"
 
+/**
+ * Home's tabs sit under every screen, also one opened straight from a push
+ * or a link (like /notifications), so it has a back button and Android's
+ * back goes Home instead of leaving the app.
+ */
+export const unstable_settings = { anchor: "(tabs)" }
+
 /** Mounted only with an active workspace (the reminder belongs to one). */
 function TimerReminder() {
   useTimerReminder()
