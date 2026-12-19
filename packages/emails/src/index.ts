@@ -14,6 +14,10 @@ export interface EmailAttachment {
 
 export interface EmailMessage {
   to: string
+  /** Copied in; every recipient sees these. */
+  cc?: string[]
+  /** Hidden copies. */
+  bcc?: string[]
   subject: string
   html: string
   text: string
@@ -147,6 +151,8 @@ export function invitationEmail(p: {
 /** A quote, invoice, receipt or contract sent to a client, with the PDF attached. */
 export function documentEmail(p: {
   to: string
+  cc?: string[]
+  bcc?: string[]
   kind: "Invoice" | "Quote" | "Receipt" | "Contract" | "Credit note"
   number: string
   workspaceName: string
@@ -194,6 +200,8 @@ export function documentEmail(p: {
     : ""
   return {
     to: p.to,
+    ...(p.cc?.length ? { cc: p.cc } : {}),
+    ...(p.bcc?.length ? { bcc: p.bcc } : {}),
     subject: `${p.kind} ${p.number} from ${p.workspaceName}`,
     html: layout(
       `${p.kind} ${p.number}`,

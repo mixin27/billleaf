@@ -32,6 +32,11 @@ import { InjectDb, type Database } from "../../core/database/database.module.js"
 import { AuditService } from "../../iam/audit/audit.service.js"
 import { MailService } from "../../mail/mail.service.js"
 import { ClientsRepository } from "../clients/clients.repository.js"
+import {
+  clientRecipients,
+  recipientsMetadata,
+  type SendEmailOptions,
+} from "../clients/email-recipients.js"
 import { DocumentNumberingService } from "../documents/document-numbering.service.js"
 import { renderDocumentPdf } from "../documents/document-pdf.js"
 import {
@@ -416,25 +421,24 @@ export class CreditNotesService {
     return { filename: `${n.number}.pdf`, content }
   }
 
-  async send(
-    id: string,
-    opts: { to?: string; message?: string | null }
-  ): Promise<CreditNote> {
+  async send(id: string, opts: SendEmailOptions): Promise<CreditNote> {
     const n = await this.get(id)
     if (n.status !== "issued")
       throw new ConflictException("Void credit notes can't be sent")
-    const to = opts.to ?? (await this.invoices.defaultRecipient(n.clientId))
-    if (!to)
-      throw new BadRequestException({
-        message:
-          "This client has no email address. Add one or enter a recipient.",
-        code: "no_recipient",
-      })
     const profile = await this.profile.get()
+    const r = await clientRecipients(
+      this.clients,
+      profile.emailBcc,
+      n.clientId,
+      opts
+    )
+    const to = r.to
     const { filename, content } = await this.pdf(id)
     await this.mail.send(
       documentEmail({
         to,
+        cc: r.cc,
+        bcc: r.bcc,
         portalUrl: await this.portalLinks.documentLink(
           n.clientId,
           to,
@@ -460,7 +464,7 @@ export class CreditNotesService {
     await this.audit.record("credit_note.sent", {
       resourceType: "credit_note",
       resourceId: id,
-      metadata: { to },
+      metadata: recipientsMetadata(r),
     })
     return this.get(id)
   }

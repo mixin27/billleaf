@@ -72,6 +72,8 @@ export const workspaceProfiles = pgTable("workspace_profiles", {
   documentFooter: text(),
   /** Issue and email a quote's deposit invoice as soon as it's accepted. */
   autoSendDepositInvoices: boolean().notNull().default(false),
+  /** Hidden copy (Bcc) of every email to clients, e.g. the owner's inbox. */
+  emailBcc: text().array().notNull().default([]),
   brandColor: text(),
   /** PNG/JPEG shown in the app and on documents. */
   logoFileId: uuid().references(() => files.id, { onDelete: "set null" }),

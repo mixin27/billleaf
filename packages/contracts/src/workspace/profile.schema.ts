@@ -6,6 +6,7 @@ import {
   optionalText,
   optionalUrl,
 } from "../common/locale.js"
+import { bccEmailsSchema } from "../common/email-recipients.js"
 import { currencyCodeSchema } from "../common/money.js"
 import { timeZoneSchema } from "../common/time-zones.js"
 import {
@@ -57,6 +58,8 @@ export const workspaceProfileSchema = z.object({
   documentFooter: z.string().nullable(),
   /** Issue and email a quote's deposit invoice as soon as it's accepted. */
   autoSendDepositInvoices: z.boolean(),
+  /** Hidden copy of every email to clients (e.g. your own inbox). */
+  emailBcc: z.array(z.string()),
   brandColor: z.string().nullable(),
   /** Short-lived presigned URL; null when no logo is set. */
   logoUrl: z.string().nullable(),
@@ -114,6 +117,7 @@ export const updateWorkspaceProfileSchema = z
     defaultTaxRateBps: z.number().int().min(0).max(10_000),
     documentFooter: optionalText(1000),
     autoSendDepositInvoices: z.boolean(),
+    emailBcc: bccEmailsSchema,
     brandColor: z
       .string()
       .regex(/^#[0-9a-fA-F]{6}$/, "Hex color like #142B2B")

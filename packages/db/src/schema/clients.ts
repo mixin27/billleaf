@@ -24,6 +24,8 @@ export const clients = pgTable(
       .default("company"),
     name: text().notNull(),
     email: text(),
+    /** Copied in (Cc) on every email to this client. */
+    emailCc: text().array().notNull().default([]),
     phone: text(),
     website: text(),
     taxId: text(),

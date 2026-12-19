@@ -444,6 +444,7 @@ function InvoiceDetailView({ invoice }: { invoice: Invoice }) {
         open={dialog === "send"}
         onOpenChange={(o) => setDialog(o ? "send" : null)}
         title={`Email ${invoice.number ?? "invoice"}`}
+        clientId={invoice.clientId}
         defaultTo={primaryEmail}
         pending={send.isPending}
         notice={noWayToPayNotice}

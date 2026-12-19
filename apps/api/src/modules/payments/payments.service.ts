@@ -24,6 +24,11 @@ import { AuditService } from "../../iam/audit/audit.service.js"
 import { MailService } from "../../mail/mail.service.js"
 import { PortalLinksService } from "../portal/portal-links.service.js"
 import { ClientsRepository } from "../clients/clients.repository.js"
+import {
+  clientRecipients,
+  recipientsMetadata,
+  type SendEmailOptions,
+} from "../clients/email-recipients.js"
 import { DocumentNumberingService } from "../documents/document-numbering.service.js"
 import { renderDocumentPdf } from "../documents/document-pdf.js"
 import {
@@ -326,7 +331,7 @@ export class PaymentsService {
 
   async sendReceipt(
     paymentId: string,
-    opts: { to?: string; message?: string | null }
+    opts: SendEmailOptions
   ): Promise<Payment> {
     const payment = await this.require(paymentId)
     if (!payment.receipt)
@@ -337,30 +342,20 @@ export class PaymentsService {
           ? "Refunded payments' receipts can't be sent"
           : "Voided payments' receipts can't be sent"
       )
-    let to = opts.to
-    if (!to) {
-      const [client, contacts] = await Promise.all([
-        this.clients.findById(payment.clientId),
-        this.clients.listContacts(payment.clientId),
-      ])
-      to =
-        contacts.find((c) => c.isPrimary && c.email)?.email ??
-        client?.email ??
-        contacts.find((c) => c.email)?.email ??
-        undefined
-    }
-    if (!to) {
-      throw new BadRequestException({
-        message:
-          "This client has no email address. Add one or enter a recipient.",
-        code: "no_recipient",
-      })
-    }
     const profile = await this.profile.get()
+    const r = await clientRecipients(
+      this.clients,
+      profile.emailBcc,
+      payment.clientId,
+      opts
+    )
+    const to = r.to
     const { filename, content } = await this.receiptPdf(paymentId)
     await this.mail.send(
       documentEmail({
         to,
+        cc: r.cc,
+        bcc: r.bcc,
         portalUrl: await this.portalLinks.documentLink(
           payment.clientId,
           to,
@@ -386,7 +381,7 @@ export class PaymentsService {
     await this.audit.record("receipt.sent", {
       resourceType: "payment",
       resourceId: paymentId,
-      metadata: { to },
+      metadata: recipientsMetadata(r),
     })
     return this.get(paymentId)
   }

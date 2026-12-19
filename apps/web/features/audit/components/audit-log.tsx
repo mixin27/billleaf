@@ -36,6 +36,12 @@ export function actionLabel(action: string) {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
+/** "a@x.com, b@y.com" from a list of addresses in metadata. */
+const list = (v: unknown) =>
+  Array.isArray(v) && v.length
+    ? v.filter((x) => typeof x === "string").join(", ")
+    : null
+
 function details(e: AuditEntry) {
   const m = e.metadata ?? {}
   const bits = [
@@ -43,6 +49,8 @@ function details(e: AuditEntry) {
     typeof m.email === "string" ? m.email : null,
     typeof m.planKey === "string" ? `plan ${m.planKey}` : null,
     typeof m.to === "string" ? `to ${m.to}` : null,
+    list(m.cc) ? `cc ${list(m.cc)}` : null,
+    list(m.bcc) ? `bcc ${list(m.bcc)}` : null,
   ].filter(Boolean)
   return bits.join(" · ")
 }

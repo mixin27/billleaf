@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { bccEmailsSchema, ccEmailsSchema } from "../common/email-recipients.js"
 import { optionalText } from "../common/locale.js"
 import { currencyCodeSchema } from "../common/money.js"
 import { paged, pageQuerySchema, sortQuery } from "../common/pagination.js"
@@ -176,6 +177,10 @@ export type VoidInvoiceInput = z.input<typeof voidInvoiceSchema>
 export const sendDocumentSchema = z.object({
   /** Defaults to the client's primary contact, else the client email. */
   to: z.email().optional(),
+  /** Omit to copy in the client's default CC; [] for none. */
+  cc: ccEmailsSchema.optional(),
+  /** Omit to use the workspace's "always BCC"; [] for none. */
+  bcc: bccEmailsSchema.optional(),
   message: optionalText(2000),
 })
 export type SendDocumentInput = z.input<typeof sendDocumentSchema>

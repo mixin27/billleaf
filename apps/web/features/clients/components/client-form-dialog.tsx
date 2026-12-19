@@ -1,6 +1,6 @@
 "use client"
 
-import type { Client } from "@workspace/contracts"
+import { type Client, splitEmails } from "@workspace/contracts"
 import { Button } from "@workspace/ui/components/button"
 import {
   Dialog,
@@ -33,6 +33,8 @@ type Values = {
   type: "company" | "individual"
   name: string
   email: string
+  /** Comma-separated; sent as a list. */
+  emailCc: string
   phone: string
   website: string
   taxId: string
@@ -68,6 +70,7 @@ function toValues(c?: Client): Values {
       (typeof TEXT)[number]
     >),
     type: c?.type ?? "company",
+    emailCc: (c?.emailCc ?? []).join(", "),
     country: c?.country ?? "",
     currency: c?.currency ?? null,
     paymentTermsDays:
@@ -102,6 +105,7 @@ export function ClientFormDialog({
       ...Object.fromEntries(TEXT.map((k) => [k, v[k]])),
       name: v.name,
       type: v.type,
+      emailCc: splitEmails(v.emailCc),
       country: v.country ? v.country.toUpperCase() : null,
       currency: v.currency,
       paymentTermsDays:
@@ -119,7 +123,8 @@ export function ClientFormDialog({
     } catch (e) {
       if (e instanceof ApiError && e.status === 422) {
         for (const [path, message] of Object.entries(e.fieldErrors)) {
-          setError(path as keyof Values, { message })
+          const field = path.split(".")[0] as keyof Values
+          setError(field, { message })
         }
       }
       toast.error(errorMessage(e))
@@ -180,6 +185,19 @@ export function ClientFormDialog({
             error={errors.email?.message}
           >
             <Input id="client-email" type="email" {...register("email")} />
+          </Field>
+          <Field
+            label="Always CC"
+            htmlFor="client-email-cc"
+            error={errors.emailCc?.message}
+            className="sm:col-span-2"
+            hint="Copied in on every email to this client, like their accounts team. Separate with commas, up to 5."
+          >
+            <Input
+              id="client-email-cc"
+              placeholder="accounts@client.com"
+              {...register("emailCc")}
+            />
           </Field>
           <Field
             label="Phone"
