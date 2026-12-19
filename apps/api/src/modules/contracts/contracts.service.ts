@@ -29,6 +29,11 @@ import { AuditService } from "../../iam/audit/audit.service.js"
 import { MailService } from "../../mail/mail.service.js"
 import { PortalLinksService } from "../portal/portal-links.service.js"
 import { ClientsRepository } from "../clients/clients.repository.js"
+import {
+  clientRecipients,
+  recipientsMetadata,
+  type SendEmailOptions,
+} from "../clients/email-recipients.js"
 import { renderContractPdf } from "../documents/contract-pdf.js"
 import { DocumentNumberingService } from "../documents/document-numbering.service.js"
 import {
@@ -383,10 +388,7 @@ export class ContractsService {
   }
 
   /** Email the PDF (primary contact → client email, or `to`). */
-  async email(
-    id: string,
-    opts: { to?: string; message?: string | null }
-  ): Promise<Contract> {
+  async email(id: string, opts: SendEmailOptions): Promise<Contract> {
     const c = await this.require(id)
     if (c.status !== "sent" && c.status !== "signed")
       throw new ConflictException(
@@ -394,30 +396,20 @@ export class ContractsService {
           ? "Mark the contract as sent before emailing it"
           : "This contract can no longer be emailed"
       )
-    let to = opts.to
-    if (!to) {
-      const [client, contacts] = await Promise.all([
-        this.clients.findById(c.clientId),
-        this.clients.listContacts(c.clientId),
-      ])
-      to =
-        contacts.find((x) => x.isPrimary && x.email)?.email ??
-        client?.email ??
-        contacts.find((x) => x.email)?.email ??
-        undefined
-    }
-    if (!to) {
-      throw new BadRequestException({
-        message:
-          "This client has no email address. Add one or enter a recipient.",
-        code: "no_recipient",
-      })
-    }
     const profile = await this.profile.get()
+    const r = await clientRecipients(
+      this.clients,
+      profile.emailBcc,
+      c.clientId,
+      opts
+    )
+    const to = r.to
     const { filename, content } = await this.pdf(id)
     await this.mail.send(
       documentEmail({
         to,
+        cc: r.cc,
+        bcc: r.bcc,
         portalUrl: await this.portalLinks.documentLink(
           c.clientId,
           to,
@@ -435,7 +427,7 @@ export class ContractsService {
     await this.audit.record("contract.emailed", {
       resourceType: "contract",
       resourceId: id,
-      metadata: { to },
+      metadata: recipientsMetadata(r),
     })
     return this.get(id)
   }

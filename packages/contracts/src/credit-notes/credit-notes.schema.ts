@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { bccEmailsSchema, ccEmailsSchema } from "../common/email-recipients.js"
 import { paged, pageQuerySchema, sortQuery } from "../common/pagination.js"
 import {
   discountSchema,
@@ -78,6 +79,10 @@ export const voidCreditNoteSchema = z.object({
 
 export const sendCreditNoteSchema = z.object({
   to: z.email().optional(),
+  /** Omit to copy in the client's default CC; [] for none. */
+  cc: ccEmailsSchema.optional(),
+  /** Omit to use the workspace's "always BCC"; [] for none. */
+  bcc: bccEmailsSchema.optional(),
   message: z.string().trim().max(5000).nullish(),
 })
 export type SendCreditNoteInput = z.input<typeof sendCreditNoteSchema>

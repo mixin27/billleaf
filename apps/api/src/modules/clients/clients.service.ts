@@ -30,6 +30,7 @@ export function toClientDto(r: ClientRow): Client {
     type: r.type,
     name: r.name,
     email: r.email,
+    emailCc: r.emailCc,
     phone: r.phone,
     website: r.website,
     taxId: r.taxId,

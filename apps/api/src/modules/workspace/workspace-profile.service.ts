@@ -47,6 +47,7 @@ export function toProfileDto(
     defaultTaxRateBps: r.defaultTaxRateBps,
     documentFooter: r.documentFooter,
     autoSendDepositInvoices: r.autoSendDepositInvoices,
+    emailBcc: r.emailBcc,
     brandColor: r.brandColor,
     logoUrl,
     updatedAt: r.updatedAt.toISOString(),

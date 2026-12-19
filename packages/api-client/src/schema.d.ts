@@ -5203,6 +5203,7 @@ export interface components {
       defaultTaxRateBps: number
       documentFooter: string | null
       autoSendDepositInvoices: boolean
+      emailBcc: string[]
       brandColor: string | null
       logoUrl: string | null
       /** Format: date-time */
@@ -5231,6 +5232,7 @@ export interface components {
       defaultTaxRateBps?: number
       documentFooter?: string | null
       autoSendDepositInvoices?: boolean
+      emailBcc?: string[]
       brandColor?: (string | null) | ""
       addressLine1?: string | null
       addressLine2?: string | null
@@ -5480,6 +5482,8 @@ export interface components {
     SendDocumentDto: {
       /** Format: email */
       to?: string
+      cc?: string[]
+      bcc?: string[]
       message?: string | null
     }
     InvoiceRemindersDto: {
@@ -5735,6 +5739,7 @@ export interface components {
         type: "company" | "individual"
         name: string
         email: string | null
+        emailCc: string[]
         phone: string | null
         website: string | null
         taxId: string | null
@@ -5768,6 +5773,7 @@ export interface components {
       type: "company" | "individual"
       name: string
       email: string | null
+      emailCc: string[]
       phone: string | null
       website: string | null
       taxId: string | null
@@ -5809,6 +5815,7 @@ export interface components {
       type: "company" | "individual"
       name: string
       email?: ("" | string) | null
+      emailCc?: string[]
       phone?: string | null
       website?: ("" | string) | null
       taxId?: string | null
@@ -5830,6 +5837,7 @@ export interface components {
       type: "company" | "individual"
       name: string
       email: string | null
+      emailCc: string[]
       phone: string | null
       website: string | null
       taxId: string | null
@@ -5857,6 +5865,7 @@ export interface components {
       type?: "company" | "individual"
       name?: string
       email?: ("" | string) | null
+      emailCc?: string[]
       phone?: string | null
       website?: ("" | string) | null
       taxId?: string | null
@@ -6315,6 +6324,8 @@ export interface components {
     SendReceiptDto: {
       /** Format: email */
       to?: string
+      cc?: string[]
+      bcc?: string[]
       message?: string | null
     }
     PaymentProofListDto_Output: {
@@ -6682,6 +6693,8 @@ export interface components {
     SendCreditNoteDto: {
       /** Format: email */
       to?: string
+      cc?: string[]
+      bcc?: string[]
       message?: string | null
     }
     RecurringListDto_Output: {

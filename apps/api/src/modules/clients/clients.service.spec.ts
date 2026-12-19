@@ -17,6 +17,7 @@ const row = (over: Partial<ClientRow> = {}): ClientRow => ({
   type: "company",
   name: "Acme",
   email: null,
+  emailCc: [],
   phone: null,
   website: null,
   taxId: null,

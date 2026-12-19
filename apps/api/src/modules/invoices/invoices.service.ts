@@ -33,6 +33,12 @@ import { paymentAccountLines } from "../payment-accounts/payment-account-lines.j
 import { PaymentAccountsService } from "../payment-accounts/payment-accounts.service.js"
 import { PortalLinksService } from "../portal/portal-links.service.js"
 import { ClientsRepository } from "../clients/clients.repository.js"
+import {
+  clientRecipients,
+  defaultClientEmail,
+  recipientsMetadata,
+  type SendEmailOptions,
+} from "../clients/email-recipients.js"
 import { DocumentNumberingService } from "../documents/document-numbering.service.js"
 import { renderDocumentPdf } from "../documents/document-pdf.js"
 import {
@@ -601,26 +607,24 @@ export class InvoicesService implements OnModuleInit {
   }
 
   /** Email the PDF to the client (primary contact → client email, or `to`). */
-  async send(
-    id: string,
-    opts: { to?: string; message?: string | null }
-  ): Promise<Invoice> {
+  async send(id: string, opts: SendEmailOptions): Promise<Invoice> {
     const invoice = await this.get(id)
     if (invoice.status !== "issued")
       throw new ConflictException("Issue the invoice before sending it")
-    const to = opts.to ?? (await this.defaultRecipient(invoice.clientId))
-    if (!to) {
-      throw new BadRequestException({
-        message:
-          "This client has no email address. Add one or enter a recipient.",
-        code: "no_recipient",
-      })
-    }
     const profile = await this.profile.get()
+    const r = await clientRecipients(
+      this.clients,
+      profile.emailBcc,
+      invoice.clientId,
+      opts
+    )
+    const to = r.to
     const { filename, content } = await this.pdf(id)
     await this.mail.send(
       documentEmail({
         to,
+        cc: r.cc,
+        bcc: r.bcc,
         portalUrl: await this.portalLinks.documentLink(
           invoice.clientId,
           to,
@@ -651,7 +655,7 @@ export class InvoicesService implements OnModuleInit {
     await this.audit.record("invoice.sent", {
       resourceType: "invoice",
       resourceId: id,
-      metadata: { to },
+      metadata: recipientsMetadata(r),
     })
     const sent = await this.get(id)
     await this.webhooks.emit("invoice.sent", sent)
@@ -681,8 +685,15 @@ export class InvoicesService implements OnModuleInit {
   async sendReminder(id: string, offsetDays: number, to: string) {
     const invoice = await this.get(id)
     const profile = await this.profile.get()
-    await this.mail.send(
-      invoiceReminderEmail({
+    // The client's default CC and the workspace's BCC, as on a manual send.
+    const r = await clientRecipients(
+      this.clients,
+      profile.emailBcc,
+      invoice.clientId,
+      { to }
+    )
+    await this.mail.send({
+      ...invoiceReminderEmail({
         to,
         workspaceName: profile.name,
         number: invoice.number!,
@@ -701,27 +712,20 @@ export class InvoicesService implements OnModuleInit {
           [m.label, ...m.lines].join(" · ")
         ),
         replyTo: profile.email,
-      })
-    )
+      }),
+      cc: r.cc,
+      bcc: r.bcc,
+    })
     await this.audit.record("invoice.reminder_sent", {
       resourceType: "invoice",
       resourceId: id,
-      metadata: { to, offsetDays },
+      metadata: { ...recipientsMetadata(r), offsetDays },
     })
   }
 
   /** The client's primary contact email, else the client's email. */
   async defaultRecipient(clientId: string): Promise<string | null> {
-    const [client, contacts] = await Promise.all([
-      this.clients.findById(clientId),
-      this.clients.listContacts(clientId),
-    ])
-    return (
-      contacts.find((c) => c.isPrimary && c.email)?.email ??
-      client?.email ??
-      contacts.find((c) => c.email)?.email ??
-      null
-    )
+    return defaultClientEmail(this.clients, clientId)
   }
 
   private async require(id: string) {

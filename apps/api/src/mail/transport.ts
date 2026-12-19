@@ -23,6 +23,8 @@ export function createSendMail(env: Env): SendMail {
     await transport.sendMail({
       from: env.EMAIL_FROM,
       to: m.to,
+      cc: m.cc?.length ? m.cc : undefined,
+      bcc: m.bcc?.length ? m.bcc : undefined,
       subject: m.subject,
       html: m.html,
       text: m.text,

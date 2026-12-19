@@ -6,6 +6,7 @@ import {
   optionalText,
   optionalUrl,
 } from "../common/locale.js"
+import { ccEmailsSchema } from "../common/email-recipients.js"
 import { currencyCodeSchema } from "../common/money.js"
 import { paged, pageQuerySchema, sortQuery } from "../common/pagination.js"
 
@@ -30,6 +31,8 @@ export const clientSchema = z.object({
   type: clientTypeSchema,
   name: z.string(),
   email: z.string().nullable(),
+  /** Copied in on every email to this client (e.g. their accounts team). */
+  emailCc: z.array(z.string()),
   phone: z.string().nullable(),
   website: z.string().nullable(),
   taxId: z.string().nullable(),
@@ -62,6 +65,7 @@ const clientFields = {
   type: clientTypeSchema,
   name: z.string().trim().min(1, "Required").max(200),
   email: optionalEmail,
+  emailCc: ccEmailsSchema.optional(),
   phone: optionalText(50),
   website: optionalUrl,
   taxId: optionalText(50),
