@@ -480,7 +480,8 @@ export class QuotesService {
         ),
         kind: "Quote",
         number: quote.number!,
-        workspaceName: profile.name,
+        business: await this.profile.emailBusiness(),
+        greetingName: r.name,
         amount: formatMoney(
           { amount: quote.total, currency: quote.currency },
           profile.locale

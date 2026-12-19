@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from "@nestjs/common"
+import type { EmailBusiness } from "@workspace/emails"
 import type {
   UpdateWorkspaceProfileInput,
   WorkspaceProfile,
@@ -54,6 +55,14 @@ export function toProfileDto(
   }
 }
 
+/** PNG or JPEG from the file's first bytes; null for anything else. */
+function imageType(b: Buffer): "image/png" | "image/jpeg" | null {
+  if (b.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])))
+    return "image/png"
+  if (b[0] === 0xff && b[1] === 0xd8) return "image/jpeg"
+  return null
+}
+
 function isValidTimeZone(tz: string) {
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: tz })
@@ -101,6 +110,31 @@ export class WorkspaceProfileService {
       footer: [profile.documentFooter, "Made with Billleaf"]
         .filter(Boolean)
         .join("  ·  "),
+    }
+  }
+
+  /**
+   * Who client emails are sent for: name and contact line, the logo with
+   * custom branding, otherwise a "Sent with Billleaf" credit.
+   */
+  async emailBusiness(): Promise<EmailBusiness> {
+    const profile = await this.get()
+    const branded = await this.entitlements.hasFeature("customBranding")
+    const logo = branded ? await this.logoImage() : null
+    const type = logo ? imageType(logo) : null
+    return {
+      name: profile.name,
+      email: profile.email,
+      phone: profile.phone,
+      logo:
+        logo && type
+          ? {
+              filename: `logo.${type === "image/png" ? "png" : "jpg"}`,
+              contentBase64: logo.toString("base64"),
+              contentType: type,
+            }
+          : null,
+      credit: !branded,
     }
   }
 

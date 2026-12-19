@@ -1,6 +1,6 @@
 import { Marked } from "marked"
 
-import { type EmailMessage, esc, layout } from "./index.js"
+import { type EmailMessage, esc, renderEmail } from "./layout.js"
 
 /**
  * Markdown for broadcasts (admin-written). Raw HTML is shown as text, links
@@ -48,36 +48,28 @@ export interface BroadcastEmailInput {
 
 /** An admin broadcast: the Markdown body in the Billleaf layout. */
 export function broadcastEmail(p: BroadcastEmailInput): EmailMessage {
-  const footer =
-    p.kind === "marketing"
-      ? `<p style="font-size:12px;color:#5b6b6b;margin-top:32px">You're getting this because you chose to get product news from Billleaf.${p.unsubscribe ? ` <a href="${esc(p.unsubscribe.page)}" style="color:#5b6b6b">Unsubscribe</a>.` : ""}</p>`
-      : `<p style="font-size:12px;color:#5b6b6b;margin-top:32px">You're getting this service announcement because you have a Billleaf account.</p>`
-  const cta =
-    p.ctaLabel && p.ctaUrl ? { label: p.ctaLabel, url: p.ctaUrl } : undefined
-  const html = layout(p.subject, renderMarkdown(p.bodyMd), cta, {
-    preheader: p.preheader,
-    footerHtml: footer,
-  })
-  const text = [
-    p.bodyMd,
-    cta ? `${cta.label}: ${cta.url}` : "",
-    p.kind === "marketing" && p.unsubscribe
-      ? `Unsubscribe: ${p.unsubscribe.page}`
-      : "",
-  ]
-    .filter(Boolean)
-    .join("\n\n")
-  return {
+  const marketing = p.kind === "marketing"
+  const why = marketing
+    ? "You're getting this because you chose to get product news from Billleaf."
+    : "You're getting this service announcement because you have a Billleaf account."
+  const unsub = marketing ? p.unsubscribe : undefined
+  return renderEmail({
     to: p.to,
     subject: p.subject,
-    html,
-    text,
-    headers:
-      p.kind === "marketing" && p.unsubscribe
-        ? {
-            "List-Unsubscribe": `<${p.unsubscribe.oneClick}>`,
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-          }
-        : undefined,
-  }
+    preheader: p.preheader,
+    title: p.subject,
+    blocks: [{ html: renderMarkdown(p.bodyMd), text: p.bodyMd }],
+    cta:
+      p.ctaLabel && p.ctaUrl ? { label: p.ctaLabel, url: p.ctaUrl } : undefined,
+    footer: {
+      html: `Billleaf<br>${esc(why)}${unsub ? ` <a href="${esc(unsub.page)}" style="color:#5B6B6B">Unsubscribe</a>.` : ""}`,
+      text: `Billleaf\n${why}${unsub ? `\nUnsubscribe: ${unsub.page}` : ""}`,
+    },
+    headers: unsub
+      ? {
+          "List-Unsubscribe": `<${unsub.oneClick}>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        }
+      : undefined,
+  })
 }

@@ -128,6 +128,9 @@ function setup(
   }
   const profile = {
     logoImage: vi.fn().mockResolvedValue(null),
+    emailBusiness: vi
+      .fn()
+      .mockResolvedValue({ name: "Studio", email: "hello@studio.test" }),
     get: vi.fn().mockResolvedValue({
       name: "Studio",
       legalName: null,

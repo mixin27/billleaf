@@ -2,7 +2,11 @@ import { BadRequestException } from "@nestjs/common"
 import { describe, expect, it } from "vitest"
 
 import type { ClientsRepository } from "./clients.repository.js"
-import { clientRecipients, recipientsMetadata } from "./email-recipients.js"
+import {
+  clientRecipients,
+  recipientName,
+  recipientsMetadata,
+} from "./email-recipients.js"
 
 function repo(
   client: { email: string | null; emailCc: string[] } | null,
@@ -40,6 +44,7 @@ describe("clientRecipients", () => {
       to: "billing@c.test",
       cc: ["accounts@c.test"],
       bcc: ["me@ws.test"],
+      name: null,
     })
   })
 
@@ -49,7 +54,12 @@ describe("clientRecipients", () => {
         cc: [],
         bcc: ["x@y.test"],
       })
-    ).toEqual({ to: "billing@c.test", cc: [], bcc: ["x@y.test"] })
+    ).toEqual({
+      to: "billing@c.test",
+      cc: [],
+      bcc: ["x@y.test"],
+      name: null,
+    })
   })
 
   it("throws no_recipient when there's nobody to send to", async () => {
@@ -62,5 +72,26 @@ describe("clientRecipients", () => {
     expect(recipientsMetadata({ to: "a@b.test", cc: [], bcc: [] })).toEqual({
       to: "a@b.test",
     })
+  })
+})
+
+describe("recipientName", () => {
+  const company = { name: "Golden Tea", email: "info@gt.test", type: "company" }
+  const contacts = [{ name: "Aung Min", email: "Aung@gt.test" }]
+
+  it("greets the contact with that email, ignoring case", () => {
+    expect(recipientName("aung@gt.test", company, contacts)).toBe("Aung Min")
+  })
+
+  it("greets a person client by name, but not a company's shared inbox", () => {
+    expect(recipientName("info@gt.test", company, contacts)).toBeNull()
+    expect(
+      recipientName(
+        "mya@x.test",
+        { name: "Mya Thandar", email: "mya@x.test", type: "individual" },
+        []
+      )
+    ).toBe("Mya Thandar")
+    expect(recipientName("someone@else.test", company, contacts)).toBeNull()
   })
 })
