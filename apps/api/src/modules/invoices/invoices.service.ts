@@ -568,7 +568,6 @@ export class InvoicesService implements OnModuleInit {
               ? "PAID"
               : null,
       meta: [
-        { label: "Invoice", value: invoice.number ?? "Draft" },
         {
           label: "Issued",
           value: formatDocDate(invoice.issueDate, profile.locale),
@@ -601,6 +600,14 @@ export class InvoicesService implements OnModuleInit {
       notes: invoice.notes,
       terms: invoice.terms,
       paymentInstructions: await this.howToPay(invoice, true),
+      online:
+        invoice.status === "issued" && invoice.amountDue > 0
+          ? {
+              title: "Pay online",
+              text: "Paid already? Upload your payment screenshot at",
+              url: await this.portalLinks.pageUrl(`/invoices/${id}`),
+            }
+          : null,
       ...(await this.profile.documentBranding()),
     })
     return { filename: `${invoice.number ?? "invoice-draft"}.pdf`, content }

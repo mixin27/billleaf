@@ -417,7 +417,6 @@ export class QuotesService {
             ? "DECLINED"
             : null,
       meta: [
-        { label: "Quote", value: quote.number ?? "Draft" },
         {
           label: "Issued",
           value: formatDocDate(quote.issueDate, profile.locale),
@@ -440,6 +439,14 @@ export class QuotesService {
       deposit: quote.depositAmount
         ? { label: depositLabel(quote.deposit), amount: quote.depositAmount }
         : null,
+      online:
+        quote.status === "sent"
+          ? {
+              title: "Accept online",
+              text: "Review and accept this quote in your client portal.",
+              url: await this.portalLinks.pageUrl(`/quotes/${id}`),
+            }
+          : null,
       notes: quote.notes,
       terms: quote.terms,
       ...(await this.profile.documentBranding()),

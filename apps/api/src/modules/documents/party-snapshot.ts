@@ -13,7 +13,10 @@ export function addressLines(a: Addressable): string[] {
   return [
     a.addressLine1,
     a.addressLine2,
-    [a.city, a.state, a.postalCode].filter(Boolean).join(" ") || null,
+    // "Mingaladon, Yangon 11021" · "Singapore 018956"
+    [[a.city, a.state].filter(Boolean).join(", "), a.postalCode]
+      .filter(Boolean)
+      .join(" ") || null,
     a.country,
   ].filter((l): l is string => Boolean(l))
 }

@@ -286,7 +286,6 @@ export class PaymentsService {
             ? "REFUNDED"
             : "PAID",
       meta: [
-        { label: "Receipt", value: receipt.number },
         {
           label: "Paid on",
           value: formatDocDate(payment.paidOn, profile.locale),
@@ -299,6 +298,7 @@ export class PaymentsService {
       issuer: receipt.issuerSnapshot,
       recipient: receipt.clientSnapshot,
       recipientLabel: "Received from",
+      amountOnly: true,
       currency: payment.currency,
       locale: profile.locale,
       lines: [

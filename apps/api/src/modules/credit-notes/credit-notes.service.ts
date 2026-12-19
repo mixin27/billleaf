@@ -375,7 +375,6 @@ export class CreditNotesService {
       number: n.number,
       stamp: n.status === "void" ? "VOID" : null,
       meta: [
-        { label: "Credit note", value: n.number },
         { label: "Date", value: formatDocDate(n.issueDate, profile.locale) },
         { label: "Invoice", value: n.invoiceNumber ?? "—" },
       ],

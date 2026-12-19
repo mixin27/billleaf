@@ -85,7 +85,10 @@ function setup(
     numbering as never,
     ctx as never,
     { send: vi.fn() } as never,
-    { documentLink: vi.fn().mockResolvedValue("http://portal.test") } as never,
+    {
+      documentLink: vi.fn().mockResolvedValue("http://portal.test"),
+      pageUrl: vi.fn().mockResolvedValue("http://portal.test/page"),
+    } as never,
     { record: vi.fn() } as never,
     { get: vi.fn().mockResolvedValue({ amountDue: 0 }) } as never,
     { emit: vi.fn() } as never,
