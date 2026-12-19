@@ -121,6 +121,7 @@ export function PaymentActions({
         open={dialog === "send"}
         onOpenChange={(o) => setDialog(o ? "send" : null)}
         title={`Email receipt ${payment.receiptNumber}`}
+        clientId={payment.clientId}
         defaultTo={defaultEmail}
         pending={send.isPending}
         onSend={(input) =>

@@ -449,6 +449,7 @@ function ContractDetailView({ contract: c }: { contract: Contract }) {
         open={dialog === "email"}
         onOpenChange={(o) => setDialog(o ? "email" : null)}
         title={`Email ${c.number ?? "contract"}`}
+        clientId={c.clientId}
         defaultTo={primaryEmail}
         pending={email.isPending}
         onSend={(input) =>

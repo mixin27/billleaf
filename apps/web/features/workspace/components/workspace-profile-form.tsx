@@ -1,6 +1,6 @@
 "use client"
 
-import type { WorkspaceProfile } from "@workspace/contracts"
+import { splitEmails, type WorkspaceProfile } from "@workspace/contracts"
 import { Button } from "@workspace/ui/components/button"
 import { Checkbox } from "@workspace/ui/components/checkbox"
 import { Input } from "@workspace/ui/components/input"
@@ -43,6 +43,8 @@ type Values = {
   documentFooter: string
   brandColor: string
   autoSendDepositInvoices: boolean
+  /** Comma-separated; sent as a list. */
+  emailBcc: string
 }
 
 const TEXT_FIELDS = [
@@ -71,6 +73,7 @@ function toValues(p: WorkspaceProfile): Values {
     paymentTermsDays: String(p.paymentTermsDays),
     taxRatePercent: (p.defaultTaxRateBps / 100).toString(),
     autoSendDepositInvoices: p.autoSendDepositInvoices,
+    emailBcc: p.emailBcc.join(", "),
   } as Values
 }
 
@@ -101,13 +104,17 @@ export function WorkspaceProfileForm() {
         paymentTermsDays: Number.parseInt(v.paymentTermsDays || "0", 10),
         defaultTaxRateBps: Number.isFinite(taxBps) ? taxBps : 0,
         autoSendDepositInvoices: v.autoSendDepositInvoices,
+        emailBcc: splitEmails(v.emailBcc),
       })
       reset(toValues(saved))
       toast.success("Workspace profile saved")
     } catch (e) {
       if (e instanceof ApiError && e.status === 422) {
         for (const [path, message] of Object.entries(e.fieldErrors)) {
-          const field = path === "defaultTaxRateBps" ? "taxRatePercent" : path
+          const field =
+            path === "defaultTaxRateBps"
+              ? "taxRatePercent"
+              : path.split(".")[0]!
           setError(field as keyof Values, { message })
         }
       }
@@ -158,6 +165,18 @@ export function WorkspaceProfileForm() {
           </Field>
           <Field label="Email" htmlFor="email" error={errors.email?.message}>
             <Input id="email" type="email" {...register("email")} />
+          </Field>
+          <Field
+            label="Always BCC"
+            htmlFor="emailBcc"
+            error={errors.emailBcc?.message}
+            hint="A hidden copy of every email to clients goes here, like your own inbox. Separate with commas, up to 5."
+          >
+            <Input
+              id="emailBcc"
+              placeholder="you@example.com"
+              {...register("emailBcc")}
+            />
           </Field>
           <Field label="Phone" htmlFor="phone" error={errors.phone?.message}>
             <Input id="phone" {...register("phone")} />

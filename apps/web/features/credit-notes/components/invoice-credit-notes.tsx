@@ -145,6 +145,7 @@ export function InvoiceCreditNotes({
         open={sending !== null}
         onOpenChange={(o) => !o && setSending(null)}
         title={`Email ${sending?.number ?? "credit note"}`}
+        clientId={invoice.clientId}
         defaultTo={defaultEmail}
         pending={send.isPending}
         onSend={(input) =>

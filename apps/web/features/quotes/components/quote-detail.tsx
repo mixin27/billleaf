@@ -311,6 +311,7 @@ function QuoteDetailView({ quote }: { quote: Quote }) {
         open={emailing}
         onOpenChange={setEmailing}
         title={`Email ${quote.number ?? "quote"}`}
+        clientId={quote.clientId}
         defaultTo={primaryEmail}
         pending={email.isPending}
         onSend={(input) =>
