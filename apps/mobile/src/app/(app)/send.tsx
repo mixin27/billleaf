@@ -1,10 +1,17 @@
-import { type Permission, sendDocumentSchema } from "@workspace/contracts"
+import {
+  bccEmailsSchema,
+  ccEmailsSchema,
+  type Permission,
+  sendDocumentSchema,
+  splitEmails,
+} from "@workspace/contracts"
 import { router, useLocalSearchParams } from "expo-router"
 import * as React from "react"
 import { ScrollView, StyleSheet, View } from "react-native"
 
 import {
   Button,
+  Chip,
   confirm,
   ErrorState,
   KeyboardAvoid,
@@ -32,15 +39,30 @@ import {
 } from "@/features/invoices"
 import { useMe } from "@/features/me"
 import { useEmailQuote, useQuote } from "@/features/quotes"
+import { useWorkspaceProfile } from "@/features/workspaces"
 import { useTheme } from "@/hooks/use-theme"
 import { ApiError, errorMessage } from "@/lib/api"
 
 const isEmail = (s: string) => sendDocumentSchema.shape.to.safeParse(s).success
+const same = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase()
+/** The first problem with a list of addresses, if any. */
+const listError = (
+  schema: typeof ccEmailsSchema | typeof bccEmailsSchema,
+  list: string[]
+) => {
+  const r = schema.safeParse(list)
+  return r.success
+    ? undefined
+    : (r.error.issues[0]?.message ?? "Check the addresses")
+}
 
 /**
  * Email an invoice or a payment's receipt, PDF attached. "To" starts as
  * the address the API would pick (the client's primary contact); a client
- * with no address needs one typed here, and can keep it.
+ * with no address needs one typed here, and can keep it. CC starts with
+ * the client's saved CC (other contacts are a tap away), BCC with the
+ * workspace's "always BCC".
  */
 export default function SendScreen() {
   const { kind, invoiceId, paymentId, quoteId, contractId } =
@@ -85,6 +107,18 @@ export default function SendScreen() {
   /** The API said there's no address to fall back on. */
   const [noRecipient, setNoRecipient] = React.useState(false)
   const [touched, setTouched] = React.useState(false)
+  const profile = useWorkspaceProfile()
+  /** null = untouched: show (and send) the saved defaults. */
+  const [ccText, setCcText] = React.useState<string | null>(null)
+  const [bccText, setBccText] = React.useState<string | null>(null)
+  const savedCc = client.data?.emailCc
+  const savedBcc = profile.data?.emailBcc
+  const ccValue = ccText ?? (savedCc ?? []).join(", ")
+  const bccValue = bccText ?? (savedBcc ?? []).join(", ")
+  const ccList = splitEmails(ccValue)
+  const bccList = splitEmails(bccValue)
+  const ccError = listError(ccEmailsSchema, ccList)
+  const bccError = listError(bccEmailsSchema, bccList)
 
   const text = (to ?? fallback ?? "").trim()
   // Known to have no address: you have to give one.
@@ -96,6 +130,17 @@ export default function SendScreen() {
     : !isEmail(text)
       ? "Enter a valid email address"
       : undefined
+  const suggestions = (client.data?.contacts ?? []).filter(
+    (c): c is typeof c & { email: string } =>
+      Boolean(c.email) && !(text && same(c.email!, text))
+  )
+  const toggleCc = (email: string) =>
+    setCcText(
+      (ccList.some((e) => same(e, email))
+        ? ccList.filter((e) => !same(e, email))
+        : [...ccList, email]
+      ).join(", ")
+    )
   const canSave = needsAddress && can("client.update") && isEmail(text)
   const number = receipt ? payment?.receiptNumber : inv?.number
   const lastSentTo = invoice.data && !receipt ? invoice.data.lastSentTo : null
@@ -105,9 +150,18 @@ export default function SendScreen() {
 
   const submit = () => {
     setTouched(true)
-    if (toError || (needsAddress && !text)) return
+    if (toError || ccError || bccError || (needsAddress && !text)) return
+    // Send copies only when we know the defaults or they were edited; left
+    // out, the API applies the defaults itself.
+    const ccKnown = ccText !== null || savedCc !== undefined
+    const bccKnown = bccText !== null || savedBcc !== undefined
     send.mutate(
-      { to: text || undefined, message: message.trim() || undefined },
+      {
+        to: text || undefined,
+        ...(ccKnown ? { cc: ccList } : {}),
+        ...(bccKnown ? { bcc: bccList } : {}),
+        message: message.trim() || undefined,
+      },
       {
         onSuccess: async (res) => {
           const sentTo =
@@ -130,7 +184,7 @@ export default function SendScreen() {
 
   const close = async () => {
     if (
-      (to !== null || message.trim()) &&
+      (to !== null || ccText !== null || bccText !== null || message.trim()) &&
       !(await confirm({
         title: "Discard this email?",
         message: "Nothing has been sent.",
@@ -215,6 +269,42 @@ export default function SendScreen() {
                 hint={toHint}
               />
 
+              <TextField
+                label="CC"
+                value={ccValue}
+                onChangeText={setCcText}
+                placeholder="accounts@client.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                error={touched ? ccError : undefined}
+                hint="Separate with commas. Everyone sees who's copied."
+              />
+              {suggestions.length > 0 ? (
+                <View style={styles.chips}>
+                  {suggestions.map((c) => (
+                    <Chip
+                      key={c.id}
+                      label={c.name}
+                      icon="user"
+                      selected={ccList.some((e) => same(e, c.email))}
+                      onPress={() => toggleCc(c.email)}
+                    />
+                  ))}
+                </View>
+              ) : null}
+
+              <TextField
+                label="BCC"
+                value={bccValue}
+                onChangeText={setBccText}
+                placeholder="Hidden copies, like your own inbox"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                error={touched ? bccError : undefined}
+              />
+
               {canSave ? (
                 <ListGroup>
                   <SwitchRow
@@ -257,4 +347,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: Space[4], gap: Space[4], paddingBottom: Space[8] },
   message: { minHeight: 110 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: Space[2] },
 })
