@@ -22,6 +22,22 @@ description: Send a quote, let the client accept it online, and turn it into wor
 
 Numbers are given in order with no gaps when a quote is sent, not when it's drafted.
 
+## Writing lines, notes and terms for the PDF
+
+- **Line items:** the first line of a description is the item's name, shown in bold. Anything on the next lines prints underneath in smaller grey text. Start lines with `- ` to list several details.
+- **Notes and terms:** a short line followed by lines starting with `- ` prints as a heading with bullet points under it, for example:
+
+  ```
+  1. Payment
+  - 50% before work starts.
+  - 50% on delivery.
+  ```
+
+  Leave a blank line between sections. Terms with several sections print in two columns.
+
+- **Accept online:** a sent quote's PDF has a box with its client portal address, so a printed or forwarded copy still shows how to accept it. The address doesn't sign anyone in: the client signs in with their email.
+- **Tax** shows as a column only when a line has tax.
+
 ## Deposits
 
 To take part of the price before work starts, set a **Deposit** on the quote: a percentage of the total (for example 50%) or a fixed amount. The quote, its PDF and the client portal show "Deposit due on acceptance".
