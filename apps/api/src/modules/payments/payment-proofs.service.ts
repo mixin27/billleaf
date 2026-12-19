@@ -505,7 +505,7 @@ export class PaymentProofsService {
       await this.mail.send(
         paymentProofRejectedEmail({
           to: row.submittedEmail,
-          workspaceName: profile.name,
+          business: await this.profile.emailBusiness(),
           invoiceNumber: proof.invoiceNumber ?? "",
           amount: formatMoney(
             { amount: row.amount, currency: row.currency },

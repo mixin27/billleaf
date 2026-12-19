@@ -38,7 +38,7 @@ export async function clientRecipients(
   workspaceBcc: readonly string[],
   clientId: string,
   opts: { to?: string | null; cc?: string[]; bcc?: string[] }
-): Promise<EmailRecipients> {
+): Promise<EmailRecipients & { name: string | null }> {
   const to = opts.to || (await defaultClientEmail(clients, clientId))
   if (!to) {
     throw new BadRequestException({
@@ -47,8 +47,33 @@ export async function clientRecipients(
       code: "no_recipient",
     })
   }
-  const cc = opts.cc ?? (await clients.findById(clientId))?.emailCc ?? []
-  return normalizeRecipients({ to, cc, bcc: opts.bcc ?? workspaceBcc })
+  const [client, contacts] = await Promise.all([
+    clients.findById(clientId),
+    clients.listContacts(clientId),
+  ])
+  const cc = opts.cc ?? client?.emailCc ?? []
+  return {
+    ...normalizeRecipients({ to, cc, bcc: opts.bcc ?? workspaceBcc }),
+    name: recipientName(to, client, contacts),
+  }
+}
+
+/**
+ * Who "Hi …," greets: the contact with that email, or the client itself
+ * when it's a person. A company's shared inbox gets "Hello,".
+ */
+export function recipientName(
+  email: string,
+  client: { name: string; email: string | null; type: string } | null,
+  contacts: { name: string; email: string | null }[]
+): string | null {
+  const same = (e: string | null) =>
+    e?.trim().toLowerCase() === email.trim().toLowerCase()
+  const contact = contacts.find((c) => same(c.email))
+  if (contact) return contact.name
+  if (client && client.type === "individual" && same(client.email))
+    return client.name
+  return null
 }
 
 /** For the audit log: who an email went to (Cc/Bcc only when used). */

@@ -2624,7 +2624,7 @@ describe("client portal", () => {
       // Document emails carry a reusable link straight to the document.
       sent.length = 0
       await owner.post(`/v1/invoices/${invoice.id}/send`, {})
-      expect(sent[0].text).toContain("View invoice online:")
+      expect(sent[0].text).toContain("View invoice: ")
       const docLink = /https?:\/\/\S+?token=[\w-]+\S*/.exec(sent[0].text)![0]
       expect(new URL(docLink).searchParams.get("next")).toBe(
         `/invoices/${invoice.id}`
@@ -4101,7 +4101,7 @@ describe("full export with PDFs", () => {
 
       const email = sent.find((m) => m.to === ownerEmail)
       expect(email.subject).toContain("export is ready")
-      const url = /Download: (\S+)/.exec(email.text)![1]!
+      const url = /Download ZIP: (\S+)/.exec(email.text)![1]!
       const res = await fetch(url)
       expect(res.status).toBe(200)
       const zip = unzipSync(new Uint8Array(await res.arrayBuffer()))

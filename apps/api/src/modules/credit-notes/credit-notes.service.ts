@@ -445,7 +445,8 @@ export class CreditNotesService {
         ),
         kind: "Credit note",
         number: n.number,
-        workspaceName: profile.name,
+        business: await this.profile.emailBusiness(),
+        greetingName: r.name,
         amount: formatMoney(
           { amount: n.total, currency: n.currency },
           profile.locale

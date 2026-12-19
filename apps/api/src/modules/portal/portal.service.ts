@@ -140,7 +140,8 @@ export class PortalService {
       })
     }
     await this.mail.send(
-      portalSignInEmail({ to: email, workspaceName: ws.name, links })
+      // No workspace context here (public form): the name is enough.
+      portalSignInEmail({ to: email, business: { name: ws.name }, links })
     )
   }
 
@@ -555,14 +556,14 @@ export class PortalService {
     )
     await this.notify("Contract", c, "signed", name)
     try {
-      const [{ filename, content }, profile] = await Promise.all([
+      const [{ filename, content }, business] = await Promise.all([
         this.contracts.pdf(id),
-        this.profile.get(),
+        this.profile.emailBusiness(),
       ])
       await this.mail.send(
         signedContractEmail({
           to: this.ctx.portalEmail,
-          workspaceName: profile.name,
+          business,
           number: c.number ?? "",
           title: c.title,
           signedByName: name,

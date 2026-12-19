@@ -639,7 +639,8 @@ export class InvoicesService implements OnModuleInit {
         ),
         kind: "Invoice",
         number: invoice.number!,
-        workspaceName: profile.name,
+        business: await this.profile.emailBusiness(),
+        greetingName: r.name,
         amount: formatMoney(
           { amount: invoice.amountDue, currency: invoice.currency },
           profile.locale
@@ -702,7 +703,8 @@ export class InvoicesService implements OnModuleInit {
     await this.mail.send({
       ...invoiceReminderEmail({
         to,
-        workspaceName: profile.name,
+        business: await this.profile.emailBusiness(),
+        greetingName: r.name,
         number: invoice.number!,
         amountDue: formatMoney(
           { amount: invoice.amountDue, currency: invoice.currency },

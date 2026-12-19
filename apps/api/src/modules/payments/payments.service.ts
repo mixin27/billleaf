@@ -363,7 +363,8 @@ export class PaymentsService {
         ),
         kind: "Receipt",
         number: payment.receipt.number,
-        workspaceName: profile.name,
+        business: await this.profile.emailBusiness(),
+        greetingName: r.name,
         amount: formatMoney(
           { amount: payment.amount, currency: payment.currency },
           profile.locale

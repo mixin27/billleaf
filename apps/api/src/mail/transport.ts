@@ -19,9 +19,13 @@ export function createSendMail(env: Env): SendMail {
     socketTimeout: 20_000,
     dnsTimeout: 10_000,
   })
+  const fromAddress = /<([^>]+)>/.exec(env.EMAIL_FROM)?.[1] ?? env.EMAIL_FROM
   return async (m) => {
     await transport.sendMail({
-      from: env.EMAIL_FROM,
+      // Client emails go out as "Studio Lin via Billleaf" from our address.
+      from: m.fromName
+        ? { name: m.fromName, address: fromAddress }
+        : env.EMAIL_FROM,
       to: m.to,
       cc: m.cc?.length ? m.cc : undefined,
       bcc: m.bcc?.length ? m.bcc : undefined,
@@ -34,6 +38,7 @@ export function createSendMail(env: Env): SendMail {
         filename: a.filename,
         content: Buffer.from(a.contentBase64, "base64"),
         contentType: a.contentType,
+        ...(a.cid ? { cid: a.cid } : {}),
       })),
     })
   }
