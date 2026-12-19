@@ -123,7 +123,10 @@ function setup(
     numbering,
     audit,
     mail,
-    { documentLink: vi.fn().mockResolvedValue("http://portal.test") } as never,
+    {
+      documentLink: vi.fn().mockResolvedValue("http://portal.test"),
+      pageUrl: vi.fn().mockResolvedValue("http://portal.test/page"),
+    } as never,
     { publish: vi.fn() } as never
   )
   return { service, repo, numbering, tx }

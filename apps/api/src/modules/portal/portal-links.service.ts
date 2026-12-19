@@ -40,6 +40,24 @@ export class PortalLinksService {
       .limit(1)
     return portalUrl(this.env.WEB_URL, ws!.slug, token, path)
   }
+
+  /** A portal page's address with no token (see `portalPageUrl`). */
+  async pageUrl(path: string): Promise<string> {
+    const [ws] = await this.db
+      .select({ slug: organization.slug })
+      .from(organization)
+      .where(eq(organization.id, this.ctx.workspaceId))
+      .limit(1)
+    return portalPageUrl(this.env.WEB_URL, ws!.slug, path)
+  }
+}
+
+/**
+ * The portal address of a page without a sign-in token, for PDFs (which
+ * get forwarded): the client signs in with their email when they open it.
+ */
+export function portalPageUrl(webUrl: string, slug: string, path: string) {
+  return `${webUrl.replace(/\/$/, "")}/portal/${encodeURIComponent(slug)}${path}`
 }
 
 export function portalUrl(
