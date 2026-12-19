@@ -9,7 +9,13 @@ export async function waitForEmail(
   to: string,
   subject?: RegExp,
   timeout = 30_000
-): Promise<{ subject: string; html: string; text: string }> {
+): Promise<{
+  subject: string
+  html: string
+  text: string
+  cc: string[]
+  bcc: string[]
+}> {
   let found: Summary | undefined
   await expect
     .poll(
@@ -26,8 +32,20 @@ export async function waitForEmail(
     .toBe(true)
   const msg = (await (
     await fetch(`${MAILPIT_URL}/api/v1/message/${found!.ID}`)
-  ).json()) as { Subject: string; HTML: string; Text: string }
-  return { subject: msg.Subject, html: msg.HTML, text: msg.Text }
+  ).json()) as {
+    Subject: string
+    HTML: string
+    Text: string
+    Cc: { Address: string }[] | null
+    Bcc: { Address: string }[] | null
+  }
+  return {
+    subject: msg.Subject,
+    html: msg.HTML,
+    text: msg.Text,
+    cc: (msg.Cc ?? []).map((a) => a.Address),
+    bcc: (msg.Bcc ?? []).map((a) => a.Address),
+  }
 }
 
 /** The first link in an email whose URL matches `pattern`. */
